@@ -1,13 +1,23 @@
 # AI Agent Conversations & Plans
 
-Exported, secret-redacted transcripts of the main coordinator conversation, all subagents, and planning artifacts for **HackatonQubiTO26 (Artifact X-5)**.
+Exported, secret-redacted transcripts of the coordinator conversations, subagents, and planning artifacts for **HackatonQubiTO26 (Artifact X-5)**.
 
 > **Security note:** API keys and passwords are automatically redacted (`conversations/export_conversations.py`).
 
 ## Start here
 
-- [PROGRESS_REPORT.md](../PROGRESS_REPORT.md) — how we got from Q=0 to the first ghz5 submission.
-- [Main Coordinator Conversation](00_main_conversation.md)
+- [PROGRESS_REPORT.md](../PROGRESS_REPORT.md) — end-to-end summary from `Q = 0` through `w5 F' = 0.917` (`#273`, `Q = 120.05`).
+- [W5_FLUX_EXCHANGE_REPORT.md](../results/phase3_ghz/W5_FLUX_EXCHANGE_REPORT.md) — complete flux-exchange characterization & `w5` submission report (`#245–#273`).
+
+## Main & Follow-up Conversations
+
+| Session | Focus | Transcript |
+|---|---|---|
+| Main (`4ea399b8`) | Phases 1–3a up to first `ghz5` submission (`#1–#213`) | [00_main_conversation.md](00_main_conversation.md) |
+| Follow-up 1 (`bf7d28e8`) | `ghz5` simulation diagnosis, `AGENTS.md`, `jit_q1_last` | [bf7d28e8_conversation.md](bf7d28e8_conversation.md) |
+| Follow-up 2 (`00982dd2`) | True `Q0 = 5.458341 GHz`, `cz31_cal` disproving `(1,3)`, `Q1` decisive test (`#214–#244`) | [00982dd2_conversation.md](00982dd2_conversation.md) |
+| Follow-up 3 (`6ecaa3e9`) | `W5`-first strategy, `0 Q` `Q3→Q0` crosstalk debunk, `simulator.py` `XY` & Step 3 code prep | *Run `python conversations/export_conversations.py` locally to export `6ecaa3e9_conversation.md`* |
+| Follow-up 4 (`e7cdc824`) | Live `q0_flux_cal`, `q3_flux_cal`, all 5 `w5_exchange` edges & **`w5 F' = 0.917` (`#245–#273`)** | [e7cdc824_conversation.md](e7cdc824_conversation.md) |
 
 ## Subagent Conversations (coder / independent verifier pairs)
 

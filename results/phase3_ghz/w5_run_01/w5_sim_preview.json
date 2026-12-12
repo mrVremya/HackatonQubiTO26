@@ -1,0 +1,59 @@
+{
+  "timestamp_utc": "2026-12-12T23:37:40.189954+00:00",
+  "cost_q": 0.0,
+  "note": "Read-only offline digital-twin sanity check; NO hardware parameters were altered by the simulator.",
+  "tree": "branch_q4_q3",
+  "n_operations": 13,
+  "total_duration_ns": 300.957,
+  "unitary_ideal": {
+    "fidelity": 0.9985808151003003,
+    "p_one_hot": 0.9999999999999974,
+    "per_qubit_probs": {
+      "q0": 0.171165,
+      "q1": 0.206142,
+      "q2": 0.21232,
+      "q3": 0.204541,
+      "q4": 0.205831
+    },
+    "p00000": 1.0607679829729936e-31,
+    "p_multi_exc": 1.9389701185412415e-31,
+    "optimal_phases_rad": [
+      0.0,
+      2.804147,
+      -1.419632,
+      -0.167799,
+      2.543444
+    ],
+    "trace": 0.9999999999999974,
+    "purity": 0.9999999999999947,
+    "dominant_errors": []
+  },
+  "noisy_preview": {
+    "fidelity": 0.9869673810165025,
+    "p_one_hot": 0.9950090906293579,
+    "per_qubit_probs": {
+      "q0": 0.171017,
+      "q1": 0.205043,
+      "q2": 0.21081,
+      "q3": 0.203053,
+      "q4": 0.205086
+    },
+    "p00000": 0.004990909370624403,
+    "p_multi_exc": 1.7062497242401506e-31,
+    "optimal_phases_rad": [
+      -0.0,
+      2.804103,
+      -1.420416,
+      -0.168127,
+      2.54313
+    ],
+    "trace": 0.9999999999999822,
+    "purity": 0.9767000472958464,
+    "dominant_errors": [
+      {
+        "bitstring": "00000",
+        "prob": 0.004991
+      }
+    ]
+  }
+}

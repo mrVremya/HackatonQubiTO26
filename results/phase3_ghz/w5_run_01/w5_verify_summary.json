@@ -1,0 +1,92 @@
+{
+  "task_id": "w5",
+  "timestamp_utc": "2026-12-12T23:37:45.823569+00:00",
+  "tree": "branch_q4_q3",
+  "last_run_spent_q": 5.0,
+  "query_numbers": [
+    272,
+    273
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "sim_preview_noisy_fidelity": 0.98697,
+  "populations": {
+    "shots": 150,
+    "query_number": 272,
+    "p_one_hot": 0.91333,
+    "p_one_hot_se": 0.02297,
+    "diag_fidelity_upper_bound": 0.90324,
+    "balance_spread": 0.1,
+    "per_qubit_probs": {
+      "q0": 0.2,
+      "q1": 0.19333,
+      "q2": 0.24,
+      "q3": 0.14,
+      "q4": 0.14
+    },
+    "p00000": 0.04667,
+    "p_multi_exc": 0.04,
+    "top_states": [
+      {
+        "bitstring": "00100",
+        "prob": 0.24,
+        "count": 36,
+        "is_w5_basis": true
+      },
+      {
+        "bitstring": "10000",
+        "prob": 0.2,
+        "count": 30,
+        "is_w5_basis": true
+      },
+      {
+        "bitstring": "01000",
+        "prob": 0.19333,
+        "count": 29,
+        "is_w5_basis": true
+      },
+      {
+        "bitstring": "00001",
+        "prob": 0.14,
+        "count": 21,
+        "is_w5_basis": true
+      },
+      {
+        "bitstring": "00010",
+        "prob": 0.14,
+        "count": 21,
+        "is_w5_basis": true
+      },
+      {
+        "bitstring": "00000",
+        "prob": 0.04667,
+        "count": 7,
+        "is_w5_basis": false
+      },
+      {
+        "bitstring": "11000",
+        "prob": 0.01333,
+        "count": 2,
+        "is_w5_basis": false
+      },
+      {
+        "bitstring": "01010",
+        "prob": 0.00667,
+        "count": 1,
+        "is_w5_basis": false
+      }
+    ]
+  },
+  "submission": {
+    "task_id": "w5",
+    "score": 0.917,
+    "best_score": 0.917,
+    "query_number": 273,
+    "file": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/w5_run_01/task_w5_q273.json"
+  }
+}

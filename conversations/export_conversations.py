@@ -16,6 +16,12 @@ REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "conversations"
 
 MAIN = ("4ea399b8-b631-42de-9a9b-9080eacd1a2b", "Main Coordinator Conversation")
+FOLLOWUPS = [
+    ("bf7d28e8-851c-424f-9bc3-92f4264f6e49", "GHZ5 Diagnosis & JIT Q1-Last Conversation", "bf7d28e8_conversation.md"),
+    ("00982dd2-9a6c-4691-99c2-77d5e3ccca32", "High-Fidelity Cal & Q1 Decisive Test Conversation", "00982dd2_conversation.md"),
+    ("6ecaa3e9-7d1b-43ce-b5ba-3c7d1b0cb1dc", "W5 Strategy, Simulator & Calibration Prep Conversation", "6ecaa3e9_conversation.md"),
+    ("e7cdc824-4e24-4fd0-906c-9495145f45ef", "W5 Live Calibration & 0.917 Submission Conversation", "e7cdc824_conversation.md"),
+]
 AGENTS = [
     ("50b49b12-bafb-48b5-84fc-dc0d0df7f9a1", "phase1-coder", "Phase 1 Coding Engineer"),
     ("3b94e059-f6c2-4fc8-b273-3ab08b6cfb51", "phase1-verifier", "Phase 1 Logic & Physics Verifier"),
@@ -100,6 +106,13 @@ def main() -> None:
     md = convert(*MAIN)
     if md:
         (OUT / "00_main_conversation.md").write_text(md, encoding="utf-8")
+    for cid, title, fname in FOLLOWUPS:
+        try:
+            fmd = convert(cid, title)
+        except PermissionError:
+            fmd = None
+        if fmd:
+            (OUT / fname).write_text(fmd, encoding="utf-8")
     for i, (cid, typ, role) in enumerate(AGENTS, 1):
         md = convert(cid, f"{role} ({typ})")
         if md is None:

@@ -75,10 +75,12 @@ from phase2.common import (
     validate_shots,
 )
 from phase3_ghz.simulator import (
+    CONFIRMED_COUPLED_PAIRS,
     DEFAULT_ANHARMONICITY_GHZ,
     DEFAULT_COUPLED_PAIRS,
     DEFAULT_SQUID_D,
     canonical_pair,
+    refit_q0_squid_d_from_measured,
     wrap_pi,
 )
 from qhack_client import ConnectionLost, Device, QHackError, cz, idle, pulse, set_flux
@@ -92,6 +94,8 @@ DEFAULT_PHASE3_STEP1 = Path("results/phase3_ghz/run_01/step1_cz_cnot_cal/cz_cnot
 ALL_TASKS: tuple[str, ...] = (
     "q0_freq",
     "q0_amp",
+    "q0_flux_cal",
+    "q3_flux_cal",
     "q1_diag",
     "cz_jit_cal",
     "cz31_cal",
@@ -109,6 +113,16 @@ TASK_DESCRIPTIONS: dict[str, tuple[str, str, str]] = {
         "Isolated Q0 resonant 1pi/3pi/5pi amplitude recalibration at locked f0",
         "q0_freq (or --q0-freq)",
         "~1.12 Q (5 queries)",
+    ),
+    "q0_flux_cal": (
+        "Isolated Q0 2-query Flux-Ramsey at phi=0.155 (10 ns) to lock SQUID d_0 & all W5 fluxes",
+        "q0_freq + q0_amp (or CLI overrides)",
+        "~0.43 Q (2 queries)",
+    ),
+    "q3_flux_cal": (
+        "Isolated Q3 2-query Flux-Ramsey at phi=0.165 (10 ns, Q0=|0>) to lock SQUID d_3 & (3,4) W5 flux",
+        "none (uses Phase 1/2 Q3 freq & pi_amp)",
+        "~0.43 Q (2 queries)",
     ),
     "q1_diag": (
         "Isolated Q1 short Ramsey (X&Y) + isolated Q1 Hahn Echo (diagnoses Q1 error)",
@@ -159,14 +173,24 @@ DEFAULT_ZZ_03_MHZ = 20.09775
 DEFAULT_CZ_RECAL_THRESHOLD_RAD = 0.10
 DEFAULT_FLUX_IDLE_NS = 50.0
 DEFAULT_FLUX_VAL = 0.25
-DEFAULT_W5_PAIRS = ((0, 3), (0, 1), (0, 2), (0, 4))
+DEFAULT_W5_PAIRS = ((0, 1), (0, 3), (0, 2), (0, 4))
 DEFAULT_W5_SWAP_NS = (20.0, 50.0, 100.0)
-DEFAULT_W5_FLUX_DELTAS = (-0.015, 0.0, 0.015)
+DEFAULT_W5_FLUX_DELTAS = (-0.015, -0.0075, 0.0, 0.0075, 0.015)
 DEFAULT_W5_FLUX_PROBE_IDLE_NS = 40.0
+
+DEFAULT_Q0_FLUX_PROBE = 0.155
+DEFAULT_Q0_FLUX_IDLE_NS = 10.0
+DEFAULT_Q0_FLUX_PRIOR_D = 0.22
+DEFAULT_Q3_FLUX_PROBE = 0.165
+DEFAULT_Q3_FLUX_IDLE_NS = 10.0
+DEFAULT_Q3_FLUX_PRIOR_D = 0.3572
+DEFAULT_W5_SAVED_FLUX_MIN_P1 = 0.15
 
 DEFAULT_MAX_Q_BY_TASK: dict[str, float] = {
     "q0_freq": 3.0,
     "q0_amp": 2.5,
+    "q0_flux_cal": 1.0,
+    "q3_flux_cal": 1.0,
     "q1_diag": 2.5,
     "cz_jit_cal": 4.0,
     "cz31_cal": 2.5,
@@ -298,8 +322,16 @@ def parse_pair_float_map(raw: str | None) -> dict[tuple[int, int], float]:
 def load_chip_extras(
     flux_summary_path: Path | None = DEFAULT_FLUX_SUMMARY,
     leakage_summary_path: Path | None = DEFAULT_LEAKAGE_SUMMARY,
+    *,
+    true_q0_freq_ghz: float | None = None,
+    old_q0_freq_ghz: float | None = None,
 ) -> tuple[dict[int, float], dict[int, float]]:
-    """Load measured anharmonicities (GHz) and SQUID d_q from Phase 2 summaries (with defaults)."""
+    """Load measured anharmonicities (GHz) and SQUID d_q from Phase 2 summaries (with defaults).
+
+    If `true_q0_freq_ghz` is supplied (from live `q0_freq` measurement) and differs from the
+    Phase 1 drive frequency used during Step 6 flux probe, refits `d_0` directly from the
+    measured Step 6 flux points (100% measured data, zero simulator alteration).
+    """
     alphas = dict(DEFAULT_ANHARMONICITY_GHZ)
     squid_d = dict(DEFAULT_SQUID_D)
 
@@ -322,8 +354,43 @@ def load_chip_extras(
                 sf = qblock.get(str(q), {}).get("curve", {}).get("squid_fit", {})
                 if isinstance(sf, dict) and sf.get("d_sym") is not None:
                     squid_d[q] = float(sf["d_sym"])
+            if (
+                true_q0_freq_ghz is not None
+                and old_q0_freq_ghz is not None
+                and abs(float(true_q0_freq_ghz) - float(old_q0_freq_ghz)) > 1e-4
+            ):
+                d0_refit = refit_q0_squid_d_from_measured(
+                    fdata,
+                    true_f0_ghz=float(true_q0_freq_ghz),
+                    alpha0_ghz=alphas[0],
+                    old_f0_drive_ghz=float(old_q0_freq_ghz),
+                )
+                if d0_refit is not None:
+                    squid_d[0] = d0_refit
 
     return alphas, squid_d
+
+
+def estimate_implied_squid_d(
+    f_max_ghz: float,
+    f_target_ghz: float,
+    alpha_ghz: float,
+    phi: float,
+) -> float | None:
+    """Invert Handout §3.1 SQUID equation for d_q given measured resonance flux phi."""
+    s2 = math.sin(math.pi * float(phi)) ** 2
+    c2 = math.cos(math.pi * float(phi)) ** 2
+    if s2 < 1e-9:
+        return None
+    r = (float(f_target_ghz) - float(alpha_ghz)) / max(float(f_max_ghz) - float(alpha_ghz), 1e-9)
+    if r <= 0.0 or r >= 1.0:
+        return None
+    d2 = (r ** 4 - c2) / s2
+    if d2 < 0.0:
+        return 0.0
+    if d2 > 1.0:
+        return None
+    return float(round(math.sqrt(d2), 4))
 
 
 def compute_textbook_drag_ns(alpha_ghz: float) -> float:
@@ -474,12 +541,13 @@ def fit_exchange_oscillation(
     p1_target: Sequence[float],
     *,
     g_min_mhz: float = 0.5,
-    g_max_mhz: float = 25.0,
+    g_max_mhz: float = 35.0,
 ) -> dict[str, Any]:
     """Fit P1_target(t) = A * sin^2(2*pi * g_mhz * t_us) via global pure-NumPy grid search."""
     ts_us = np.asarray(times_ns, dtype=np.float64) * 1e-3
     ys = np.asarray(p1_target, dtype=np.float64)
-    grid_g = np.linspace(float(g_min_mhz), float(g_max_mhz), 2451)  # 0.01 MHz step
+    n_grid = int(round((float(g_max_mhz) - float(g_min_mhz)) * 100.0)) + 1
+    grid_g = np.linspace(float(g_min_mhz), float(g_max_mhz), max(n_grid, 501))  # 0.01 MHz step
 
     # Basis s(t) = sin^2(2*pi*g*t_us)
     basis = np.sin(2.0 * math.pi * grid_g[:, None] * ts_us[None, :]) ** 2  # (G, N)
@@ -631,6 +699,110 @@ def build_q0_amp_groups(
             },
         }
     }
+
+
+def build_q0_flux_cal_groups(
+    *,
+    q0_freq_ghz: float,
+    q0_pi2_amp: float,
+    q0_drag_ns: float = 0.0,
+    phi_probe: float = DEFAULT_Q0_FLUX_PROBE,
+    idle_ns: float = DEFAULT_Q0_FLUX_IDLE_NS,
+) -> dict[str, dict[str, Any]]:
+    """Build 2-query isolated Q0 X/Y Flux-Ramsey at phi_probe to lock SQUID d_0."""
+    if idle_ns <= 0.0:
+        raise ValueError("--q0-flux-idle-ns must be > 0 (never emit idle(0))")
+    if not (0.0 < abs(phi_probe) <= 0.5):
+        raise ValueError(f"--q0-flux-probe must lie in (0, 0.5], got {phi_probe}")
+
+    amp2 = clamp_amp(q0_pi2_amp)
+    groups: dict[str, dict[str, Any]] = {}
+    for axis_lbl, ph2 in (("x", 0.0), ("y", 0.5 * math.pi)):
+        ops = [
+            pulse(0, amp2, float(q0_freq_ghz), PULSE_NS, phase_rad=0.0, drag=float(q0_drag_ns)),
+            set_flux(0, float(phi_probe)),
+            idle(float(idle_ns)),
+            set_flux(0, 0.0),
+            pulse(0, amp2, float(q0_freq_ghz), PULSE_NS, phase_rad=ph2, drag=float(q0_drag_ns)),
+        ]
+        groups[f"q0_flux_cal_{axis_lbl}"] = {
+            "filename": f"q0_flux_cal_{axis_lbl}.json",
+            "axis_name": "fluxes",
+            "axis_values": [float(phi_probe)],
+            "specs": [
+                {
+                    "x": float(phi_probe),
+                    "ops": ops,
+                    "measure": [0],
+                    "point_meta": {
+                        "task": "q0_flux_cal",
+                        "axis": axis_lbl.upper(),
+                        "phi_probe": float(phi_probe),
+                        "idle_ns": float(idle_ns),
+                    },
+                }
+            ],
+            "metadata": {
+                "task": "q0_flux_cal",
+                "axis": axis_lbl.upper(),
+                "q0_freq_ghz": float(q0_freq_ghz),
+                "phi_probe": float(phi_probe),
+                "idle_ns": float(idle_ns),
+            },
+        }
+    return groups
+
+
+def build_q3_flux_cal_groups(
+    *,
+    q3_freq_ghz: float,
+    q3_pi2_amp: float,
+    q3_drag_ns: float = 0.0,
+    phi_probe: float = DEFAULT_Q3_FLUX_PROBE,
+    idle_ns: float = DEFAULT_Q3_FLUX_IDLE_NS,
+) -> dict[str, dict[str, Any]]:
+    """Build 2-query isolated Q3 X/Y Flux-Ramsey at phi_probe (Q0=|0>) to lock SQUID d_3 for (3,4)."""
+    if idle_ns <= 0.0:
+        raise ValueError("--q3-flux-idle-ns must be > 0 (never emit idle(0))")
+    if not (0.0 < abs(phi_probe) <= 0.5):
+        raise ValueError(f"--q3-flux-probe must lie in (0, 0.5], got {phi_probe}")
+
+    amp2 = clamp_amp(q3_pi2_amp)
+    groups: dict[str, dict[str, Any]] = {}
+    for axis_lbl, ph2 in (("x", 0.0), ("y", 0.5 * math.pi)):
+        ops = [
+            pulse(3, amp2, float(q3_freq_ghz), PULSE_NS, phase_rad=0.0, drag=float(q3_drag_ns)),
+            set_flux(3, float(phi_probe)),
+            idle(float(idle_ns)),
+            set_flux(3, 0.0),
+            pulse(3, amp2, float(q3_freq_ghz), PULSE_NS, phase_rad=ph2, drag=float(q3_drag_ns)),
+        ]
+        groups[f"q3_flux_cal_{axis_lbl}"] = {
+            "filename": f"q3_flux_cal_{axis_lbl}.json",
+            "axis_name": "fluxes",
+            "axis_values": [float(phi_probe)],
+            "specs": [
+                {
+                    "x": float(phi_probe),
+                    "ops": ops,
+                    "measure": [3],
+                    "point_meta": {
+                        "task": "q3_flux_cal",
+                        "axis": axis_lbl.upper(),
+                        "phi_probe": float(phi_probe),
+                        "idle_ns": float(idle_ns),
+                    },
+                }
+            ],
+            "metadata": {
+                "task": "q3_flux_cal",
+                "axis": axis_lbl.upper(),
+                "q3_freq_ghz": float(q3_freq_ghz),
+                "phi_probe": float(phi_probe),
+                "idle_ns": float(idle_ns),
+            },
+        }
+    return groups
 
 
 def build_q1_diag_groups(
@@ -950,8 +1122,10 @@ def build_w5_exchange_groups(
     flux_deltas: Sequence[float],
     flux_probe_idle_ns: float,
     flux_overrides: Mapping[tuple[int, int], float],
+    saved_fluxes: Mapping[tuple[int, int], float] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Build flux-tuned resonant excitation exchange (iSWAP) sweeps for `w5`."""
+    saved_map = dict(saved_fluxes or {})
     groups: dict[str, dict[str, Any]] = {}
     for a, b in pairs:
         if canonical_pair(a, b) not in DEFAULT_COUPLED_PAIRS:
@@ -969,10 +1143,19 @@ def build_w5_exchange_groups(
 
         if (a, b) in flux_overrides:
             phi_res = float(flux_overrides[(a, b)])
+            flux_source = "cli_override"
         elif (hi, lo) in flux_overrides:
             phi_res = float(flux_overrides[(hi, lo)])
+            flux_source = "cli_override"
+        elif mode == "time" and (hi, lo) in saved_map:
+            phi_res = float(saved_map[(hi, lo)])
+            flux_source = "saved_w5_flux"
+        elif mode == "time" and (a, b) in saved_map:
+            phi_res = float(saved_map[(a, b)])
+            flux_source = "saved_w5_flux"
         else:
             phi_res = squid_flux_for_target_freq(f_hi, f_lo, alphas_ghz[hi], squid_d[hi])
+            flux_source = "squid_analytic"
 
         tag = f"{hi}_{lo}"
         specs: list[dict[str, Any]] = []
@@ -1048,6 +1231,7 @@ def build_w5_exchange_groups(
                 "f_hi_ghz": f_hi,
                 "f_lo_ghz": f_lo,
                 "phi_res_est": round(phi_res, 6),
+                "flux_source": flux_source,
                 "d_hi": round(float(squid_d[hi]), 5),
                 "alpha_hi_ghz": round(float(alphas_ghz[hi]), 5),
             },
@@ -1173,6 +1357,175 @@ def analyze_q0_amp(
         "fit": fit,
         "points": rows,
         "query_numbers": collect_query_numbers(pts),
+    }
+
+
+def analyze_q0_flux_cal(
+    pts_x: Sequence[dict[str, Any]],
+    pts_y: Sequence[dict[str, Any]],
+    clf0: Mapping[str, Any],
+    *,
+    q0_freq_ghz: float,
+    alpha0_ghz: float,
+    phi_probe: float,
+    idle_ns: float,
+    prior_d0: float = DEFAULT_Q0_FLUX_PRIOR_D,
+    qparams: Mapping[int, Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Extract Q0 frequency at phi_probe, exact SQUID d_0, and predicted W5 resonance fluxes."""
+    px = pt_classify(pts_x[0], 0, clf0)
+    py = pt_classify(pts_y[0], 0, clf0)
+    sx = 2.0 * float(px["p1"]) - 1.0
+    sy = 2.0 * float(py["p1"]) - 1.0
+    sx_se = 2.0 * float(px["p1_se"])
+    sy_se = 2.0 * float(py["p1_se"])
+    vis = float(math.hypot(sx, sy))
+    theta_meas = float(math.atan2(-sy, sx))
+    if vis > 1e-6:
+        theta_se = float(math.hypot(sx * sy_se, sy * sx_se) / (vis * vis))
+    else:
+        theta_se = math.pi
+
+    c = math.cos(math.pi * float(phi_probe))
+    s = math.sin(math.pi * float(phi_probe))
+    f_prior_ghz = (float(q0_freq_ghz) - float(alpha0_ghz)) * ((c * c + float(prior_d0) ** 2 * s * s) ** 0.25) + float(alpha0_ghz)
+    df_prior_ghz = f_prior_ghz - float(q0_freq_ghz)
+    theta_prior = 2.0 * math.pi * df_prior_ghz * float(idle_ns)
+
+    delta_wrap = wrap_pi(theta_meas - theta_prior)
+    theta_unwrapped = theta_prior + delta_wrap
+    df_ghz = theta_unwrapped / (2.0 * math.pi * float(idle_ns))
+    df_err_ghz = theta_se / (2.0 * math.pi * float(idle_ns))
+    f_meas_ghz = float(q0_freq_ghz) + df_ghz
+
+    d0_est = estimate_implied_squid_d(float(q0_freq_ghz), f_meas_ghz, float(alpha0_ghz), float(phi_probe))
+    d0_plus = estimate_implied_squid_d(float(q0_freq_ghz), f_meas_ghz + df_err_ghz, float(alpha0_ghz), float(phi_probe))
+    d0_minus = estimate_implied_squid_d(float(q0_freq_ghz), f_meas_ghz - df_err_ghz, float(alpha0_ghz), float(phi_probe))
+    d0_err: float | None = None
+    if d0_est is not None and d0_plus is not None and d0_minus is not None:
+        d0_err = round(0.5 * abs(d0_plus - d0_minus), 4)
+
+    predicted_w5_fluxes: dict[str, float] = {}
+    phi_cz_11_20_q01: float | None = None
+    if d0_est is not None and qparams is not None:
+        for k in (3, 1, 2, 4):
+            try:
+                predicted_w5_fluxes[f"0-{k}"] = round(
+                    squid_flux_for_target_freq(
+                        float(q0_freq_ghz), float(qparams[k]["freq_ghz"]), float(alpha0_ghz), float(d0_est)
+                    ),
+                    6,
+                )
+            except ValueError:
+                pass
+        try:
+            f_ef_target = float(qparams[1]["freq_ghz"]) - float(alpha0_ghz)
+            if f_ef_target < float(q0_freq_ghz):
+                phi_cz_11_20_q01 = round(
+                    squid_flux_for_target_freq(
+                        float(q0_freq_ghz), f_ef_target, float(alpha0_ghz), float(d0_est)
+                    ),
+                    6,
+                )
+        except ValueError:
+            pass
+
+    return {
+        "phi_probe": float(phi_probe),
+        "idle_ns": float(idle_ns),
+        "prior_d0": float(prior_d0),
+        "s_x": round(sx, 4),
+        "s_y": round(sy, 4),
+        "visibility": round(vis, 4),
+        "theta_meas_rad": round(theta_meas, 5),
+        "theta_unwrapped_rad": round(theta_unwrapped, 5),
+        "delta_from_prior_rad": round(delta_wrap, 5),
+        "near_nyquist_edge": bool(abs(delta_wrap) > 0.85 * math.pi),
+        "nyquist_half_window_mhz": round(500.0 / float(idle_ns), 2),
+        "df_mhz": round(df_ghz * 1e3, 3),
+        "df_err_mhz": round(df_err_ghz * 1e3, 3),
+        "f_at_flux_ghz": round(f_meas_ghz, 6),
+        "d_0": d0_est,
+        "d_0_err": d0_err,
+        "predicted_w5_fluxes": predicted_w5_fluxes,
+        "predicted_phi_11_20_01": phi_cz_11_20_q01,
+        "query_numbers": collect_query_numbers(pts_x, pts_y),
+    }
+
+
+def analyze_q3_flux_cal(
+    pts_x: Sequence[dict[str, Any]],
+    pts_y: Sequence[dict[str, Any]],
+    clf3: Mapping[str, Any],
+    *,
+    q3_freq_ghz: float,
+    alpha3_ghz: float,
+    phi_probe: float,
+    idle_ns: float,
+    prior_d3: float = DEFAULT_Q3_FLUX_PRIOR_D,
+    q4_freq_ghz: float | None = None,
+) -> dict[str, Any]:
+    """Extract Q3 frequency at phi_probe, exact SQUID d_3, and predicted (3->4) resonance flux."""
+    px = pt_classify(pts_x[0], 3, clf3)
+    py = pt_classify(pts_y[0], 3, clf3)
+    sx = 2.0 * float(px["p1"]) - 1.0
+    sy = 2.0 * float(py["p1"]) - 1.0
+    sx_se = 2.0 * float(px["p1_se"])
+    sy_se = 2.0 * float(py["p1_se"])
+    vis = float(math.hypot(sx, sy))
+    theta_meas = float(math.atan2(-sy, sx))
+    theta_se = float(math.hypot(sx * sy_se, sy * sx_se) / (vis * vis)) if vis > 1e-6 else math.pi
+
+    c = math.cos(math.pi * float(phi_probe))
+    s = math.sin(math.pi * float(phi_probe))
+    f_prior_ghz = (float(q3_freq_ghz) - float(alpha3_ghz)) * ((c * c + float(prior_d3) ** 2 * s * s) ** 0.25) + float(alpha3_ghz)
+    df_prior_ghz = f_prior_ghz - float(q3_freq_ghz)
+    theta_prior = 2.0 * math.pi * df_prior_ghz * float(idle_ns)
+
+    delta_wrap = wrap_pi(theta_meas - theta_prior)
+    theta_unwrapped = theta_prior + delta_wrap
+    df_ghz = theta_unwrapped / (2.0 * math.pi * float(idle_ns))
+    df_err_ghz = theta_se / (2.0 * math.pi * float(idle_ns))
+    f_meas_ghz = float(q3_freq_ghz) + df_ghz
+
+    d3_est = estimate_implied_squid_d(float(q3_freq_ghz), f_meas_ghz, float(alpha3_ghz), float(phi_probe))
+    d3_plus = estimate_implied_squid_d(float(q3_freq_ghz), f_meas_ghz + df_err_ghz, float(alpha3_ghz), float(phi_probe))
+    d3_minus = estimate_implied_squid_d(float(q3_freq_ghz), f_meas_ghz - df_err_ghz, float(alpha3_ghz), float(phi_probe))
+    d3_err: float | None = None
+    if d3_est is not None and d3_plus is not None and d3_minus is not None:
+        d3_err = round(0.5 * abs(d3_plus - d3_minus), 4)
+
+    predicted_phi_34: float | None = None
+    if d3_est is not None and q4_freq_ghz is not None:
+        try:
+            predicted_phi_34 = round(
+                squid_flux_for_target_freq(
+                    float(q3_freq_ghz), float(q4_freq_ghz), float(alpha3_ghz), float(d3_est)
+                ),
+                6,
+            )
+        except ValueError:
+            pass
+
+    return {
+        "phi_probe": float(phi_probe),
+        "idle_ns": float(idle_ns),
+        "prior_d3": float(prior_d3),
+        "s_x": round(sx, 4),
+        "s_y": round(sy, 4),
+        "visibility": round(vis, 4),
+        "theta_meas_rad": round(theta_meas, 5),
+        "theta_unwrapped_rad": round(theta_unwrapped, 5),
+        "delta_from_prior_rad": round(delta_wrap, 5),
+        "near_nyquist_edge": bool(abs(delta_wrap) > 0.85 * math.pi),
+        "nyquist_half_window_mhz": round(500.0 / float(idle_ns), 2),
+        "df_mhz": round(df_ghz * 1e3, 3),
+        "df_err_mhz": round(df_err_ghz * 1e3, 3),
+        "f_at_flux_ghz": round(f_meas_ghz, 6),
+        "d_3": d3_est,
+        "d_3_err": d3_err,
+        "predicted_phi_34": predicted_phi_34,
+        "query_numbers": collect_query_numbers(pts_x, pts_y),
     }
 
 
@@ -1532,6 +1885,7 @@ def analyze_w5_exchange_group(
         "pair": [hi, lo],
         "mode": mode,
         "phi_res_est": meta.get("phi_res_est"),
+        "flux_source": meta.get("flux_source", "squid_analytic"),
         "rows": rows,
         "query_numbers": collect_query_numbers(pts),
     }
@@ -1539,8 +1893,20 @@ def analyze_w5_exchange_group(
         out["fit"] = fit_exchange_oscillation(xs, p1_lo_list)
     else:
         best_idx = int(np.argmax(p1_lo_list))
-        out["best_flux"] = round(float(xs[best_idx]), 6)
+        best_fl = float(xs[best_idx])
+        out["best_flux"] = round(best_fl, 6)
         out["max_transfer_p1"] = round(float(p1_lo_list[best_idx]), 4)
+        if (
+            meta.get("f_hi_ghz") is not None
+            and meta.get("f_lo_ghz") is not None
+            and meta.get("alpha_hi_ghz") is not None
+        ):
+            out["implied_d_hi"] = estimate_implied_squid_d(
+                float(meta["f_hi_ghz"]),
+                float(meta["f_lo_ghz"]),
+                float(meta["alpha_hi_ghz"]),
+                best_fl,
+            )
     return out
 
 
@@ -1637,6 +2003,46 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.0,
         help="DRAG coefficient in ns on Q0 pulses (default: 0.0).",
+    )
+
+    # Task 1c: q0_flux_cal
+    ap.add_argument(
+        "--q0-flux-probe",
+        type=float,
+        default=DEFAULT_Q0_FLUX_PROBE,
+        help=f"Probe flux phi for `q0_flux_cal` (default: {DEFAULT_Q0_FLUX_PROBE}, collision-free).",
+    )
+    ap.add_argument(
+        "--q0-flux-idle-ns",
+        type=float,
+        default=DEFAULT_Q0_FLUX_IDLE_NS,
+        help=f"Idle duration in ns for `q0_flux_cal` (default: {DEFAULT_Q0_FLUX_IDLE_NS}, +/-50 MHz Nyquist).",
+    )
+    ap.add_argument(
+        "--q0-flux-prior-d",
+        type=float,
+        default=DEFAULT_Q0_FLUX_PRIOR_D,
+        help=f"Center d_0 prior for phase unwrapping in `q0_flux_cal` (default: {DEFAULT_Q0_FLUX_PRIOR_D}).",
+    )
+
+    # Task 1d: q3_flux_cal
+    ap.add_argument(
+        "--q3-flux-probe",
+        type=float,
+        default=DEFAULT_Q3_FLUX_PROBE,
+        help=f"Probe flux phi for `q3_flux_cal` (default: {DEFAULT_Q3_FLUX_PROBE}, collision-free above Q4).",
+    )
+    ap.add_argument(
+        "--q3-flux-idle-ns",
+        type=float,
+        default=DEFAULT_Q3_FLUX_IDLE_NS,
+        help=f"Idle duration in ns for `q3_flux_cal` (default: {DEFAULT_Q3_FLUX_IDLE_NS}, +/-50 MHz Nyquist).",
+    )
+    ap.add_argument(
+        "--q3-flux-prior-d",
+        type=float,
+        default=DEFAULT_Q3_FLUX_PRIOR_D,
+        help=f"Center d_3 prior for phase unwrapping in `q3_flux_cal` (default: {DEFAULT_Q3_FLUX_PRIOR_D}).",
     )
 
     # Task 2: q1_diag
@@ -1753,7 +2159,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--w5-flux-override",
         type=str,
         default=None,
-        help="Optional explicit resonance flux overrides e.g. '0-3:0.103,0-1:0.142'.",
+        help="Optional explicit resonance flux overrides e.g. '0-3:0.103,0-1:0.143'.",
+    )
+    ap.add_argument(
+        "--q0-d-override",
+        type=float,
+        default=None,
+        help="Optional measured Q0 SQUID asymmetry d_0 override in [0, 1) (e.g. 0.3811).",
+    )
+    ap.add_argument(
+        "--q3-d-override",
+        type=float,
+        default=None,
+        help="Optional measured Q3 SQUID asymmetry d_3 override in [0, 1).",
     )
     return ap
 
@@ -1761,7 +2179,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int:
     setup_env()
     ap = build_arg_parser()
-    args = ap.parse_args(argv)
+    # Allow `--w5-flux-deltas -0.015,0,0.015` (leading minus + comma) without requiring `=`
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    norm_argv: list[str] = []
+    i = 0
+    while i < len(raw_argv):
+        tok = raw_argv[i]
+        if tok == "--w5-flux-deltas" and i + 1 < len(raw_argv) and raw_argv[i + 1].startswith("-"):
+            norm_argv.append(f"--w5-flux-deltas={raw_argv[i + 1]}")
+            i += 2
+        else:
+            norm_argv.append(tok)
+            i += 1
+    args = ap.parse_args(norm_argv)
 
     if str(args.task).strip().lower() == "list":
         print_task_catalog()
@@ -1787,9 +2217,49 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    alphas_ghz, squid_d = load_chip_extras(args.flux_summary, args.leakage_summary)
     out_dir = resolve_path(args.output_dir)
     existing_summary = load_existing_summary(out_dir)
+
+    # Resolve live Q0 frequency if available so step6 flux curve refits d_0 from measured data
+    old_q0_f = float(qparams[0]["freq_ghz"])
+    live_q0_f: float | None = float(args.q0_freq) if args.q0_freq is not None else None
+    if live_q0_f is None:
+        q0f_saved = existing_summary.get("tasks", {}).get("q0_freq", {})
+        if isinstance(q0f_saved, dict) and q0f_saved.get("freq_ghz") is not None:
+            live_q0_f = float(q0f_saved["freq_ghz"])
+
+    alphas_ghz, squid_d = load_chip_extras(
+        args.flux_summary,
+        args.leakage_summary,
+        true_q0_freq_ghz=live_q0_f,
+        old_q0_freq_ghz=old_q0_f,
+    )
+    # If live `q0_flux_cal` / `q3_flux_cal` already measured d_0 / d_3 directly, use them (strictly measured data)
+    q0fc_saved = existing_summary.get("tasks", {}).get("q0_flux_cal", {})
+    if isinstance(q0fc_saved, dict) and q0fc_saved.get("d_0") is not None:
+        squid_d[0] = float(q0fc_saved["d_0"])
+    w5f01_saved = existing_summary.get("tasks", {}).get("w5_exchange", {}).get("w5_flux_0_1", {})
+    if (
+        isinstance(w5f01_saved, dict)
+        and w5f01_saved.get("implied_d_hi") is not None
+        and float(w5f01_saved.get("max_transfer_p1") or 0.0) >= 0.50
+    ):
+        squid_d[0] = float(w5f01_saved["implied_d_hi"])
+    q3fc_saved = existing_summary.get("tasks", {}).get("q3_flux_cal", {})
+    if isinstance(q3fc_saved, dict) and q3fc_saved.get("d_3") is not None:
+        squid_d[3] = float(q3fc_saved["d_3"])
+    if args.q0_d_override is not None:
+        d_ov = float(args.q0_d_override)
+        if not math.isfinite(d_ov) or not (0.0 <= d_ov < 1.0):
+            print(f"Error: --q0-d-override must be in [0, 1), got {d_ov}", file=sys.stderr)
+            return 1
+        squid_d[0] = d_ov
+    if args.q3_d_override is not None:
+        d3_ov = float(args.q3_d_override)
+        if not math.isfinite(d3_ov) or not (0.0 <= d3_ov < 1.0):
+            print(f"Error: --q3-d-override must be in [0, 1), got {d3_ov}", file=sys.stderr)
+            return 1
+        squid_d[3] = d3_ov
 
     # Build groups across requested tasks (with strict read-only prerequisite checks)
     all_groups: dict[str, dict[str, Any]] = {}
@@ -1841,6 +2311,53 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             }
             extra_banner.append(
                 f"q0_amp         : f0={q0_f:.6f} GHz ({f_src}), init_pi_amp={args.q0_init_pi_amp:.4f}, schedule={sched}"
+            )
+
+        if "q0_flux_cal" in tasks:
+            q0_f, q0_pi, f_src, a_src = resolve_q0_prereq(
+                existing_summary,
+                cli_freq=args.q0_freq,
+                cli_pi_amp=args.q0_pi_amp,
+                require_freq=True,
+                require_amp=True,
+                task_name="q0_flux_cal",
+            )
+            g = build_q0_flux_cal_groups(
+                q0_freq_ghz=float(q0_f),
+                q0_pi2_amp=0.5 * float(q0_pi),
+                q0_drag_ns=float(args.q0_drag),
+                phi_probe=float(args.q0_flux_probe),
+                idle_ns=float(args.q0_flux_idle_ns),
+            )
+            all_groups.update(g)
+            task_context["q0_flux_cal"] = {
+                "q0_freq_ghz": float(q0_f),
+                "phi_probe": float(args.q0_flux_probe),
+                "idle_ns": float(args.q0_flux_idle_ns),
+                "prior_d0": float(args.q0_flux_prior_d),
+            }
+            extra_banner.append(
+                f"q0_flux_cal    : Q0 isolated Flux-Ramsey at phi={args.q0_flux_probe:.4f}, "
+                f"idle={args.q0_flux_idle_ns:.1f} ns (prior d0={args.q0_flux_prior_d:.2f})"
+            )
+
+        if "q3_flux_cal" in tasks:
+            g = build_q3_flux_cal_groups(
+                q3_freq_ghz=float(qparams[3]["freq_ghz"]),
+                q3_pi2_amp=0.5 * float(qparams[3]["pi_amp"]),
+                phi_probe=float(args.q3_flux_probe),
+                idle_ns=float(args.q3_flux_idle_ns),
+            )
+            all_groups.update(g)
+            task_context["q3_flux_cal"] = {
+                "q3_freq_ghz": float(qparams[3]["freq_ghz"]),
+                "phi_probe": float(args.q3_flux_probe),
+                "idle_ns": float(args.q3_flux_idle_ns),
+                "prior_d3": float(args.q3_flux_prior_d),
+            }
+            extra_banner.append(
+                f"q3_flux_cal    : Q3 isolated Flux-Ramsey at phi={args.q3_flux_probe:.4f}, "
+                f"idle={args.q3_flux_idle_ns:.1f} ns (prior d3={args.q3_flux_prior_d:.4f})"
             )
 
         if "q1_diag" in tasks:
@@ -1984,6 +2501,25 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             swap_ns = parse_float_csv(args.w5_swap_ns, allow_zero=False)
             flux_deltas = parse_float_csv(args.w5_flux_deltas, allow_zero=True, allow_negative=True)
             overrides = parse_pair_float_map(args.w5_flux_override)
+            # Reuse previously measured w5_exchange flux peaks for mode=time ONLY when real transfer >= 0.15
+            saved_w5_fluxes: dict[tuple[int, int], float] = {}
+            w5_saved = existing_summary.get("tasks", {}).get("w5_exchange", {})
+            if isinstance(w5_saved, dict):
+                for entry in w5_saved.values():
+                    if (
+                        isinstance(entry, dict)
+                        and entry.get("mode") == "flux"
+                        and entry.get("best_flux") is not None
+                        and float(entry.get("max_transfer_p1") or 0.0) >= DEFAULT_W5_SAVED_FLUX_MIN_P1
+                    ):
+                        pr = entry.get("pair")
+                        if isinstance(pr, list) and len(pr) == 2:
+                            saved_w5_fluxes[(int(pr[0]), int(pr[1]))] = float(entry["best_flux"])
+            for a_p, b_p in pairs:
+                if canonical_pair(a_p, b_p) not in CONFIRMED_COUPLED_PAIRS:
+                    extra_banner.append(
+                        f"WARNING        : Pair ({a_p},{b_p}) is NOT in CONFIRMED_COUPLED_PAIRS (e.g. (1,3) disproved by cz31_cal)!"
+                    )
             g = build_w5_exchange_groups(
                 qparams,
                 alphas_ghz=alphas_ghz,
@@ -1994,14 +2530,18 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
                 flux_deltas=flux_deltas,
                 flux_probe_idle_ns=float(args.w5_flux_idle_ns),
                 flux_overrides=overrides,
+                saved_fluxes=saved_w5_fluxes,
             )
             all_groups.update(g)
             task_context["w5_exchange"] = {"pairs": pairs, "mode": str(args.w5_mode), "group_keys": list(g.keys())}
             phi_str = ", ".join(
-                f"({gv['metadata']['tuned_qubit']}->{gv['metadata']['target_qubit']}):phi={gv['metadata']['phi_res_est']:.4f}"
+                f"({gv['metadata']['tuned_qubit']}->{gv['metadata']['target_qubit']}):"
+                f"phi={gv['metadata']['phi_res_est']:.4f}[{gv['metadata']['flux_source']}]"
                 for gv in g.values()
             )
-            extra_banner.append(f"w5_exchange    : mode={args.w5_mode}, {phi_str}")
+            extra_banner.append(
+                f"w5_exchange    : mode={args.w5_mode}, d0={squid_d[0]:.4f}, d3={squid_d[3]:.4f}, {phi_str}"
+            )
     except (ValueError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -2131,6 +2671,65 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
                 f"P1={row['p1']:.3f} +/- {row['p1_se']:.3f} (hard={row['p1_hard']:.2f})"
             )
 
+    if "q0_flux_cal" in tasks:
+        tc_fc = task_context["q0_flux_cal"]
+        res_q0fc = analyze_q0_flux_cal(
+            res_map["q0_flux_cal_x"],
+            res_map["q0_flux_cal_y"],
+            qparams[0]["clf"],
+            q0_freq_ghz=tc_fc["q0_freq_ghz"],
+            alpha0_ghz=alphas_ghz[0],
+            phi_probe=tc_fc["phi_probe"],
+            idle_ns=tc_fc["idle_ns"],
+            prior_d0=tc_fc["prior_d0"],
+            qparams=qparams,
+        )
+        merged_tasks["q0_flux_cal"] = res_q0fc
+        all_qnums.update(res_q0fc["query_numbers"])
+        print("\n=== Task `q0_flux_cal` Results (Isolated Q0 SQUID d_0 Lock) ===")
+        print(
+            f"  phi={res_q0fc['phi_probe']:.4f}, idle={res_q0fc['idle_ns']:.1f} ns: "
+            f"sX={res_q0fc['s_x']:+.3f}, sY={res_q0fc['s_y']:+.3f}, vis={res_q0fc['visibility']:.3f}"
+        )
+        print(
+            f"  df(Q0)       = {res_q0fc['df_mhz']:+.2f} +/- {res_q0fc['df_err_mhz']:.2f} MHz "
+            f"-> f0(phi) = {res_q0fc['f_at_flux_ghz']:.6f} GHz"
+        )
+        print(f"  Measured d_0 = {res_q0fc['d_0']} +/- {res_q0fc['d_0_err']}")
+        if res_q0fc["near_nyquist_edge"]:
+            print("  [WARNING] Phase near +/-pi Nyquist edge — verify with a shorter idle_ns!")
+        print(f"  Predicted W5 fluxes : {res_q0fc['predicted_w5_fluxes']}")
+        print(f"  Predicted |11><->|20> CZ(0,1) flux: {res_q0fc['predicted_phi_11_20_01']}")
+
+    if "q3_flux_cal" in tasks:
+        tc_fc3 = task_context["q3_flux_cal"]
+        res_q3fc = analyze_q3_flux_cal(
+            res_map["q3_flux_cal_x"],
+            res_map["q3_flux_cal_y"],
+            qparams[3]["clf"],
+            q3_freq_ghz=tc_fc3["q3_freq_ghz"],
+            alpha3_ghz=alphas_ghz[3],
+            phi_probe=tc_fc3["phi_probe"],
+            idle_ns=tc_fc3["idle_ns"],
+            prior_d3=tc_fc3["prior_d3"],
+            q4_freq_ghz=float(qparams[4]["freq_ghz"]),
+        )
+        merged_tasks["q3_flux_cal"] = res_q3fc
+        all_qnums.update(res_q3fc["query_numbers"])
+        print("\n=== Task `q3_flux_cal` Results (Isolated Q3 SQUID d_3 Lock) ===")
+        print(
+            f"  phi={res_q3fc['phi_probe']:.4f}, idle={res_q3fc['idle_ns']:.1f} ns: "
+            f"sX={res_q3fc['s_x']:+.3f}, sY={res_q3fc['s_y']:+.3f}, vis={res_q3fc['visibility']:.3f}"
+        )
+        print(
+            f"  df(Q3)       = {res_q3fc['df_mhz']:+.2f} +/- {res_q3fc['df_err_mhz']:.2f} MHz "
+            f"-> f3(phi) = {res_q3fc['f_at_flux_ghz']:.6f} GHz"
+        )
+        print(f"  Measured d_3 = {res_q3fc['d_3']} +/- {res_q3fc['d_3_err']}")
+        if res_q3fc["near_nyquist_edge"]:
+            print("  [WARNING] Phase near +/-pi Nyquist edge — verify with a shorter idle_ns!")
+        print(f"  Predicted W5 flux (3->4) : {res_q3fc['predicted_phi_34']}")
+
     if "q1_diag" in tasks:
         res_q1 = analyze_q1_diag(
             res_map["q1_ramsey_x"],
@@ -2242,9 +2841,11 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
                     f"A = {fit['amplitude']:.3f}, rmse = {fit['rmse']:.4f}"
                 )
             else:
+                imp_d = res_pair.get("implied_d_hi")
+                imp_s = f", implied d_{hi} = {imp_d:.4f}" if imp_d is not None else ""
                 print(
                     f"\n=== Task `w5_exchange` Q{hi}->Q{lo} (flux scan) ===\n"
-                    f"  best_flux = {res_pair['best_flux']}, max_P1(Q{lo}) = {res_pair['max_transfer_p1']:.3f}"
+                    f"  best_flux = {res_pair['best_flux']}, max_P1(Q{lo}) = {res_pair['max_transfer_p1']:.3f}{imp_s}"
                 )
             for row in res_pair["rows"]:
                 print(

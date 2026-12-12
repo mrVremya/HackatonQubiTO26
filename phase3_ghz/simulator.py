@@ -61,6 +61,50 @@ DEFAULT_COUPLED_PAIRS: frozenset[tuple[int, int]] = frozenset(
     }
 )
 
+# Confirmed coupled pairs after cz31_cal (#236-239) disproved (1,3) and flagged (2,3) as unconfirmed
+CONFIRMED_COUPLED_PAIRS: frozenset[tuple[int, int]] = frozenset(
+    {
+        (0, 1),
+        (0, 2),
+        (0, 3),
+        (0, 4),
+        (3, 4),
+    }
+)
+
+# Big-endian computational basis indices for the 5 single-excitation W5 states:
+# |10000>=16 (Q0), |01000>=8 (Q1), |00100>=4 (Q2), |00010>=2 (Q3), |00001>=1 (Q4)
+W5_BASIS_INDICES: tuple[int, ...] = (16, 8, 4, 2, 1)
+
+# Spanning-tree partial-iSWAP schedules: list of (source_qubit, target_qubit, swap_fraction)
+# Every tree starts from |10000> (Q0 excited) and transfers 1/5 to each of the 4 other qubits
+# with zero cycles (so all local Z phases factor into free W5 local phases phi_0..phi_4).
+W5_TREES: dict[str, tuple[tuple[int, int, float], ...]] = {
+    # Tree A (recommended): Q4 first (longest T1=86.4 us, steepest flux, shortest 0.464 rad swap
+    # while Q0 has no prior entanglement), Q2 third (shortest T2*=11.6 us), Q1 last (anomaly).
+    "star_q4_q3_q2_q1": (
+        (0, 4, 1.0 / 5.0),
+        (0, 3, 1.0 / 4.0),
+        (0, 2, 1.0 / 3.0),
+        (0, 1, 1.0 / 2.0),
+    ),
+    # Tree B (deep-flux backup): routes Q4 via Q3->Q4 (gentler flux slope) instead of Q0->Q4.
+    "branch_q3_q4": (
+        (0, 3, 2.0 / 5.0),
+        (3, 4, 1.0 / 2.0),
+        (0, 2, 1.0 / 3.0),
+        (0, 1, 1.0 / 2.0),
+    ),
+    # Tree C (verified Artifact X-5 XY-coupled tree — (0,3) has g_03 ~ 0, so Q3 is reached via Q4->Q3
+    # by tuning higher-frequency Q3 down to Q4!):
+    "branch_q4_q3": (
+        (0, 4, 2.0 / 5.0),
+        (4, 3, 1.0 / 2.0),
+        (0, 2, 1.0 / 3.0),
+        (0, 1, 1.0 / 2.0),
+    ),
+}
+
 # Confirmed Artifact X-5 flux-0 parameters (with neighbors in |0>)
 DEFAULT_FREQS_GHZ: dict[int, float] = {
     0: 5.46497643761425,
@@ -184,6 +228,55 @@ def lifted_gaussian_envelope(tau: np.ndarray, duration_ns: float) -> tuple[np.nd
     return g, dg
 
 
+def refit_q0_squid_d_from_measured(
+    flux_summary: Mapping[str, Any],
+    *,
+    true_f0_ghz: float,
+    alpha0_ghz: float,
+    old_f0_drive_ghz: float = DEFAULT_FREQS_GHZ[0],
+) -> float | None:
+    """Refit Q0 SQUID asymmetry d_0 from measured step6_flux_probe data after correcting Q0 drive detuning.
+
+    Uses ONLY real measured Phase 2 flux-curve data points and real measured Q0 frequency;
+    never fits to simulator outputs.
+    """
+    q0_curve = flux_summary.get("qubits", {}).get("0", {}).get("curve", {})
+    pts = q0_curve.get("points") if isinstance(q0_curve, dict) else None
+    if not isinstance(pts, list) or not pts:
+        return None
+    detuning_corr_mhz = (float(old_f0_drive_ghz) - float(true_f0_ghz)) * 1e3
+    obs_list: list[tuple[float, float, float]] = []
+    for p in pts:
+        if not isinstance(p, dict):
+            continue
+        fl = p.get("flux")
+        df = p.get("df_mhz")
+        err = p.get("df_err_mhz")
+        if fl is None or df is None or err is None:
+            continue
+        obs_list.append((float(fl), float(df) + detuning_corr_mhz, max(float(err), 0.5)))
+    if not obs_list:
+        return None
+    d_grid = np.linspace(0.0, 0.8, 801)
+    best_d = 0.0
+    best_chi2 = float("inf")
+    f0 = float(true_f0_ghz)
+    a0 = float(alpha0_ghz)
+    for d_try in d_grid:
+        d_f = float(d_try)
+        chi2 = 0.0
+        for fl, obs_mhz, err_mhz in obs_list:
+            c = math.cos(math.pi * fl)
+            s = math.sin(math.pi * fl)
+            pred_ghz = (f0 - a0) * ((c * c + d_f * d_f * s * s) ** 0.25) + a0
+            pred_mhz = (pred_ghz - f0) * 1e3
+            chi2 += ((obs_mhz - pred_mhz) / err_mhz) ** 2
+        if chi2 < best_chi2:
+            best_chi2 = chi2
+            best_d = d_f
+    return float(round(best_d, 4))
+
+
 @dataclass
 class ChipModel:
     """Physical parameters of the 5-qubit Artifact X-5 digital twin."""
@@ -195,6 +288,7 @@ class ChipModel:
     coupled_pairs: set[tuple[int, int]] = field(default_factory=lambda: set(DEFAULT_COUPLED_PAIRS))
     nominal_cz_ns: float = 200.0
     zz_mhz: dict[tuple[int, int], float] = field(default_factory=lambda: dict(DEFAULT_ZZ_MHZ))
+    xy_coupling_mhz: dict[tuple[int, int], float] = field(default_factory=dict)
     cz_angle_scale: dict[tuple[int, int], float] = field(default_factory=dict)
     cz_stray_z_rad: dict[tuple[int, int], tuple[float, float]] = field(default_factory=dict)
     anharmonicity_ghz: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_ANHARMONICITY_GHZ))
@@ -207,6 +301,11 @@ class ChipModel:
     def __post_init__(self) -> None:
         self.coupled_pairs = {canonical_pair(a, b) for (a, b) in self.coupled_pairs}
         self.zz_mhz = {canonical_pair(a, b): float(v) for (a, b), v in self.zz_mhz.items()}
+        self.xy_coupling_mhz = {
+            canonical_pair(a, b): float(v)
+            for (a, b), v in self.xy_coupling_mhz.items()
+            if abs(float(v)) > 0.0
+        }
         self.cz_angle_scale = {
             canonical_pair(a, b): float(v) for (a, b), v in self.cz_angle_scale.items()
         }
@@ -267,17 +366,24 @@ class ChipModel:
         coherence_summary_path: str | Path | None = None,
         cz_topology_path: str | Path | None = None,
         quick_confirm_path: str | Path | None = None,
+        high_fidelity_cal_path: str | Path | None = None,
+        flux_summary_path: str | Path | None = None,
+        leakage_summary_path: str | Path | None = None,
     ) -> ChipModel:
-        """Build a ChipModel from saved Phase 1 + Phase 2 JSON summaries, with safe defaults."""
+        """Build a ChipModel strictly from saved measured Phase 1–3 JSON summaries."""
         freqs = dict(DEFAULT_FREQS_GHZ)
         pi_amps = dict(DEFAULT_PI_AMPS)
         t1_us = dict(DEFAULT_T1_US)
         t2_us = dict(DEFAULT_T2_US)
         coupled = set(DEFAULT_COUPLED_PAIRS)
         zz_mhz = dict(DEFAULT_ZZ_MHZ)
+        xy_coupling_mhz: dict[tuple[int, int], float] = {}
+        anharmonicity_ghz = dict(DEFAULT_ANHARMONICITY_GHZ)
+        squid_d = dict(DEFAULT_SQUID_D)
         qubit_drag_ns = dict(DEFAULT_QUBIT_DRAG_NS)
         q0_p0_1 = 0.174
         q0_p1_0 = 0.0226
+        old_f0_phase1 = float(DEFAULT_FREQS_GHZ[0])
 
         def _read(p: str | Path | None) -> dict[str, Any] | None:
             if p is None:
@@ -296,6 +402,8 @@ class ChipModel:
                     continue
                 if "freq_ghz" in qd:
                     freqs[q] = float(qd["freq_ghz"])
+                    if q == 0:
+                        old_f0_phase1 = float(qd["freq_ghz"])
                 if "pi_amp" in qd:
                     pi_amps[q] = clamp_amp(float(qd["pi_amp"]))
                 if "t1_us" in qd and qd["t1_us"] is not None:
@@ -365,6 +473,82 @@ class ChipModel:
                 if t2_q1_fit is not None and 0.2 <= t2_q1_fit < t2_us[1]:
                     t2_us[1] = t2_q1_fit
 
+        leak = _read(leakage_summary_path)
+        if leak and isinstance(leak.get("qubits"), dict):
+            for q in ALL_QUBITS:
+                ef = leak["qubits"].get(str(q), {}).get("ef_spectroscopy", {})
+                if isinstance(ef, dict) and ef.get("anharmonicity_mhz") is not None:
+                    anharmonicity_ghz[q] = float(ef["anharmonicity_mhz"]) * 1e-3
+
+        flux_data = _read(flux_summary_path)
+        if flux_data and isinstance(flux_data.get("qubits"), dict):
+            for q in ALL_QUBITS:
+                sf = flux_data["qubits"].get(str(q), {}).get("curve", {}).get("squid_fit", {})
+                if isinstance(sf, dict) and sf.get("d_sym") is not None:
+                    squid_d[q] = float(sf["d_sym"])
+
+        hfc_data = _read(high_fidelity_cal_path)
+        if hfc_data and isinstance(hfc_data.get("tasks"), dict):
+            tasks_d = hfc_data["tasks"]
+            q0f = tasks_d.get("q0_freq")
+            if isinstance(q0f, dict) and q0f.get("freq_ghz") is not None:
+                freqs[0] = float(q0f["freq_ghz"])
+            q0a = tasks_d.get("q0_amp")
+            if isinstance(q0a, dict) and q0a.get("pi_amp") is not None:
+                pi_amps[0] = clamp_amp(float(q0a["pi_amp"]))
+                # Resonant Q0 pi-pulse (#222-226) is flat 1pi..5pi at drag=0.0, superseding
+                # the old detuned step8_quick_confirm drag=-2.5 ns workaround.
+                qubit_drag_ns[0] = 0.0
+            q1d = tasks_d.get("q1_diag")
+            if isinstance(q1d, dict) and q1d.get("t2_star_est_us") is not None:
+                v_q1 = float(q1d["t2_star_est_us"])
+                if 1.0 <= v_q1 <= 200.0:
+                    t2_us[1] = v_q1
+            cz31 = tasks_d.get("cz31_cal")
+            if isinstance(cz31, dict) and cz31.get("theta_31_rad") is not None:
+                if abs(wrap_pi(float(cz31["theta_31_rad"]))) < 0.5:
+                    coupled.discard((1, 3))
+            w5_ex = tasks_d.get("w5_exchange")
+            if isinstance(w5_ex, dict):
+                for entry in w5_ex.values():
+                    if not isinstance(entry, dict) or entry.get("mode") != "time":
+                        continue
+                    pair = entry.get("pair")
+                    fit = entry.get("fit")
+                    if (
+                        isinstance(pair, list)
+                        and len(pair) == 2
+                        and isinstance(fit, dict)
+                        and fit.get("g_mhz") is not None
+                    ):
+                        g_val = float(fit["g_mhz"])
+                        if math.isfinite(g_val) and g_val > 0.0:
+                            xy_coupling_mhz[canonical_pair(pair[0], pair[1])] = g_val
+            # Refit Q0 d_0 from real step6 flux curve if true f0 was updated, then prefer direct flux_cal
+            if flux_data is not None and abs(freqs[0] - old_f0_phase1) > 1e-4:
+                d0_refit = refit_q0_squid_d_from_measured(
+                    flux_data,
+                    true_f0_ghz=freqs[0],
+                    alpha0_ghz=anharmonicity_ghz[0],
+                    old_f0_drive_ghz=old_f0_phase1,
+                )
+                if d0_refit is not None:
+                    squid_d[0] = d0_refit
+            q0fc = tasks_d.get("q0_flux_cal")
+            if isinstance(q0fc, dict) and q0fc.get("d_0") is not None:
+                squid_d[0] = float(q0fc["d_0"])
+            if isinstance(w5_ex, dict):
+                w5f01 = w5_ex.get("w5_flux_0_1")
+                if (
+                    isinstance(w5f01, dict)
+                    and w5f01.get("implied_d_hi") is not None
+                    and float(w5f01.get("max_transfer_p1") or 0.0) >= 0.50
+                ):
+                    squid_d[0] = float(w5f01["implied_d_hi"])
+            q3fc = tasks_d.get("q3_flux_cal")
+            if isinstance(q3fc, dict) and q3fc.get("d_3") is not None:
+                squid_d[3] = float(q3fc["d_3"])
+
         return cls(
             freqs_ghz=freqs,
             pi_amps=pi_amps,
@@ -372,6 +556,9 @@ class ChipModel:
             t2_us=t2_us,
             coupled_pairs=coupled,
             zz_mhz=zz_mhz,
+            xy_coupling_mhz=xy_coupling_mhz,
+            anharmonicity_ghz=anharmonicity_ghz,
+            squid_d=squid_d,
             qubit_drag_ns=qubit_drag_ns,
             q0_readout_p0_given_1=q0_p0_1,
             q0_readout_p1_given_0=q0_p1_0,
@@ -449,6 +636,43 @@ def _apply_decoherence_all(rho: np.ndarray, model: ChipModel, dt_ns: float) -> n
     return tensor.reshape(DIM, DIM)
 
 
+def _build_common_frame_hamiltonian(
+    model: ChipModel,
+    fluxes: Mapping[int, float],
+    f_common_ghz: float = 5.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build exact 32x32 Hermitian Hamiltonian H_common (rad/ns) and frame-offset vector omega_ref_off.
+
+    Includes flux-tuned qubit frequencies, static ZZ shifts, and transverse XY couplings
+    H_XY = sum_{(a,b)} 2*pi*g_ab (|10><01|_{ab} + |01><10|_{ab}).
+    """
+    diag = np.zeros(DIM, dtype=np.float64)
+    omega_ref_off = np.zeros(DIM, dtype=np.float64)
+    for q in ALL_QUBITS:
+        fq_phi = model.freq_at_flux_ghz(q, fluxes[q])
+        diag += (2.0 * math.pi * (fq_phi - f_common_ghz)) * _QUBIT_BITS[q]
+        omega_ref_off += (2.0 * math.pi * (float(model.freqs_ghz[q]) - f_common_ghz)) * _QUBIT_BITS[q]
+    for (a, b), zeta_mhz in model.zz_mhz.items():
+        if abs(zeta_mhz) > 0.0:
+            diag += (2.0 * math.pi * zeta_mhz * 1e-3) * (_QUBIT_BITS[a] * _QUBIT_BITS[b])
+
+    H = np.diag(diag.astype(np.complex128))
+    for (a, b), g_mhz in model.xy_coupling_mhz.items():
+        if abs(g_mhz) <= 0.0:
+            continue
+        omega_g = 2.0 * math.pi * float(g_mhz) * 1e-3
+        bit_a = 1 << (N_QUBITS - 1 - int(a))
+        bit_b = 1 << (N_QUBITS - 1 - int(b))
+        flip_mask = bit_a | bit_b
+        # Find all basis states with bit_a == 1 and bit_b == 0
+        mask_10 = ((_BASIS_IDX & bit_a) != 0) & ((_BASIS_IDX & bit_b) == 0)
+        idx_10 = _BASIS_IDX[mask_10]
+        idx_01 = idx_10 ^ flip_mask
+        H[idx_10, idx_01] += omega_g
+        H[idx_01, idx_10] += omega_g
+    return H, omega_ref_off
+
+
 def _evolve_free(
     rho: np.ndarray,
     model: ChipModel,
@@ -457,25 +681,59 @@ def _evolve_free(
     *,
     include_decoherence: bool,
     max_chunk_ns: float = 25.0,
+    t_start_ns: float = 0.0,
 ) -> np.ndarray:
-    """Evolve rho under diagonal H_0_rot + H_ZZ and Lindblad T1/T2 for duration_ns."""
+    """Evolve rho under H_0_rot + H_ZZ (+ H_XY if xy_coupling_mhz is set) and Lindblad T1/T2."""
     T = float(duration_ns)
     if T <= 0.0:
         return rho
-    e_diag = _diagonal_energies_rad_ns(model, fluxes)
-    if not include_decoherence:
-        return _apply_diagonal_unitary(rho, e_diag * T)
 
-    max_zz_mhz = max((abs(float(v)) for v in model.zz_mhz.values()), default=0.0)
-    if max_zz_mhz > 0.0:
-        eff_chunk = min(float(max_chunk_ns), 80.0 / max_zz_mhz)
-        n_chunks = max(1, int(math.ceil(T / max(eff_chunk, 0.25))))
-    else:
-        n_chunks = 1
+    has_xy = bool(model.xy_coupling_mhz)
+    if not has_xy:
+        e_diag = _diagonal_energies_rad_ns(model, fluxes)
+        if not include_decoherence:
+            return _apply_diagonal_unitary(rho, e_diag * T)
+
+        max_zz_mhz = max((abs(float(v)) for v in model.zz_mhz.values()), default=0.0)
+        if max_zz_mhz > 0.0:
+            eff_chunk = min(float(max_chunk_ns), 80.0 / max_zz_mhz)
+            n_chunks = max(1, int(math.ceil(T / max(eff_chunk, 0.25))))
+        else:
+            n_chunks = 1
+        dt = T / n_chunks
+        for _ in range(n_chunks):
+            rho = _apply_decoherence_all(rho, model, 0.5 * dt)
+            rho = _apply_diagonal_unitary(rho, e_diag * dt)
+            rho = _apply_decoherence_all(rho, model, 0.5 * dt)
+        return rho
+
+    # Exact common-frame unitary evolution with transverse XY couplings
+    H_common, omega_ref_off = _build_common_frame_hamiltonian(model, fluxes)
+    evals, evecs = np.linalg.eigh(H_common)
+    evecs_dag = evecs.conj().T
+
+    if not include_decoherence:
+        u_common = (evecs * np.exp(-1j * evals * T)[None, :]) @ evecs_dag
+        t0 = float(t_start_ns)
+        t1 = t0 + T
+        u_rot = (np.exp(1j * omega_ref_off * t1)[:, None] * u_common) * np.exp(-1j * omega_ref_off * t0)[None, :]
+        return u_rot @ rho @ u_rot.conj().T
+
+    max_rate_mhz = max(
+        [abs(float(v)) for v in model.zz_mhz.values()]
+        + [abs(float(v)) for v in model.xy_coupling_mhz.values()]
+        + [1.0]
+    )
+    eff_chunk = min(float(max_chunk_ns), 80.0 / max_rate_mhz)
+    n_chunks = max(1, int(math.ceil(T / max(eff_chunk, 0.5))))
     dt = T / n_chunks
-    for _ in range(n_chunks):
+    u_common_dt = (evecs * np.exp(-1j * evals * dt)[None, :]) @ evecs_dag
+    for c_idx in range(n_chunks):
+        t0 = float(t_start_ns) + c_idx * dt
+        t1 = t0 + dt
         rho = _apply_decoherence_all(rho, model, 0.5 * dt)
-        rho = _apply_diagonal_unitary(rho, e_diag * dt)
+        u_rot = (np.exp(1j * omega_ref_off * t1)[:, None] * u_common_dt) * np.exp(-1j * omega_ref_off * t0)[None, :]
+        rho = u_rot @ rho @ u_rot.conj().T
         rho = _apply_decoherence_all(rho, model, 0.5 * dt)
     return rho
 
@@ -659,6 +917,7 @@ def _evolve_cz(
     *,
     include_decoherence: bool,
     max_chunk_ns: float = 25.0,
+    t_start_ns: float = 0.0,
 ) -> tuple[np.ndarray, float]:
     """Apply exact Handout §3.3 CZ: free(T/2) -> conditional phase e^{i*theta} on |11> -> free(T/2)."""
     a, b = int(op["qubits"][0]), int(op["qubits"][1])
@@ -672,6 +931,7 @@ def _evolve_cz(
         0.5 * T,
         include_decoherence=include_decoherence,
         max_chunk_ns=max_chunk_ns,
+        t_start_ns=t_start_ns,
     )
 
     # Instant conditional phase on |11>_{a,b} if coupled, plus optional stray single-qubit Z phases
@@ -700,6 +960,7 @@ def _evolve_cz(
         0.5 * T,
         include_decoherence=include_decoherence,
         max_chunk_ns=max_chunk_ns,
+        t_start_ns=t_start_ns + 0.5 * T,
     )
     return rho, T
 
@@ -741,6 +1002,7 @@ def simulate_ops(
                 dur,
                 include_decoherence=include_decoherence,
                 max_chunk_ns=25.0,
+                t_start_ns=t_ns,
             )
             t_ns += dur
         elif kind == "cz":
@@ -751,6 +1013,7 @@ def simulate_ops(
                 op,
                 include_decoherence=include_decoherence,
                 max_chunk_ns=25.0,
+                t_start_ns=t_ns,
             )
             t_ns += dur
         elif kind == "pulse":
@@ -820,6 +1083,189 @@ def ghz5_fidelity(rho: np.ndarray, *, top_k_errors: int = 5) -> dict[str, Any]:
         "purity": float(np.trace(r @ r).real),
         "dominant_errors": dominant_errors,
     }
+
+
+def w5_fidelity(rho: np.ndarray, *, top_k_errors: int = 5) -> dict[str, Any]:
+    """Compute exact Handout §2.6 w5 fidelity from a 32x32 density matrix.
+
+    Handout §2.6:
+        |W_phi> = (1/sqrt(5)) * sum_{k=0..4} exp(i*phi_k) |0...1_k...0>
+        F = max_{phi_0..phi_4} <W_phi| rho |W_phi>
+          = max_{|v_k|=1} (1/5) * v^dag M v,
+    where M is the 5x5 principal submatrix of rho on indices [16, 8, 4, 2, 1].
+    """
+    r = np.asarray(rho, dtype=np.complex128)
+    if r.shape != (DIM, DIM):
+        raise ValueError(f"Expected rho of shape ({DIM}, {DIM}), got {r.shape}")
+
+    idx = np.asarray(W5_BASIS_INDICES, dtype=np.int64)
+    M = r[np.ix_(idx, idx)]
+    M = 0.5 * (M + M.conj().T)  # enforce Hermiticity
+
+    def _coord_ascent(v_init: np.ndarray) -> tuple[float, np.ndarray]:
+        v = v_init / np.maximum(np.abs(v_init), 1e-15)
+        v = v * np.conj(v[0])  # fix phi_0 = 0
+        for _ in range(60):
+            v_prev = v.copy()
+            for k in range(1, N_QUBITS):
+                s = complex(np.dot(M[k, :], v) - M[k, k] * v[k])
+                if abs(s) > 1e-15:
+                    v[k] = s / abs(s)
+            if float(np.max(np.abs(v - v_prev))) < 1e-13:
+                break
+        val = float(np.real(np.vdot(v, M @ v)) / float(N_QUBITS))
+        return val, v
+
+    # Initialize from principal eigenvector + deterministic multi-starts for guaranteed global optimum
+    evals, evecs = np.linalg.eigh(M)
+    v_eig = evecs[:, -1]
+    v_eig = np.where(np.abs(v_eig) > 1e-12, v_eig / np.maximum(np.abs(v_eig), 1e-12), 1.0 + 0.0j)
+    best_fid, best_v = _coord_ascent(v_eig)
+
+    rng = np.random.default_rng(2026)
+    for _ in range(12):
+        phases = rng.uniform(-math.pi, math.pi, size=N_QUBITS)
+        cand_fid, cand_v = _coord_ascent(np.exp(1j * phases))
+        if cand_fid > best_fid:
+            best_fid, best_v = cand_fid, cand_v
+
+    diag_probs = np.real(np.diag(r))
+    per_qubit = [float(diag_probs[i]) for i in W5_BASIS_INDICES]
+    p_one_hot = float(sum(per_qubit))
+    p00000 = float(diag_probs[0])
+    w5_set = set(W5_BASIS_INDICES)
+    p_multi_exc = float(sum(float(diag_probs[i]) for i in range(1, DIM) if i not in w5_set))
+
+    err_indices = [i for i in range(DIM) if i not in w5_set]
+    err_indices.sort(key=lambda i: float(diag_probs[i]), reverse=True)
+    dominant_errors = [
+        {"bitstring": bitstring_of(i), "prob": round(float(diag_probs[i]), 6)}
+        for i in err_indices[:top_k_errors]
+        if float(diag_probs[i]) > 1e-6
+    ]
+
+    return {
+        "fidelity": float(best_fid),
+        "p_one_hot": p_one_hot,
+        "per_qubit_probs": {f"q{q}": round(per_qubit[q], 6) for q in ALL_QUBITS},
+        "p00000": p00000,
+        "p_multi_exc": p_multi_exc,
+        "optimal_phases_rad": [round(float(np.angle(best_v[q])), 6) for q in ALL_QUBITS],
+        "trace": float(np.trace(r).real),
+        "purity": float(np.trace(r @ r).real),
+        "dominant_errors": dominant_errors,
+    }
+
+
+def build_w5_iswap_ops(
+    *,
+    q0_freq_ghz: float,
+    q0_pi_amp: float,
+    edge_cals: Mapping[tuple[int, int], Mapping[str, float]],
+    tree: str = "star_q4_q3_q2_q1",
+    custom_steps: Sequence[tuple[int, int, float]] | None = None,
+    q0_drag_ns: float = 0.0,
+    pulse_ns: float = CAL_PULSE_NS,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Build native 13-op flux-tuned partial-iSWAP W5 circuit strictly from measured edge calibrations.
+
+    Args:
+        q0_freq_ghz: Measured resonant Q0 0->1 frequency in GHz.
+        q0_pi_amp: Measured resonant Q0 pi-pulse amplitude (40 ns).
+        edge_cals: Mapping `(hi, lo)` -> `{"phi_res": float, "g_mhz": float}` (or explicit
+                   `"idle_ns": float` override). Must come from real measured `w5_exchange` data.
+        tree: Named spanning tree from `W5_TREES` (`'star_q4_q3_q2_q1'` or `'branch_q3_q4'`).
+        custom_steps: Optional custom list of `(source_q, target_q, swap_fraction)` spanning-tree steps.
+
+    Returns:
+        `(ops, step_records)` where `ops` is the native qhack_client operation list and
+        `step_records` documents each swap angle, flux, and duration.
+    """
+    if custom_steps is not None:
+        steps = [(int(s), int(t), float(f)) for s, t, f in custom_steps]
+    else:
+        if tree not in W5_TREES:
+            raise ValueError(f"Unknown W5 tree {tree!r}; expected one of {sorted(W5_TREES.keys())}")
+        steps = list(W5_TREES[tree])
+
+    # Validate strict spanning-tree structure starting from Q0 (prevents cycles & phase interference!)
+    visited: set[int] = {0}
+    for src, dst, frac in steps:
+        if src not in visited:
+            raise ValueError(f"W5 tree step ({src}->{dst}) has unpopulated source Q{src}; visited={sorted(visited)}")
+        if dst in visited:
+            raise ValueError(f"W5 tree step ({src}->{dst}) creates a cycle (Q{dst} already visited)!")
+        if not (0.0 < frac < 1.0):
+            raise ValueError(f"Swap fraction must lie in (0, 1), got {frac} on ({src}->{dst})")
+        visited.add(dst)
+    if visited != set(ALL_QUBITS):
+        raise ValueError(f"W5 tree must visit all 5 qubits {list(ALL_QUBITS)}, got {sorted(visited)}")
+
+    # Normalize edge_cals lookup supporting both (a, b) and (b, a)
+    cal_lookup: dict[tuple[int, int], Mapping[str, float]] = {}
+    for (a, b), info in edge_cals.items():
+        cal_lookup[(int(a), int(b))] = info
+
+    ops: list[dict[str, Any]] = [
+        pulse(
+            0,
+            clamp_amp(float(q0_pi_amp)),
+            float(q0_freq_ghz),
+            float(pulse_ns),
+            phase_rad=0.0,
+            drag=float(q0_drag_ns),
+        )
+    ]
+    step_records: list[dict[str, Any]] = []
+
+    for src, dst, frac in steps:
+        if (src, dst) in cal_lookup:
+            cal = cal_lookup[(src, dst)]
+            tuned_q = int(cal.get("tuned_qubit", src))
+        elif (dst, src) in cal_lookup:
+            cal = cal_lookup[(dst, src)]
+            tuned_q = int(cal.get("tuned_qubit", dst))
+        else:
+            raise KeyError(f"Missing measured edge calibration for W5 pair ({src}, {dst})")
+
+        phi_res = float(cal["phi_res"])
+        if not math.isfinite(phi_res) or abs(phi_res) > 0.5:
+            raise ValueError(f"Flux phi_res={phi_res} out of [-0.5, 0.5] for pair ({src}, {dst})")
+
+        theta_rad = math.asin(math.sqrt(frac))
+        if "idle_ns" in cal and cal["idle_ns"] is not None:
+            idle_ns = float(cal["idle_ns"])
+            g_mhz = float(cal.get("g_mhz", theta_rad / (2.0 * math.pi * idle_ns * 1e-3)))
+        else:
+            g_mhz = float(cal["g_mhz"])
+            if not math.isfinite(g_mhz) or g_mhz <= 0.0:
+                raise ValueError(f"Invalid g_mhz={g_mhz} for pair ({src}, {dst})")
+            idle_ns = theta_rad / (2.0 * math.pi * g_mhz * 1e-3)
+
+        if not math.isfinite(idle_ns) or idle_ns <= 0.0:
+            raise ValueError(f"Computed non-positive idle_ns={idle_ns} for pair ({src}, {dst})")
+        idle_ns_rounded = round(float(idle_ns), 3)
+        if idle_ns_rounded <= 0.0:
+            idle_ns_rounded = 0.001
+
+        ops.append(set_flux(tuned_q, round(phi_res, 6)))
+        ops.append(idle(idle_ns_rounded))
+        ops.append(set_flux(tuned_q, 0.0))
+
+        step_records.append(
+            {
+                "source_qubit": src,
+                "target_qubit": dst,
+                "tuned_qubit": tuned_q,
+                "swap_fraction": round(frac, 6),
+                "theta_rad": round(theta_rad, 6),
+                "phi_res": round(phi_res, 6),
+                "g_mhz": round(g_mhz, 5),
+                "idle_ns": idle_ns_rounded,
+            }
+        )
+
+    return ops, step_records
 
 
 def qubit_marginal_p1(rho: np.ndarray, q: int) -> float:

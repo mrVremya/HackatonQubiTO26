@@ -1,0 +1,139 @@
+{
+  "task_id": "w5",
+  "timestamp_utc": "2026-12-12T23:37:40.189080+00:00",
+  "tree": "branch_q4_q3",
+  "n_operations": 13,
+  "total_duration_ns": 300.957,
+  "q0_freq_ghz": 5.4583410491781015,
+  "q0_freq_source": "high_fidelity_cal_summary.json:q0_freq",
+  "q0_pi_amp": 0.4004218384644005,
+  "q0_amp_source": "high_fidelity_cal_summary.json:q0_amp",
+  "q0_drag_ns": 0.0,
+  "swap_steps": [
+    {
+      "source_qubit": 0,
+      "target_qubit": 4,
+      "tuned_qubit": 0,
+      "swap_fraction": 0.4,
+      "theta_rad": 0.684719,
+      "phi_res": 0.210832,
+      "g_mhz": 1.91,
+      "idle_ns": 57.056
+    },
+    {
+      "source_qubit": 4,
+      "target_qubit": 3,
+      "tuned_qubit": 3,
+      "swap_fraction": 0.5,
+      "theta_rad": 0.785398,
+      "phi_res": 0.178713,
+      "g_mhz": 1.582,
+      "idle_ns": 79.014
+    },
+    {
+      "source_qubit": 0,
+      "target_qubit": 2,
+      "tuned_qubit": 0,
+      "swap_fraction": 0.333333,
+      "theta_rad": 0.61548,
+      "phi_res": 0.18255,
+      "g_mhz": 1.72,
+      "idle_ns": 56.952
+    },
+    {
+      "source_qubit": 0,
+      "target_qubit": 1,
+      "tuned_qubit": 0,
+      "swap_fraction": 0.5,
+      "theta_rad": 0.785398,
+      "phi_res": 0.15502,
+      "g_mhz": 1.84,
+      "idle_ns": 67.935
+    }
+  ],
+  "edge_sources": {
+    "0-4": {
+      "phi_source": "cal_summary:time_phi_res_est",
+      "rate_source": "cal_summary:w5_time_0_4.fit.g_mhz"
+    },
+    "4-3": {
+      "phi_source": "cal_summary:time_phi_res_est",
+      "rate_source": "cli:--edge-g-mhz"
+    },
+    "0-2": {
+      "phi_source": "cal_summary:time_phi_res_est",
+      "rate_source": "cal_summary:w5_time_0_2.fit.g_mhz"
+    },
+    "0-1": {
+      "phi_source": "cli:--edge-flux",
+      "rate_source": "cli:--edge-g-mhz"
+    }
+  },
+  "operations": [
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.4004218384644005,
+      "frequency_ghz": 5.4583410491781015,
+      "duration_ns": 40.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.210832
+    },
+    {
+      "op": "idle",
+      "duration_ns": 57.056
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 3,
+      "flux": 0.178713
+    },
+    {
+      "op": "idle",
+      "duration_ns": 79.014
+    },
+    {
+      "op": "set_flux",
+      "qubit": 3,
+      "flux": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.18255
+    },
+    {
+      "op": "idle",
+      "duration_ns": 56.952
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.15502
+    },
+    {
+      "op": "idle",
+      "duration_ns": 67.935
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.0
+    }
+  ]
+}
