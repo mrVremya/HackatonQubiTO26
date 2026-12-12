@@ -155,3 +155,56 @@ Shared pure-NumPy fitting routines live in `phase1/analysis.py`, shared atomic J
    ```bash
    .venv/bin/python -m unittest discover -s tests -v
    ```
+
+---
+
+## Phase 2: Precision Coherence & Alien-Physics Surveillance (`phase2/`)
+
+Phase 2 builds directly on the Phase 1 calibrated parameters (`results/phase1/run_01/phase1_summary.json` + exact Q3 $|0\rangle_0$ frequency from `q0_q3_zz_summary.json`, and automatically chains Q3's recalibrated $\pi$/$\pi/2$ amplitudes from Step 2 into Steps 3–7). Every script uses only Python standard library + NumPy, saves dashboard-compatible JSON sweeps atomically after every query, enforces pre-query `--max-q` guards, never retries after `ConnectionLost`, and supports `--dry-run` / `--dry` (0 Q) and `--resume`.
+
+### Per-Step Code & Result Layout
+
+Shared helpers live in `phase2/common.py`. Each experiment has its own dedicated script and output directory under `results/phase2/run_01/`:
+
+| Step | Script | Nominal Cost (100 shots) | Output Directory (`results/phase2/run_01/...`) & Key Files |
+|---|---|---|---|
+| 1 | `phase2/step1_cz_topology.py` | 10 queries (~6.40 Q) | `step1_cz_topology/` (`cz_ctrl0.json`, `cz_ctrl1.json`, `cz_topology_summary.json`) |
+| 2 | `phase2/step2_q3_recal.py` | 5 queries (~1.09 Q) | `step2_q3_recal/` (`q3_rabi_refined.json`, `q3_recal_summary.json`) |
+| 3 | `phase2/step3_coherence_long.py` | 26 queries (~14.80 Q) | `step3_coherence_long/` (`t1_long_{q0124,q3}.json`, `t2_long_q0124_{x,y}.json`, `t2_long_q3_{x,y}.json`, `echo_{q0124,q3}.json`, `coherence_summary.json`) |
+| 4 | `phase2/step4_crosstalk_scan.py` | 5 queries (~2.08 Q) | `step4_crosstalk/` (`crosstalk_scan.json`, `crosstalk_summary.json`) |
+| 5 | `phase2/step5_zz_all_pairs.py` | 20 queries (~7.83 Q) | `step5_zz_all_pairs/` (`zz_spokes_{base,q0,q3}_{x,y}.json`, `zz_sym_q0_q3_{x,y}.json`, `zz_all_pairs_summary.json`) |
+| 6 | `phase2/step6_flux_probe.py` | 28 queries (~9.84 Q) | `step6_flux_probe/` (`flux_curve_{q0124,q3}_{x,y}.json`, `flux_dephasing_{q0124,q3}.json`, `flux_crosstalk_{main,q3}.json`, `flux_probe_summary.json`) |
+| 7 | `phase2/step7_leakage_drag.py` | 22 queries (~8.01 Q) | `step7_leakage_drag/` (`ef_spectroscopy_{q0124,q3}.json`, `drag_sweep_{q0124,q3}.json`, `leakage_drag_summary.json`) |
+
+### Running Phase 2 (Always `--dry-run` First!)
+
+```bash
+# Step 2: Recalibrate isolated Q3 pi/pi2 amplitudes at true f_3(|0>_0) (~1.09 Q)
+.venv/bin/python phase2/step2_q3_recal.py --dry-run
+.venv/bin/python phase2/step2_q3_recal.py --max-q 3
+
+# Step 3: Q0/Q3-isolated long-window T1 (up to 160 us), T2* & Hahn Echo (~14.80 Q)
+# Supports `--substeps t1,t2,echo` to run any subset independently
+.venv/bin/python phase2/step3_coherence_long.py --dry-run
+.venv/bin/python phase2/step3_coherence_long.py --max-q 18
+
+# Step 4: 5x5 drive/readout crosstalk & |2> leakage scan (~2.08 Q)
+.venv/bin/python phase2/step4_crosstalk_scan.py --dry-run
+.venv/bin/python phase2/step4_crosstalk_scan.py --max-q 4
+
+# Step 5: Static ZZ on all 6 hub-spoke pairs + (Q3 -> Q0) symmetry check (~7.83 Q)
+.venv/bin/python phase2/step5_zz_all_pairs.py --dry-run
+.venv/bin/python phase2/step5_zz_all_pairs.py --max-q 12
+
+# Step 6: SQUID flux curves, flux-dependent dephasing & 5x5 flux crosstalk (~9.84 Q)
+# Supports `--substeps curve,dephasing,crosstalk`
+.venv/bin/python phase2/step6_flux_probe.py --dry-run
+.venv/bin/python phase2/step6_flux_probe.py --max-q 14
+
+# Step 7: Q0/Q3-isolated 1->2 anharmonicity spectroscopy & 2D-metric 3*pi DRAG (~8.01 Q)
+# Supports `--substeps ef,drag`
+.venv/bin/python phase2/step7_leakage_drag.py --dry-run
+.venv/bin/python phase2/step7_leakage_drag.py --max-q 12
+```
+
+Add `--resume` to any Step 2–7 command to skip already-saved sweep points without re-spending Q, or `--yes` (`-y`) to skip the interactive `[y/N]` prompt.
