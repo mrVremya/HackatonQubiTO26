@@ -1,6 +1,6 @@
 {
   "phase": "phase1",
-  "timestamp_utc": "2026-12-12T15:52:10.905553+00:00",
+  "timestamp_utc": "2026-12-12T16:05:24.537825+00:00",
   "output_dir": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01",
   "completed_steps": [
     "0",
@@ -8,7 +8,8 @@
     "2",
     "3",
     "4",
-    "5"
+    "5",
+    "6"
   ],
   "aborted_reason": null,
   "query_numbers": [
@@ -38,13 +39,18 @@
     24,
     25,
     26,
-    27
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
   ],
   "cost_summary": {
-    "spent_this_run_q": 2.88,
-    "query_cost_total": 16.168,
+    "spent_this_run_q": 3.4,
+    "query_cost_total": 19.568,
     "q0": 600.0,
-    "efficiency": 0.9737604030069721,
+    "efficiency": 0.9684167032512976,
     "max_q_guard": 35.0
   },
   "qubits": {
@@ -56,12 +62,12 @@
       "pi_amp": 0.3755056355139572,
       "pi2_amp": 0.1877528177569786,
       "pi_amp_err": 0.009979623051275125,
-      "t1_us": null,
-      "t1_err_us": null,
-      "t1_offset": null,
+      "t1_us": 30.86929861051599,
+      "t1_err_us": 11.010340819271146,
+      "t1_offset": 0.15397276470044652,
       "t2_us": 40.10224048879453,
       "t2_err_us": 238.26541403933317,
-      "t2_over_2t1": null,
+      "t2_over_2t1": 0.6495489417296515,
       "iq_classifier": {
         "c0_i": -0.30907139352975216,
         "c0_q": 0.9536838339635262,
@@ -163,10 +169,21 @@
         "rmse": 0.05287777620966232,
         "anomalies": []
       },
-      "t1_fit": null,
+      "t1_fit": {
+        "t1_us": 30.86929861051599,
+        "t1_err_us": 11.010340819271146,
+        "amplitude": 0.7534106082111449,
+        "offset": 0.15397276470044652,
+        "rmse": 0.02025204294018858,
+        "r_squared": 0.9934220343248498,
+        "anomalies": [
+          "elevated_t1_offset (B=0.154): possible thermal equilibrium or pumping"
+        ]
+      },
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)",
-        "t2_exceeds_window (T2=40.1 us > 5x max_idle=4.5 us)"
+        "t2_exceeds_window (T2=40.1 us > 5x max_idle=4.5 us)",
+        "elevated_t1_offset (B=0.154): possible thermal equilibrium or pumping"
       ]
     },
     "1": {
@@ -177,12 +194,12 @@
       "pi_amp": 0.41049560538577873,
       "pi2_amp": 0.20524780269288936,
       "pi_amp_err": 0.00798030942647972,
-      "t1_us": null,
-      "t1_err_us": null,
-      "t1_offset": null,
+      "t1_us": 95.37539603531062,
+      "t1_err_us": 164.95388773913513,
+      "t1_offset": -0.1,
       "t2_us": 23.601071000055462,
       "t2_err_us": 35.45136426865049,
-      "t2_over_2t1": null,
+      "t2_over_2t1": 0.12372725032417003,
       "iq_classifier": {
         "c0_i": 0.7380381342628752,
         "c0_q": -0.6815440256142022,
@@ -288,7 +305,15 @@
           "5pi_contrast_drop: possible leakage or fast decoherence"
         ]
       },
-      "t1_fit": null,
+      "t1_fit": {
+        "t1_us": 95.37539603531062,
+        "t1_err_us": 164.95388773913513,
+        "amplitude": 1.0172497215002823,
+        "offset": -0.1,
+        "rmse": 0.04313446886477962,
+        "r_squared": 0.9557717413308702,
+        "anomalies": []
+      },
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)",
         "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)",
@@ -303,12 +328,12 @@
       "pi_amp": 0.42779540745102845,
       "pi2_amp": 0.21389770372551423,
       "pi_amp_err": 0.006504420717610192,
-      "t1_us": null,
-      "t1_err_us": null,
-      "t1_offset": null,
+      "t1_us": 76.37738871603865,
+      "t1_err_us": 53.322474797972085,
+      "t1_offset": -0.08958202797381215,
       "t2_us": 500.0,
       "t2_err_us": 10619.661087338009,
-      "t2_over_2t1": null,
+      "t2_over_2t1": 3.27322004853384,
       "iq_classifier": {
         "c0_i": 1.0019231924717638,
         "c0_q": 0.17417504602389003,
@@ -412,10 +437,19 @@
         "rmse": 0.0204973796455043,
         "anomalies": []
       },
-      "t1_fit": null,
+      "t1_fit": {
+        "t1_us": 76.37738871603865,
+        "t1_err_us": 53.322474797972085,
+        "amplitude": 1.0650507243926626,
+        "offset": -0.08958202797381215,
+        "rmse": 0.027353379234306467,
+        "r_squared": 0.9863018872808543,
+        "anomalies": []
+      },
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)",
-        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
+        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)",
+        "t2_exceeds_2t1_limit (T2/2T1=3.27)"
       ]
     },
     "3": {
@@ -426,12 +460,12 @@
       "pi_amp": 0.4837876297996018,
       "pi2_amp": 0.2418938148998009,
       "pi_amp_err": 0.006073072783929081,
-      "t1_us": null,
-      "t1_err_us": null,
-      "t1_offset": null,
+      "t1_us": 29.592371005614638,
+      "t1_err_us": 17.65996853003441,
+      "t1_offset": 0.09981610356536935,
       "t2_us": 0.022959961215096886,
       "t2_err_us": 0.019307895779425113,
-      "t2_over_2t1": null,
+      "t2_over_2t1": 0.0003879371681765654,
       "iq_classifier": {
         "c0_i": -0.8833845847373805,
         "c0_q": 0.31257058233817986,
@@ -533,7 +567,15 @@
         "rmse": 0.053923216873252314,
         "anomalies": []
       },
-      "t1_fit": null,
+      "t1_fit": {
+        "t1_us": 29.592371005614638,
+        "t1_err_us": 17.65996853003441,
+        "amplitude": 0.3687682899662459,
+        "offset": 0.09981610356536935,
+        "rmse": 0.026842478285569942,
+        "r_squared": 0.9530938068662178,
+        "anomalies": []
+      },
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)",
         "short_t2 (0.023 us)"
@@ -547,12 +589,12 @@
       "pi_amp": 0.13645109214216422,
       "pi2_amp": 0.06822554607108211,
       "pi_amp_err": 0.0009605255522619677,
-      "t1_us": null,
-      "t1_err_us": null,
-      "t1_offset": null,
+      "t1_us": 68.16422716718593,
+      "t1_err_us": 49.035014091301846,
+      "t1_offset": 0.1434537812983854,
       "t2_us": 500.0,
       "t2_err_us": 12934.852897952747,
-      "t2_over_2t1": null,
+      "t2_over_2t1": 3.667612916476361,
       "iq_classifier": {
         "c0_i": 0.17087232916996134,
         "c0_q": -1.0206546937150136,
@@ -656,10 +698,22 @@
         "rmse": 0.02094515926483916,
         "anomalies": []
       },
-      "t1_fit": null,
+      "t1_fit": {
+        "t1_us": 68.16422716718593,
+        "t1_err_us": 49.035014091301846,
+        "amplitude": 0.8681101986146417,
+        "offset": 0.1434537812983854,
+        "rmse": 0.002955150495608214,
+        "r_squared": 0.9997889928983825,
+        "anomalies": [
+          "elevated_t1_offset (B=0.143): possible thermal equilibrium or pumping"
+        ]
+      },
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)",
-        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
+        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)",
+        "elevated_t1_offset (B=0.143): possible thermal equilibrium or pumping",
+        "t2_exceeds_2t1_limit (T2/2T1=3.67)"
       ]
     }
   },
@@ -672,6 +726,10 @@
       "value": 40.10224048879453,
       "uncertainty": 238.26541403933317
     },
+    "q0.t1_us": {
+      "value": 30.86929861051599,
+      "uncertainty": 11.010340819271146
+    },
     "q1.freq_ghz": {
       "value": 5.171585692992726,
       "uncertainty": 1.5234129168905024e-05
@@ -679,6 +737,10 @@
     "q1.t2_us": {
       "value": 23.601071000055462,
       "uncertainty": 35.45136426865049
+    },
+    "q1.t1_us": {
+      "value": 95.37539603531062,
+      "uncertainty": 164.95388773913513
     },
     "q2.freq_ghz": {
       "value": 5.0613868071819,
@@ -688,6 +750,10 @@
       "value": 500.0,
       "uncertainty": 10619.661087338009
     },
+    "q2.t1_us": {
+      "value": 76.37738871603865,
+      "uncertainty": 53.322474797972085
+    },
     "q3.freq_ghz": {
       "value": 5.318923665525751,
       "uncertainty": 0.005377156744311718
@@ -696,6 +762,10 @@
       "value": 0.022959961215096886,
       "uncertainty": 0.05
     },
+    "q3.t1_us": {
+      "value": 29.592371005614638,
+      "uncertainty": 17.65996853003441
+    },
     "q4.freq_ghz": {
       "value": 4.9301931305034525,
       "uncertainty": 8.244154666100864e-06
@@ -703,6 +773,10 @@
     "q4.t2_us": {
       "value": 500.0,
       "uncertainty": 12934.852897952747
+    },
+    "q4.t1_us": {
+      "value": 68.16422716718593,
+      "uncertainty": 49.035014091301846
     }
   }
 }
