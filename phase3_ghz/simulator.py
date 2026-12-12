@@ -858,21 +858,27 @@ def build_selective_cnot_ghz5_ops(
 
     Layouts:
       - `"jit_q1_last"` (default, ~744 ns): Just-In-Time sequential entanglement in
-        Smith's-rule coherence order `entangle_order` (default `(4, 2, 3, 1)`):
-          1. Prepare hub Q0 in |+> (`q0_pulse_ns`, default 40 ns, with calibrated `drag` e.g. -2.5 ns).
-          2. Entangle Q4 (`pi/2 -> CZ(0,4) -> pi/2`), then Q2 (`pi/2 -> CZ(0,2) -> pi/2`),
-             then Q3 via 1-pulse selective CNOT(0->3) at f_3(|1>_0), and FINALLY Q1 VERY LAST
-             (`pi/2 -> CZ(0,1) -> pi/2`) using fast `spoke_pulse_ns` (default 12 ns, <0.04% 3-level leakage).
-        This slashes Q1's active time from 912 ns down to ~201 ns (4.5x shorter), eliminating
-        the ~15% Q1 bit-flip error and coherence collapse seen in query #213.
+        coherence order `entangle_order` (default `(4, 2, 3, 1)`), using Q0 as hub for all spokes:
+          1. Prepare hub Q0 in |+> (`q0_pulse_ns`, default 40 ns).
+          2. Entangle Q4 (`CZ(0,4)`), Q2 (`CZ(0,2)`), Q3 (`CNOT(0->3)`), and Q1 (`CZ(0,1)`).
+      - `"double_hub_cz31"` (~760 ns): Same JIT order `(4, 2, 3, 1)`, EXCEPT Q1 is entangled via
+        hub **Q3** using **`CZ(3, 1)`** AFTER selective `CNOT(0->3)`, completely bypassing the
+        defective/dephasing `CZ(0, 1)` gate (zero `CZ(0,1)`, zero `CZ(0,3)`!). Requires Q3 to appear
+        before Q1 in `entangle_order`.
       - `"batch"` (legacy #213 layout, ~952 ns): Opens all 3 spokes at t=40 ns, runs all 3 CZs,
         closes all 3 spokes, then applies selective CNOT(0->3). Retained for A/B comparison.
     """
-    if layout not in ("jit_q1_last", "batch"):
-        raise ValueError(f"Unknown ghz5 layout {layout!r}; expected 'jit_q1_last' or 'batch'")
+    if layout not in ("jit_q1_last", "double_hub_cz31", "batch"):
+        raise ValueError(
+            f"Unknown ghz5 layout {layout!r}; expected 'jit_q1_last', 'double_hub_cz31', or 'batch'"
+        )
     order = tuple(int(q) for q in entangle_order)
     if sorted(order) != [1, 2, 3, 4]:
         raise ValueError(f"entangle_order must be a permutation of (1, 2, 3, 4), got {entangle_order!r}")
+    if layout == "double_hub_cz31" and order.index(3) > order.index(1):
+        raise ValueError(
+            f"layout='double_hub_cz31' requires Q3 to be entangled before Q1 in entangle_order, got {order!r}"
+        )
 
     spokes = (1, 2, 4)
     cz_durs = dict(cz_durations_ns or {})
@@ -884,7 +890,7 @@ def build_selective_cnot_ghz5_ops(
     if spoke_pulse_ns is not None:
         sp_ns = float(spoke_pulse_ns)
     else:
-        sp_ns = DEFAULT_SPOKE_PULSE_NS if layout == "jit_q1_last" else cal_ns
+        sp_ns = DEFAULT_SPOKE_PULSE_NS if layout in ("jit_q1_last", "double_hub_cz31") else cal_ns
 
     f3_q0_1 = (
         float(q3_freq_q0_1_ghz)
@@ -894,11 +900,11 @@ def build_selective_cnot_ghz5_ops(
     q0_amp = clamp_amp(float(params[0]["pi2_amp"]) * (cal_ns / q0_ns))
     sel_amp = clamp_amp(float(params[3]["pi_amp"]) * (cal_ns / float(cnot_duration_ns)))
 
-    def _cz_op(k: int) -> dict[str, Any]:
+    def _cz_op(k: int, ctrl_hub: int = 0) -> dict[str, Any]:
         dur_k = cz_durs.get(k)
         if dur_k is None or math.isclose(float(dur_k), float(nominal_cz_ns), abs_tol=1e-6):
-            return cz(0, k)
-        return cz(0, k, duration_ns=float(dur_k))
+            return cz(ctrl_hub, k)
+        return cz(ctrl_hub, k, duration_ns=float(dur_k))
 
     def _spoke_pi2(k: int, phase_rad: float) -> dict[str, Any]:
         amp_k = clamp_amp(float(params[k]["pi2_amp"]) * (cal_ns / sp_ns))
@@ -922,7 +928,7 @@ def build_selective_cnot_ghz5_ops(
         )
     ]
 
-    if layout == "jit_q1_last":
+    if layout in ("jit_q1_last", "double_hub_cz31"):
         for target in order:
             if target == 3:
                 ops.append(
@@ -937,8 +943,9 @@ def build_selective_cnot_ghz5_ops(
                 )
             else:
                 k = target
+                hub = 3 if (layout == "double_hub_cz31" and k == 1) else 0
                 ops.append(_spoke_pi2(k, 0.0))
-                ops.append(_cz_op(k))
+                ops.append(_cz_op(k, ctrl_hub=hub))
                 ops.append(_spoke_pi2(k, float(phases2.get(k, math.pi))))
         return ops
 

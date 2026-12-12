@@ -94,6 +94,7 @@ ALL_TASKS: tuple[str, ...] = (
     "q0_amp",
     "q1_diag",
     "cz_jit_cal",
+    "cz31_cal",
     "flux_xtalk",
     "w5_exchange",
 )
@@ -118,6 +119,11 @@ TASK_DESCRIPTIONS: dict[str, tuple[str, str, str]] = {
         "In-context JIT CZ(0,4),(0,2),(0,1) duration & closing-phase cal with true Q0",
         "q0_freq + q0_amp (or CLI overrides)",
         "~2.35 Q (4 queries)",
+    ),
+    "cz31_cal": (
+        "Verify & calibrate CZ(3,1) visibility, duration, and Q1 closing phase (replaces noisy CZ(0,1))",
+        "none (or q0_freq+q0_amp if --cz31-with-q0)",
+        "~1.26 Q (4 queries)",
     ),
     "flux_xtalk": (
         "Clean Q3->Q0 flux crosstalk Ramsey (matched 50 ns idle, flux=0 vs +0.25)",
@@ -147,6 +153,9 @@ DEFAULT_Q1_ECHO_NS = 2000.0
 DEFAULT_SPOKE_PULSE_NS = 12.0
 DEFAULT_JIT_CZ_ORDER: tuple[int, ...] = (4, 2, 1)
 DEFAULT_CZ_DURATIONS_NS: dict[int, float] = {1: 182.6, 2: 174.35, 4: 200.0}
+DEFAULT_CZ31_DURATION_NS = 200.0
+DEFAULT_CZ31_CNOT_NS = 80.0
+DEFAULT_ZZ_03_MHZ = 20.09775
 DEFAULT_CZ_RECAL_THRESHOLD_RAD = 0.10
 DEFAULT_FLUX_IDLE_NS = 50.0
 DEFAULT_FLUX_VAL = 0.25
@@ -160,6 +169,7 @@ DEFAULT_MAX_Q_BY_TASK: dict[str, float] = {
     "q0_amp": 2.5,
     "q1_diag": 2.5,
     "cz_jit_cal": 4.0,
+    "cz31_cal": 2.5,
     "flux_xtalk": 2.0,
     "w5_exchange": 5.0,
 }
@@ -760,6 +770,114 @@ def build_cz_jit_cal_groups(
     return groups
 
 
+def build_cz31_cal_groups(
+    qparams: Mapping[int, Mapping[str, Any]],
+    *,
+    spoke_pulse_ns: float,
+    q1_drag_ns: float,
+    cz31_duration_ns: float = DEFAULT_CZ31_DURATION_NS,
+    with_q0: bool = False,
+    q0_freq_ghz: float | None = None,
+    q0_pi_amp: float | None = None,
+    q0_drag_ns: float = 0.0,
+    cnot_duration_ns: float = DEFAULT_CZ31_CNOT_NS,
+    f3_q0_1_ghz: float | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Build 4-query (ctrl=0/1, X/Y) visibility, angle & closing-phase calibration for CZ(3, 1).
+
+    When `with_q0=False` (default, ~1.26 Q, measure=[3, 1]):
+      Isolated (Q3, Q1) check with Q0 untouched in |0>. Cleanly tests whether CZ(3,1) preserves
+      Q1 coherence (unlike noisy CZ(0,1)) and extracts theta_31, duration, and phase2_comp_rad.
+
+    When `with_q0=True` (in-context GHZ5 branch test, ~1.66 Q, measure=[0, 3, 1]):
+      ctrl=0 has (Q0,Q3)=|00>; ctrl=1 prepares |11> via resonant pi(Q0) + selective CNOT(0->3)
+      so CZ(3,1) is verified in the exact double-hub GHZ5 context.
+    """
+    groups: dict[str, dict[str, Any]] = {}
+    t_sp = float(spoke_pulse_ns)
+    scale_sp = PULSE_NS / t_sp
+    f1 = float(qparams[1]["freq_ghz"])
+    amp2_1 = clamp_amp(float(qparams[1]["pi2_amp"]) * scale_sp)
+    f3 = float(qparams[3]["freq_ghz"])
+    pi3 = clamp_amp(float(qparams[3]["pi_amp"]))
+    dur31 = float(cz31_duration_ns)
+    meas = [0, 3, 1] if with_q0 else [3, 1]
+
+    if with_q0:
+        if q0_freq_ghz is None or q0_pi_amp is None:
+            raise RuntimeError("build_cz31_cal_groups(with_q0=True) requires q0_freq_ghz and q0_pi_amp")
+        f3_1 = float(f3_q0_1_ghz) if f3_q0_1_ghz is not None else (f3 + DEFAULT_ZZ_03_MHZ * 1e-3)
+        sel_amp = clamp_amp(pi3 * (PULSE_NS / float(cnot_duration_ns)))
+
+    for quad, ph2 in (("x", 0.0), ("y", math.pi / 2.0)):
+        specs: list[dict[str, Any]] = []
+        for ctrl in (0, 1):
+            ops: list[dict[str, Any]] = []
+            if ctrl == 1:
+                if with_q0:
+                    ops.append(
+                        pulse(
+                            0,
+                            clamp_amp(float(q0_pi_amp)),
+                            float(q0_freq_ghz),
+                            PULSE_NS,
+                            phase_rad=0.0,
+                            drag=float(q0_drag_ns),
+                        )
+                    )
+                    ops.append(
+                        pulse(
+                            3,
+                            sel_amp,
+                            f3_1,
+                            float(cnot_duration_ns),
+                            phase_rad=0.0,
+                        )
+                    )
+                else:
+                    ops.append(pulse(3, pi3, f3, PULSE_NS, phase_rad=0.0))
+
+            ops.append(pulse(1, amp2_1, f1, t_sp, phase_rad=0.0, drag=float(q1_drag_ns)))
+            if math.isclose(dur31, 200.0, abs_tol=1e-6):
+                ops.append(cz(3, 1))
+            else:
+                ops.append(cz(3, 1, duration_ns=dur31))
+            ops.append(pulse(1, amp2_1, f1, t_sp, phase_rad=ph2, drag=float(q1_drag_ns)))
+
+            specs.append(
+                {
+                    "x": float(ctrl),
+                    "ops": ops,
+                    "measure": meas,
+                    "point_meta": {
+                        "task": "cz31_cal",
+                        "ctrl_state": int(ctrl),
+                        "quadrature": quad.upper(),
+                        "with_q0": bool(with_q0),
+                        "spoke_pulse_ns": t_sp,
+                        "cz31_duration_ns": dur31,
+                    },
+                }
+            )
+        suffix = "with_q0_" if with_q0 else ""
+        groups[f"cz31_{quad}"] = {
+            "filename": f"cz31_cal_{suffix}{quad}.json",
+            "axis_name": "x",
+            "axis_values": [0.0, 1.0],
+            "specs": specs,
+            "metadata": {
+                "task": "cz31_cal",
+                "edge": [3, 1],
+                "quadrature": quad.upper(),
+                "with_q0": bool(with_q0),
+                "spoke_pulse_ns": t_sp,
+                "q1_drag_ns": float(q1_drag_ns),
+                "used_cz31_duration_ns": dur31,
+            },
+        }
+    return groups
+
+
 def build_flux_xtalk_groups(
     *,
     q0_freq_ghz: float,
@@ -1237,6 +1355,99 @@ def analyze_cz_jit_cal(
     }
 
 
+def analyze_cz31_cal(
+    pts_x: Sequence[dict[str, Any]],
+    pts_y: Sequence[dict[str, Any]],
+    qparams: Mapping[int, Mapping[str, Any]],
+    *,
+    used_cz31_duration_ns: float,
+    with_q0: bool = False,
+    recal_threshold_rad: float = DEFAULT_CZ_RECAL_THRESHOLD_RAD,
+) -> dict[str, Any]:
+    """Extract CZ(3, 1) Q1 visibility, conditional phase theta_31, duration, and closing phase."""
+    pt_x0, pt_x1 = pts_x[0], pts_x[1]
+    pt_y0, pt_y1 = pts_y[0], pts_y[1]
+
+    ctrl_diag: dict[str, Any] = {
+        "q3_p1_when_ctrl0_x": round(float(pt_classify(pt_x0, 3, qparams[3]["clf"])["p1"]), 4),
+        "q3_p1_when_ctrl0_y": round(float(pt_classify(pt_y0, 3, qparams[3]["clf"])["p1"]), 4),
+        "q3_p1_when_ctrl1_x": round(float(pt_classify(pt_x1, 3, qparams[3]["clf"])["p1"]), 4),
+        "q3_p1_when_ctrl1_y": round(float(pt_classify(pt_y1, 3, qparams[3]["clf"])["p1"]), 4),
+    }
+    if with_q0:
+        ctrl_diag["q0_p1_when_ctrl0_x"] = round(float(pt_classify(pt_x0, 0, qparams[0]["clf"])["p1"]), 4)
+        ctrl_diag["q0_p1_when_ctrl0_y"] = round(float(pt_classify(pt_y0, 0, qparams[0]["clf"])["p1"]), 4)
+        ctrl_diag["q0_p1_when_ctrl1_x"] = round(float(pt_classify(pt_x1, 0, qparams[0]["clf"])["p1"]), 4)
+        ctrl_diag["q0_p1_when_ctrl1_y"] = round(float(pt_classify(pt_y1, 0, qparams[0]["clf"])["p1"]), 4)
+
+    clf1 = qparams[1]["clf"]
+    cx0 = pt_classify(pt_x0, 1, clf1)
+    cy0 = pt_classify(pt_y0, 1, clf1)
+    cx1 = pt_classify(pt_x1, 1, clf1)
+    cy1 = pt_classify(pt_y1, 1, clf1)
+
+    z0, r0, _ = _complex_z(cx0["p1"], cx0["p1_se"], cy0["p1"], cy0["p1_se"])
+    z1, r1, _ = _complex_z(cx1["p1"], cx1["p1_se"], cy1["p1"], cy1["p1_se"])
+    phi0 = float(math.atan2(z0.imag, z0.real))
+    phi1 = float(math.atan2(z1.imag, z1.real))
+    theta_err = wrap_pi((phi0 - phi1) - math.pi)
+    theta_31 = float(math.pi + theta_err)
+
+    px1_ps, _, nx_ps = _postselected_p1(pt_x1, 1, 3, qparams)
+    py1_ps, _, ny_ps = _postselected_p1(pt_y1, 1, 3, qparams)
+    if px1_ps is not None and py1_ps is not None:
+        z1_ps, r1_ps, _ = _complex_z(px1_ps, 0.05, py1_ps, 0.05)
+        phi1_ps = float(math.atan2(z1_ps.imag, z1_ps.real))
+        theta_err_ps = wrap_pi((phi0 - phi1_ps) - math.pi)
+        theta_31_ps = float(math.pi + theta_err_ps)
+    else:
+        r1_ps, theta_err_ps, theta_31_ps = None, None, None
+
+    theta_use = theta_31_ps if (theta_31_ps is not None and r1_ps is not None and r1_ps > 0.25) else theta_31
+    err_use = wrap_pi(theta_use - math.pi)
+    used_dur = float(used_cz31_duration_ns)
+    recal = abs(err_use) > float(recal_threshold_rad) and 0.5 < theta_use < (2.0 * math.pi - 0.5) and r0 > 0.25
+    rec_dur = float(min(max(used_dur * math.pi / theta_use, 50.0), 500.0)) if recal else used_dur
+    phase2_comp = wrap_pi(math.pi - phi0)
+
+    r1_check = r1_ps if r1_ps is not None else r1
+    if r0 >= 0.75 and r1_check >= 0.70:
+        verdict = (
+            "CZ31_HEALTHY: CZ(3,1) preserves Q1 coherence cleanly! "
+            "Switch GHZ5 to double-hub architecture (Q0->{Q4,Q2,Q3}, Q3->Q1 via CZ(3,1))."
+        )
+    else:
+        verdict = (
+            f"CZ31_DEGRADED: Q1 visibility dropped during CZ(3,1) (r0={r0:.3f}, r1={r1_check:.3f}). "
+            "Investigate Q1 interaction or flux-tuned iSWAP alternative."
+        )
+
+    return {
+        "edge": [3, 1],
+        "with_q0": bool(with_q0),
+        "used_cz31_duration_ns": used_dur,
+        "control_diagnostics": ctrl_diag,
+        "r_ctrl0": round(r0, 4),
+        "phi0_rad": round(phi0, 5),
+        "r_ctrl1": round(r1, 4),
+        "phi1_rad": round(phi1, 5),
+        "theta_31_rad": round(theta_31, 5),
+        "theta_err_rad": round(theta_err, 5),
+        "postselected_q3_1": {
+            "n_shots_x": int(nx_ps),
+            "n_shots_y": int(ny_ps),
+            "r": round(r1_ps, 4) if r1_ps is not None else None,
+            "theta_31_rad": round(theta_31_ps, 5) if theta_31_ps is not None else None,
+            "theta_err_rad": round(theta_err_ps, 5) if theta_err_ps is not None else None,
+        },
+        "phase2_comp_rad": round(phase2_comp, 5),
+        "recalibrate_duration": bool(recal),
+        "recommended_cz31_duration_ns": round(rec_dur, 2),
+        "verdict": verdict,
+        "query_numbers": collect_query_numbers(pts_x, pts_y),
+    }
+
+
 def analyze_flux_xtalk(
     pts_x: Sequence[dict[str, Any]],
     pts_y: Sequence[dict[str, Any]],
@@ -1468,6 +1679,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help=f"Phase error threshold (rad) to recommend CZ duration update (default: {DEFAULT_CZ_RECAL_THRESHOLD_RAD}).",
     )
 
+    # Task 3b: cz31_cal
+    ap.add_argument(
+        "--cz31-duration-ns",
+        type=float,
+        default=DEFAULT_CZ31_DURATION_NS,
+        help=f"Initial CZ(3,1) duration in ns for `cz31_cal` (default: {DEFAULT_CZ31_DURATION_NS}).",
+    )
+    ap.add_argument(
+        "--cz31-with-q0",
+        action="store_true",
+        help="Run `cz31_cal` in full GHZ5 context (ctrl=1 prepares Q0=|1>,Q3=|1> via CNOT(0->3)).",
+    )
+    ap.add_argument(
+        "--cz31-cnot-ns",
+        type=float,
+        default=DEFAULT_CZ31_CNOT_NS,
+        help=f"Selective CNOT(0->3) duration in ns when --cz31-with-q0 is set (default: {DEFAULT_CZ31_CNOT_NS}).",
+    )
+
     # Task 4: flux_xtalk
     ap.add_argument(
         "--flux-qubit",
@@ -1660,6 +1890,51 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             extra_banner.append(
                 f"cz_jit_cal     : Q0=({q0_f:.6f} GHz, pi={q0_pi:.4f}), T_sp={args.spoke_pulse_ns} ns, "
                 f"drag={spoke_drags}, CZ_ns={cz_durs}"
+            )
+
+        if "cz31_cal" in tasks:
+            spoke_drags = resolve_spoke_drags(args.spoke_drag, alphas_ghz)
+            q1_drag = float(spoke_drags[1])
+            q0_f_opt: float | None = None
+            q0_pi_opt: float | None = None
+            f3_1_opt: float | None = None
+            if args.cz31_with_q0:
+                q0_f_opt, q0_pi_opt, _, _ = resolve_q0_prereq(
+                    existing_summary,
+                    cli_freq=args.q0_freq,
+                    cli_pi_amp=args.q0_pi_amp,
+                    require_freq=True,
+                    require_amp=True,
+                    task_name="cz31_cal --cz31-with-q0",
+                )
+                zp = resolve_path(args.zz_summary)
+                if zp.exists():
+                    zdata = load_json(zp)
+                    if isinstance(zdata.get("fit_q0_1"), dict) and "freq_ghz" in zdata["fit_q0_1"]:
+                        f3_1_opt = float(zdata["fit_q0_1"]["freq_ghz"])
+            g = build_cz31_cal_groups(
+                qparams,
+                spoke_pulse_ns=float(args.spoke_pulse_ns),
+                q1_drag_ns=q1_drag,
+                cz31_duration_ns=float(args.cz31_duration_ns),
+                with_q0=bool(args.cz31_with_q0),
+                q0_freq_ghz=q0_f_opt,
+                q0_pi_amp=q0_pi_opt,
+                q0_drag_ns=float(args.q0_drag),
+                cnot_duration_ns=float(args.cz31_cnot_ns),
+                f3_q0_1_ghz=f3_1_opt,
+            )
+            all_groups.update(g)
+            task_context["cz31_cal"] = {
+                "used_cz31_duration_ns": float(args.cz31_duration_ns),
+                "with_q0": bool(args.cz31_with_q0),
+                "spoke_pulse_ns": float(args.spoke_pulse_ns),
+                "q1_drag_ns": q1_drag,
+            }
+            mode_lbl = "with Q0=|1>+CNOT(0->3)" if args.cz31_with_q0 else "isolated (Q3,Q1), Q0=|0>"
+            extra_banner.append(
+                f"cz31_cal       : CZ(3,1) dur={args.cz31_duration_ns} ns, {mode_lbl}, "
+                f"T_sp={args.spoke_pulse_ns} ns, drag_Q1={q1_drag:+.4f} ns"
             )
 
         if "flux_xtalk" in tasks:
@@ -1903,6 +2178,36 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
                 f"theta_err={sp['theta_err_rad']:+.3f} rad (ps={ps['theta_err_rad']}), "
                 f"rec_dur={sp['recommended_cz_duration_ns']} ns, phase2={sp['phase2_comp_rad']:+.4f} rad"
             )
+
+    if "cz31_cal" in tasks:
+        res_cz31 = analyze_cz31_cal(
+            res_map["cz31_x"],
+            res_map["cz31_y"],
+            qparams,
+            used_cz31_duration_ns=task_context["cz31_cal"]["used_cz31_duration_ns"],
+            with_q0=task_context["cz31_cal"]["with_q0"],
+            recal_threshold_rad=float(args.cz_recal_threshold),
+        )
+        res_cz31["spoke_pulse_ns"] = task_context["cz31_cal"]["spoke_pulse_ns"]
+        res_cz31["q1_drag_ns"] = task_context["cz31_cal"]["q1_drag_ns"]
+        merged_tasks["cz31_cal"] = res_cz31
+        all_qnums.update(res_cz31["query_numbers"])
+        ps31 = res_cz31["postselected_q3_1"]
+        print("\n=== Task `cz31_cal` Results (CZ(3,1) Visibility, Duration & Closing Phase) ===")
+        print(f"  Ctrl diag    : {res_cz31['control_diagnostics']}")
+        print(
+            f"  Q1 vis       : r_ctrl0 = {res_cz31['r_ctrl0']:.3f}, r_ctrl1 = {res_cz31['r_ctrl1']:.3f} "
+            f"(post-sel Q3=1: {ps31['r']})"
+        )
+        print(
+            f"  CZ(3,1) phase: theta_31 = {res_cz31['theta_31_rad']:.4f} rad "
+            f"(err = {res_cz31['theta_err_rad']:+.4f}, ps = {ps31['theta_err_rad']})"
+        )
+        print(
+            f"  Recommended  : duration = {res_cz31['recommended_cz31_duration_ns']} ns, "
+            f"Q1 phase2_comp = {res_cz31['phase2_comp_rad']:+.5f} rad"
+        )
+        print(f"  Verdict      : {res_cz31['verdict']}")
 
     if "flux_xtalk" in tasks:
         res_fx = analyze_flux_xtalk(

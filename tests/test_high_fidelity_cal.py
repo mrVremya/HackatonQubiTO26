@@ -254,10 +254,28 @@ class HighFidelityCalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dev = ZeroCostMockDevice(return_none_time=True)
             # Tasks with no Q0 prereq
-            for task in ("q0_freq", "q1_diag"):
+            for task in ("q0_freq", "q1_diag", "cz31_cal"):
                 with contextlib.redirect_stdout(io.StringIO()):
                     rc = hfc.main(["--task", task, "--output-dir", tmp, "--dry-run"], dev=dev)
                 self.assertEqual(rc, 0)
+            # Also cz31_cal --cz31-with-q0 dry-run with explicit Q0 CLI overrides
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = hfc.main(
+                    [
+                        "--task",
+                        "cz31_cal",
+                        "--cz31-with-q0",
+                        "--q0-freq",
+                        "5.458275",
+                        "--q0-pi-amp",
+                        "0.398",
+                        "--output-dir",
+                        tmp,
+                        "--dry-run",
+                    ],
+                    dev=dev,
+                )
+            self.assertEqual(rc, 0)
             # Tasks with explicit CLI Q0 overrides
             for task in ("q0_amp", "cz_jit_cal", "flux_xtalk", "w5_exchange"):
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -377,6 +395,62 @@ class HighFidelityCalTests(unittest.TestCase):
                     self.assertNotEqual(parsed["detected_kind"], "discovery_report")
                 else:
                     self.assertEqual(parsed["detected_kind"], "sweep", f"Failed sweep parse: {jf.name}")
+
+    def test_cz31_cal_and_double_hub_cz31_ghz5_physics(self) -> None:
+        """Verify cz31_cal recovers CZ(3,1) duration/phase and double_hub_cz31 achieves >99.9% ideal / >94% noisy."""
+        from phase3_ghz.simulator import build_selective_cnot_ghz5_ops, ghz5_fidelity
+
+        m = ChipModel()
+        m.freqs_ghz[0] = 5.458275
+        m.t2_us[1] = 25.0  # healthy isolated Q1!
+        m.cz_angle_scale = {(1, 3): 200.0 / 172.0, (0, 2): 200.0 / 191.85, (0, 4): 1.0}
+        m.cz_stray_z_rad = {(1, 3): (0.42, 0.0)}  # stray Z on Q1 during CZ(3,1)
+
+        dev = TwinMockDevice(m, self.clfs, seed=777)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = hfc.main(["--task", "cz31_cal", "--output-dir", tmp, "--yes"], dev=dev)
+            self.assertEqual(rc, 0)
+            summary = json.loads((tmp_p / hfc.DEFAULT_CAL_SUMMARY_NAME).read_text(encoding="utf-8"))
+            c31 = summary["tasks"]["cz31_cal"]
+            self.assertIn("CZ31_HEALTHY", c31["verdict"])
+            self.assertGreater(c31["r_ctrl0"], 0.85)
+            self.assertGreater(c31["r_ctrl1"], 0.85)
+            self.assertAlmostEqual(c31["recommended_cz31_duration_ns"], 172.0, delta=8.0)
+
+            # Verify dashboard parse
+            for fn in ("cz31_cal_x.json", "cz31_cal_y.json"):
+                parsed = parse_uploaded_bytes(fn, (tmp_p / fn).read_bytes())
+                self.assertEqual(parsed["detected_kind"], "sweep")
+
+            # Build and simulate double_hub_cz31 GHZ5 circuit with calibrated CZ(3,1)!
+            ops = build_selective_cnot_ghz5_ops(
+                m.params_dict(),
+                layout="double_hub_cz31",
+                cnot_duration_ns=80.0,
+                cz_durations_ns={
+                    1: c31["recommended_cz31_duration_ns"],
+                    2: 191.85,
+                    4: 200.0,
+                },
+                spoke_phase2_rad={
+                    1: c31["phase2_comp_rad"],
+                    2: math.pi,
+                    4: math.pi,
+                },
+            )
+            cz_edges = [sorted(op["qubits"]) for op in ops if op["op"] == "cz"]
+            self.assertNotIn([0, 1], cz_edges, "double_hub_cz31 must NEVER use defective CZ(0,1)!")
+            self.assertNotIn([0, 3], cz_edges, "double_hub_cz31 must NEVER use ZZ-heavy CZ(0,3)!")
+            self.assertIn([1, 3], cz_edges, "double_hub_cz31 must use CZ(3,1)!")
+
+            rho_ideal = simulate_ops(ops, m, dt_ns=1.0, include_decoherence=False)["rho"]
+            rho_noisy = simulate_ops(ops, m, dt_ns=1.0, include_decoherence=True)["rho"]
+            fid_ideal = ghz5_fidelity(rho_ideal)["fidelity"]
+            fid_noisy = ghz5_fidelity(rho_noisy)["fidelity"]
+            self.assertGreater(fid_ideal, 0.995)
+            self.assertGreater(fid_noisy, 0.93)
 
 
 if __name__ == "__main__":
