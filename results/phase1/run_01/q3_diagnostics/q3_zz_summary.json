@@ -1,0 +1,63 @@
+{
+  "timestamp_utc": "2026-12-12T16:20:38.691810+00:00",
+  "test": "zz",
+  "spent_q": 2.24,
+  "files": {
+    "x": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q3_diagnostics/q3_zz_x.json",
+    "y": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q3_diagnostics/q3_zz_y.json"
+  },
+  "analysis": {
+    "dc_estimate": -0.4739,
+    "step4_dc_ref": -0.2432,
+    "rows": [
+      {
+        "x": 0.0,
+        "p1_x": 0.9081,
+        "p1_y": 0.4559,
+        "s_x": 0.8162,
+        "s_y": -0.0882,
+        "abs_z_raw": 0.8209,
+        "abs_z_ac": 1.0706,
+        "phase_ac_rad": -0.1452,
+        "abs_z_centered": 1.3466,
+        "phase_centered_rad": -0.2905
+      },
+      {
+        "x": 1.0,
+        "p1_x": 0.1574,
+        "p1_y": 0.0297,
+        "s_x": -0.6853,
+        "s_y": -0.9405,
+        "abs_z_raw": 1.1637,
+        "abs_z_ac": 0.8257,
+        "phase_ac_rad": 2.1358,
+        "abs_z_centered": 0.5122,
+        "phase_centered_rad": 1.9962
+      },
+      {
+        "x": 2.0,
+        "p1_x": 0.2266,
+        "p1_y": 0.0074,
+        "s_x": -0.5467,
+        "s_y": -0.9852,
+        "abs_z_raw": 1.1267,
+        "abs_z_ac": 0.8017,
+        "phase_ac_rad": 1.9591,
+        "abs_z_centered": 0.5164,
+        "phase_centered_rad": 1.7122
+      },
+      {
+        "x": 4.0,
+        "p1_x": 0.2691,
+        "p1_y": 0.0501,
+        "s_x": -0.4619,
+        "s_y": -0.8998,
+        "abs_z_raw": 1.0114,
+        "abs_z_ac": 0.6921,
+        "phase_ac_rad": 1.8922,
+        "abs_z_centered": 0.426,
+        "phase_centered_rad": 1.5426
+      }
+    ]
+  }
+}
