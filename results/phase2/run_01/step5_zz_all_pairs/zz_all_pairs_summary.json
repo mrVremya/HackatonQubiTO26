@@ -1,0 +1,495 @@
+{
+  "step": "step5_zz_all_pairs",
+  "timestamp_utc": "2026-12-12T17:52:07.210738+00:00",
+  "spent_q": 7.826,
+  "shots": 100,
+  "query_numbers": [
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "pairs": [
+    {
+      "pair": [
+        0,
+        1
+      ],
+      "control_qubit": 0,
+      "target_qubit": 1,
+      "ctrl_p1_mean": 0.8205,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "post_selected": {
+        "zz_mhz": -0.0163,
+        "zz_err_mhz": 0.0634
+      },
+      "zz_mhz": -0.039417438863977784,
+      "zz_err_mhz": 0.06017672960227404,
+      "zz_coarse_mhz": 0.4248268269443131,
+      "zz_diff_mhz": -0.21750520052432876,
+      "dtheta_wrapped_rad": [
+        0.3203,
+        -0.2263
+      ],
+      "dtheta_unwrapped_rad": [
+        0.3203,
+        -0.2263
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        0.778,
+        0.7275
+      ],
+      "vis_ctrl1": [
+        0.821,
+        0.7411
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        0,
+        2
+      ],
+      "control_qubit": 0,
+      "target_qubit": 2,
+      "ctrl_p1_mean": 0.8205,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "post_selected": {
+        "zz_mhz": -0.0474,
+        "zz_err_mhz": 0.0503
+      },
+      "zz_mhz": -0.027445490383172462,
+      "zz_err_mhz": 0.04720664950005577,
+      "zz_coarse_mhz": 0.24923476234679026,
+      "zz_diff_mhz": -0.12950338975685685,
+      "dtheta_wrapped_rad": [
+        0.1879,
+        -0.1376
+      ],
+      "dtheta_unwrapped_rad": [
+        0.1879,
+        -0.1376
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        1.0324,
+        1.031
+      ],
+      "vis_ctrl1": [
+        0.9548,
+        0.9238
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        0,
+        4
+      ],
+      "control_qubit": 0,
+      "target_qubit": 4,
+      "ctrl_p1_mean": 0.8205,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "post_selected": {
+        "zz_mhz": -0.0093,
+        "zz_err_mhz": 0.0507
+      },
+      "zz_mhz": 0.007218033479679208,
+      "zz_err_mhz": 0.04808165768759344,
+      "zz_coarse_mhz": 0.150194793993184,
+      "zz_diff_mhz": -0.04796455099611652,
+      "dtheta_wrapped_rad": [
+        0.1132,
+        -0.0073
+      ],
+      "dtheta_unwrapped_rad": [
+        0.1132,
+        -0.0073
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        1.0116,
+        0.9743
+      ],
+      "vis_ctrl1": [
+        1.0289,
+        1.003
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        3,
+        1
+      ],
+      "control_qubit": 3,
+      "target_qubit": 1,
+      "ctrl_p1_mean": 1.0021,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        121,
+        122,
+        123,
+        124
+      ],
+      "post_selected": {
+        "zz_mhz": 0.0275,
+        "zz_err_mhz": 0.0551
+      },
+      "zz_mhz": 0.02945546716401822,
+      "zz_err_mhz": 0.05452039584850154,
+      "zz_coarse_mhz": 0.1152251053227628,
+      "zz_diff_mhz": -0.001997696113104705,
+      "dtheta_wrapped_rad": [
+        0.0869,
+        0.0819
+      ],
+      "dtheta_unwrapped_rad": [
+        0.0869,
+        0.0819
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        0.778,
+        0.7275
+      ],
+      "vis_ctrl1": [
+        0.7809,
+        0.9106
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        3,
+        2
+      ],
+      "control_qubit": 3,
+      "target_qubit": 2,
+      "ctrl_p1_mean": 1.0021,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        121,
+        122,
+        123,
+        124
+      ],
+      "post_selected": {
+        "zz_mhz": -0.0869,
+        "zz_err_mhz": 0.0479
+      },
+      "zz_mhz": -0.08716017851964811,
+      "zz_err_mhz": 0.047720535992809794,
+      "zz_coarse_mhz": -0.0373416294258235,
+      "zz_diff_mhz": -0.1064731846371402,
+      "dtheta_wrapped_rad": [
+        -0.0282,
+        -0.2958
+      ],
+      "dtheta_unwrapped_rad": [
+        -0.0282,
+        -0.2958
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        1.0324,
+        1.031
+      ],
+      "vis_ctrl1": [
+        1.0751,
+        0.9132
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        3,
+        4
+      ],
+      "control_qubit": 3,
+      "target_qubit": 4,
+      "ctrl_p1_mean": 1.0021,
+      "idle_ns": [
+        0.0,
+        400.0
+      ],
+      "evidence_query_numbers": [
+        113,
+        114,
+        115,
+        116,
+        121,
+        122,
+        123,
+        124
+      ],
+      "post_selected": {
+        "zz_mhz": 0.0576,
+        "zz_err_mhz": 0.0452
+      },
+      "zz_mhz": 0.056474652760832696,
+      "zz_err_mhz": 0.045124209479086796,
+      "zz_coarse_mhz": 0.33965998816621734,
+      "zz_diff_mhz": -0.050610154240738385,
+      "dtheta_wrapped_rad": [
+        0.2561,
+        0.1289
+      ],
+      "dtheta_unwrapped_rad": [
+        0.2561,
+        0.1289
+      ],
+      "t_ss_ns": [
+        120.0,
+        520.0
+      ],
+      "vis_ctrl0": [
+        1.0116,
+        0.9743
+      ],
+      "vis_ctrl1": [
+        1.1032,
+        1.09
+      ],
+      "significant": false,
+      "anomalies": []
+    },
+    {
+      "pair": [
+        3,
+        0
+      ],
+      "control_qubit": 3,
+      "target_qubit": 0,
+      "symmetry_check": true,
+      "ctrl_p1_mean": 0.9969,
+      "idle_ns": [
+        0.0,
+        12.0,
+        30.0,
+        70.0
+      ],
+      "evidence_query_numbers": [
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132
+      ],
+      "zz_mhz": 13.293188414584158,
+      "zz_err_mhz": 0.614332375588424,
+      "significant": true,
+      "post_selected": {
+        "zz_mhz": 13.3378,
+        "zz_err_mhz": 0.6001
+      },
+      "ramsey_fit": {
+        "df_ghz": 0.013293188414584158,
+        "df_mhz": 13.293188414584158,
+        "df_err_ghz": 0.0006143323755884241,
+        "df_err_mhz": 0.614332375588424,
+        "freq_ghz": 5.478269626028834,
+        "freq_err_ghz": 0.0006143323755884241,
+        "t2_us": 0.3032942750938431,
+        "t2_err_us": 0.26063458924823,
+        "t2_gauss_us": 0.14041685453084513,
+        "amplitude": 0.8823813198698299,
+        "offset_dc": -0.27866745191227243,
+        "phase0_rad": -2.3872633845892017,
+        "rmse": 0.09691293789631215,
+        "exp_env_rmse": 0.06892443698267085,
+        "gauss_env_rmse": 0.05419143258534755,
+        "unwrapped_phases_rad": [
+          -2.609976627195242,
+          -1.2069570459254146,
+          0.18428714731661344,
+          3.315564063173869
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "anomalies": [
+          "short_t2 (0.303 us)"
+        ]
+      }
+    }
+  ],
+  "symmetry_q3_to_q0": {
+    "pair": [
+      3,
+      0
+    ],
+    "control_qubit": 3,
+    "target_qubit": 0,
+    "symmetry_check": true,
+    "ctrl_p1_mean": 0.9969,
+    "idle_ns": [
+      0.0,
+      12.0,
+      30.0,
+      70.0
+    ],
+    "evidence_query_numbers": [
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132
+    ],
+    "zz_mhz": 13.293188414584158,
+    "zz_err_mhz": 0.614332375588424,
+    "significant": true,
+    "post_selected": {
+      "zz_mhz": 13.3378,
+      "zz_err_mhz": 0.6001
+    },
+    "ramsey_fit": {
+      "df_ghz": 0.013293188414584158,
+      "df_mhz": 13.293188414584158,
+      "df_err_ghz": 0.0006143323755884241,
+      "df_err_mhz": 0.614332375588424,
+      "freq_ghz": 5.478269626028834,
+      "freq_err_ghz": 0.0006143323755884241,
+      "t2_us": 0.3032942750938431,
+      "t2_err_us": 0.26063458924823,
+      "t2_gauss_us": 0.14041685453084513,
+      "amplitude": 0.8823813198698299,
+      "offset_dc": -0.27866745191227243,
+      "phase0_rad": -2.3872633845892017,
+      "rmse": 0.09691293789631215,
+      "exp_env_rmse": 0.06892443698267085,
+      "gauss_env_rmse": 0.05419143258534755,
+      "unwrapped_phases_rad": [
+        -2.609976627195242,
+        -1.2069570459254146,
+        0.18428714731661344,
+        3.315564063173869
+      ],
+      "valid_phase_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "anomalies": [
+        "short_t2 (0.303 us)"
+      ]
+    }
+  },
+  "significant_pairs": [
+    {
+      "pair": [
+        3,
+        0
+      ],
+      "zz_mhz": 13.2932,
+      "zz_err_mhz": 0.6143
+    }
+  ]
+}

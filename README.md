@@ -208,3 +208,36 @@ Shared helpers live in `phase2/common.py`. Each experiment has its own dedicated
 ```
 
 Add `--resume` to any Step 2–7 command to skip already-saved sweep points without re-spending Q, or `--yes` (`-y`) to skip the interactive `[y/N]` prompt.
+
+---
+
+## Phase 3: `ghz5` Calibration, Offline Twin & Verification (`phase3_ghz/`)
+
+Phase 3 turns the confirmed Artifact X-5 physics (Double-Hub topology with `+20.10 MHz` static $ZZ$ on `(Q0, Q3)` and `~17%` `Q0` readout decay) into an **Alien-Aware Selective-CNOT `ghz5`** circuit (`~960 ns`, zero `CZ(0,3)`, zero `Q0–Q3` $ZZ$ phase scrambling) using pure NumPy + standard library.
+
+### Modules & Result Layout
+
+| Module | Cost | Output Directory (`results/phase3_ghz/run_01/...`) & Key Files |
+|---|---|---|
+| `phase3_ghz/simulator.py` | **0 Q** (offline) | Exact 5-qubit Lindblad density-matrix twin ($\rho \in \mathbb{C}^{32\times 32}$), `ghz5` builders, selective-pulse optimizer & broadband parity simulator |
+| `phase3_ghz/step1_cz_and_cnot_cal.py` | 8 queries (~3.5 Q) | `step1_cz_cnot_cal/` (`cz_star_{x,y}.json`, `cnot_sel_q0_{0,1}.json`, `cz_cnot_cal_summary.json`) |
+| `phase3_ghz/step2_ghz_verify_and_submit.py` | 0 Q (`--sim-only`), ~2.4 Q (`--verify-pop`), ~5.2 Q (`--verify-parity`), 5.0 Q (`--submit`) | `step2_ghz5/` (`ghz5_circuit.json`, `ghz5_sim_comparison.json`, `ghz5_populations.json`, `ghz5_parity.json`, `ghz5_verify_summary.json`, `task_ghz5_q<N>.json`) |
+
+### Running Phase 3
+
+```bash
+# 1. Run 0-Q offline 5-qubit Lindblad digital twin comparison (Selective-CNOT vs Textbook 4-CZ)
+.venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --sim-only
+
+# 2. Step 1: In-context Q0-star CZ phase & Selective CNOT(0->3) calibration (~3.5 Q)
+.venv/bin/python phase3_ghz/step1_cz_and_cnot_cal.py --dry-run
+.venv/bin/python phase3_ghz/step1_cz_and_cnot_cal.py --max-q 6
+
+# 3. Step 2: Live Z-population & broadband 15 ns (+ZZ-revival) parity verification (~7.6 Q)
+.venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --verify-pop --verify-parity --dry-run
+.venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --verify-pop --verify-parity --max-q 10
+
+# 4. Step 2: Submit `ghz5` task (5.0 Q, OFF by default; always dry-run first!)
+.venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --submit --dry-run
+.venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --submit --max-q 6
+```

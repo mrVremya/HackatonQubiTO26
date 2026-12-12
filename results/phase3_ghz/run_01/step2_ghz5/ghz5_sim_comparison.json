@@ -1,0 +1,402 @@
+{
+  "timestamp_utc": "2026-12-12T18:03:44.326264+00:00",
+  "cost_q": 0.0,
+  "model": {
+    "freqs_ghz": {
+      "0": 5.46497643761425,
+      "1": 5.171585692992726,
+      "2": 5.0613868071819,
+      "3": 5.309746103317385,
+      "4": 4.9301931305034525
+    },
+    "pi_amps": {
+      "0": 0.3755056355139572,
+      "1": 0.41049560538577873,
+      "2": 0.42779540745102845,
+      "3": 0.37267606451295227,
+      "4": 0.13645109214216422
+    },
+    "t1_us": {
+      "0": 53.87520762414827,
+      "1": 68.94218950282989,
+      "2": 55.05106988614426,
+      "3": 40.23563647061186,
+      "4": 86.36264301192408
+    },
+    "t2_us": {
+      "0": 40.10224048879453,
+      "1": 23.601071000055462,
+      "2": 11.61935049532503,
+      "3": 54.54559067817158,
+      "4": 34.68441833605246
+    },
+    "zz_03_mhz": 20.09775,
+    "coupled_pairs": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  },
+  "selective_cnot_ghz5": {
+    "cnot_duration_ns": 80.0,
+    "cnot_duration_source": "offline_simulator_optimum",
+    "total_duration_ns": 960.0,
+    "noisy": {
+      "fidelity": 0.9156439688308609,
+      "p00000": 0.4750789339657211,
+      "p11111": 0.46120251976477455,
+      "ghz_population": 0.9362814537304956,
+      "coherence": 0.8950064839312261,
+      "phi_opt_rad": 0.08382972012296654,
+      "trace": 0.9999999999999993,
+      "purity": 0.8401252634742109,
+      "dominant_errors": [
+        {
+          "bitstring": "11011",
+          "prob": 0.015498
+        },
+        {
+          "bitstring": "00100",
+          "prob": 0.014673
+        },
+        {
+          "bitstring": "01000",
+          "prob": 0.008999
+        },
+        {
+          "bitstring": "10111",
+          "prob": 0.008259
+        },
+        {
+          "bitstring": "11110",
+          "prob": 0.005327
+        }
+      ]
+    },
+    "unitary_ideal": {
+      "fidelity": 0.9999810593362274,
+      "p00000": 0.4999810594259128,
+      "p11111": 0.5000000000000027,
+      "ghz_population": 0.9999810594259155,
+      "coherence": 0.9999810592465392,
+      "phi_opt_rad": 0.08392783180606699,
+      "trace": 1.0000000000000018,
+      "purity": 1.0000000000000036,
+      "dominant_errors": [
+        {
+          "bitstring": "00010",
+          "prob": 1.9e-05
+        }
+      ]
+    }
+  },
+  "textbook_4cz_ghz5": {
+    "total_duration_ns": 1160.0,
+    "noisy": {
+      "fidelity": 0.39698070634214455,
+      "p00000": 0.4621185735503236,
+      "p11111": 0.04867648661151747,
+      "ghz_population": 0.5107950601618411,
+      "coherence": 0.283166352522448,
+      "phi_opt_rad": 2.508261428572591,
+      "trace": 1.0000000000000042,
+      "purity": 0.79682557427678,
+      "dominant_errors": [
+        {
+          "bitstring": "11101",
+          "prob": 0.403876
+        },
+        {
+          "bitstring": "00100",
+          "prob": 0.019047
+        },
+        {
+          "bitstring": "11001",
+          "prob": 0.017443
+        },
+        {
+          "bitstring": "01000",
+          "prob": 0.010281
+        },
+        {
+          "bitstring": "10101",
+          "prob": 0.009052
+        }
+      ]
+    },
+    "unitary_ideal": {
+      "fidelity": 0.44053282539412897,
+      "p00000": 0.5000000000000027,
+      "p11111": 0.05361271317558382,
+      "ghz_population": 0.5536127131755865,
+      "coherence": 0.32745293761267147,
+      "phi_opt_rad": 2.495775451791326,
+      "trace": 1.0000000000000049,
+      "purity": 1.0000000000000098,
+      "dominant_errors": [
+        {
+          "bitstring": "11101",
+          "prob": 0.446387
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "fidelity_gain_abs": 0.518663,
+    "estimated_leaderboard_f_prime": 0.8601,
+    "duration_saved_ns": 200.0
+  },
+  "cnot_duration_optimization": {
+    "base_zz_03_mhz": 20.09775,
+    "zz_offsets_mhz": [
+      -0.25,
+      0.0,
+      0.25
+    ],
+    "candidates": [
+      {
+        "cnot_duration_ns": 70.0,
+        "total_duration_ns": 950.0,
+        "cnot_amplitude": 0.21295775115025842,
+        "fidelity": 0.913839662338234,
+        "min_robust_fidelity": 0.9135977544342451,
+        "p00000": 0.4721673231646034,
+        "p11111": 0.4615451001289416,
+        "coherence": 0.893966901382923,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015423
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014586
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008945
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.008197
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005277
+          }
+        ]
+      },
+      {
+        "cnot_duration_ns": 80.0,
+        "total_duration_ns": 960.0,
+        "cnot_amplitude": 0.18633803225647613,
+        "fidelity": 0.9156439688308609,
+        "min_robust_fidelity": 0.9153280232963341,
+        "p00000": 0.4750789339657211,
+        "p11111": 0.46120251976477455,
+        "coherence": 0.8950064839312261,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015498
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014673
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008999
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.008259
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005327
+          }
+        ]
+      },
+      {
+        "cnot_duration_ns": 90.0,
+        "total_duration_ns": 970.0,
+        "cnot_amplitude": 0.165633806450201,
+        "fidelity": 0.9135192966967516,
+        "min_robust_fidelity": 0.9131202090780051,
+        "p00000": 0.4739485476374586,
+        "p11111": 0.4608601932439526,
+        "coherence": 0.892229852512092,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015573
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014636
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008976
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.008321
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005377
+          }
+        ]
+      },
+      {
+        "cnot_duration_ns": 100.0,
+        "total_duration_ns": 980.0,
+        "cnot_amplitude": 0.1490704258051809,
+        "fidelity": 0.9120383558271553,
+        "min_robust_fidelity": 0.9115464777478085,
+        "p00000": 0.473478871080635,
+        "p11111": 0.46051812128870956,
+        "coherence": 0.8900797192849661,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015648
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014619
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008966
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.008383
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005427
+          }
+        ]
+      },
+      {
+        "cnot_duration_ns": 120.0,
+        "total_duration_ns": 1000.0,
+        "cnot_amplitude": 0.12422535483765075,
+        "fidelity": 0.9113516734029814,
+        "min_robust_fidelity": 0.9106448874065185,
+        "p00000": 0.47488167755360927,
+        "p11111": 0.4598347402064837,
+        "coherence": 0.8879869290458698,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015798
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014657
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008991
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.008507
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005527
+          }
+        ]
+      },
+      {
+        "cnot_duration_ns": 140.0,
+        "total_duration_ns": 1020.0,
+        "cnot_amplitude": 0.10647887557512921,
+        "fidelity": 0.9094644643678483,
+        "min_robust_fidelity": 0.908505117454586,
+        "p00000": 0.47504038404904064,
+        "p11111": 0.4591523750388809,
+        "coherence": 0.8847361696477751,
+        "dominant_errors": [
+          {
+            "bitstring": "11011",
+            "prob": 0.015947
+          },
+          {
+            "bitstring": "00100",
+            "prob": 0.014657
+          },
+          {
+            "bitstring": "01000",
+            "prob": 0.008992
+          },
+          {
+            "bitstring": "10111",
+            "prob": 0.00863
+          },
+          {
+            "bitstring": "11110",
+            "prob": 0.005626
+          }
+        ]
+      }
+    ],
+    "best_duration_ns": 80.0,
+    "best_fidelity": 0.9156439688308609,
+    "best_min_robust_fidelity": 0.9153280232963341
+  },
+  "parity_readout_simulation": {
+    "hub_pulse_ns": 15.0,
+    "true_coherence": 0.89501,
+    "simulated_measured_coherence": 0.8996,
+    "simulated_branch_resolved_coherence": 0.89986,
+    "recovery_ratio": 1.0051,
+    "phases_rad": [
+      0.0,
+      0.20943951023931953,
+      0.41887902047863906,
+      0.6283185307179586,
+      0.8377580409572781,
+      1.0471975511965976
+    ],
+    "parities": [
+      -0.85868,
+      -0.71684,
+      0.11615,
+      0.81617,
+      0.69828,
+      -0.10405
+    ]
+  }
+}

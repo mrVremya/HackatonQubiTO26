@@ -1,0 +1,84 @@
+{
+  "step": "step2_q3_recal",
+  "timestamp_utc": "2026-12-12T17:39:38.140506+00:00",
+  "qubit": 3,
+  "spent_q": 1.088,
+  "shots": 100,
+  "query_numbers": [
+    77,
+    78,
+    79,
+    80,
+    81
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "phase1_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": false
+  },
+  "freq_ghz": 5.309746103317385,
+  "init_pi_amp": 0.4837876297996018,
+  "pi_amp": 0.37267606451295227,
+  "pi2_amp": 0.18633803225647613,
+  "pi_amp_err": 0.0018040571632056204,
+  "points": [
+    {
+      "query_number": 77,
+      "pulse_count": 1,
+      "single_pulse_amp": 0.435409,
+      "effective_amp": 0.435409,
+      "p1": 0.912,
+      "p1_se": 0.0305,
+      "p1_hard": 0.94
+    },
+    {
+      "query_number": 78,
+      "pulse_count": 1,
+      "single_pulse_amp": 0.483788,
+      "effective_amp": 0.483788,
+      "p1": 0.8254,
+      "p1_se": 0.0429,
+      "p1_hard": 0.83
+    },
+    {
+      "query_number": 79,
+      "pulse_count": 1,
+      "single_pulse_amp": 0.532166,
+      "effective_amp": 0.532166,
+      "p1": 0.575,
+      "p1_se": 0.0497,
+      "p1_hard": 0.57
+    },
+    {
+      "query_number": 80,
+      "pulse_count": 3,
+      "single_pulse_amp": 0.483788,
+      "effective_amp": 1.451363,
+      "p1": -0.0212,
+      "p1_se": 0.0276,
+      "p1_hard": 0.02
+    },
+    {
+      "query_number": 81,
+      "pulse_count": 5,
+      "single_pulse_amp": 0.483788,
+      "effective_amp": 2.418938,
+      "p1": 0.4509,
+      "p1_se": 0.0555,
+      "p1_hard": 0.44
+    }
+  ],
+  "fit": {
+    "pi_amp": 0.37267606451295227,
+    "pi2_amp": 0.18633803225647613,
+    "raw_pi_amp": 0.37267606451295227,
+    "pi_amp_err": 0.0018040571632056204,
+    "offset": 0.4836632590986729,
+    "amplitude": 0.5061855086584801,
+    "contrast": 1.0123710173169602,
+    "rmse": 0.025840814642564977,
+    "anomalies": []
+  }
+}

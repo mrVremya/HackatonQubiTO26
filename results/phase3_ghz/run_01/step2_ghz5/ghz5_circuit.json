@@ -1,0 +1,124 @@
+{
+  "task_id": "ghz5",
+  "strategy": "alien_aware_selective_cnot",
+  "timestamp_utc": "2026-12-12T18:03:44.325448+00:00",
+  "cnot_duration_ns": 80.0,
+  "cnot_duration_source": "offline_simulator_optimum",
+  "q3_freq_q0_1_ghz": 5.329843853317385,
+  "zz_03_mhz": 20.09775,
+  "spoke_phase2_rad": {
+    "1": 3.141592653589793,
+    "2": 3.141592653589793,
+    "4": 3.141592653589793
+  },
+  "cz_durations_ns": {
+    "1": 200.0,
+    "2": 200.0,
+    "4": 200.0
+  },
+  "total_duration_ns": 960.0,
+  "n_operations": 11,
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true,
+    "phase3_step1_cal_source": "nominal_defaults (step1_cz_cnot_cal not yet run)"
+  },
+  "operations": [
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.1877528177569786,
+      "frequency_ghz": 5.46497643761425,
+      "duration_ns": 40.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.20524780269288936,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 40.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.21389770372551423,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 40.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 4,
+      "amplitude": 0.06822554607108211,
+      "frequency_ghz": 4.9301931305034525,
+      "duration_ns": 40.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        1
+      ]
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        2
+      ]
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        4
+      ]
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.20524780269288936,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 40.0,
+      "phase_rad": 3.141592653589793,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.21389770372551423,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 40.0,
+      "phase_rad": 3.141592653589793,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 4,
+      "amplitude": 0.06822554607108211,
+      "frequency_ghz": 4.9301931305034525,
+      "duration_ns": 40.0,
+      "phase_rad": 3.141592653589793,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 3,
+      "amplitude": 0.18633803225647613,
+      "frequency_ghz": 5.329843853317385,
+      "duration_ns": 80.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    }
+  ]
+}

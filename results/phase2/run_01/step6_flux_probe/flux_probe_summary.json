@@ -1,0 +1,494 @@
+{
+  "step": "step6_flux_probe",
+  "timestamp_utc": "2026-12-12T17:57:16.389176+00:00",
+  "substeps": [
+    "curve",
+    "dephasing",
+    "crosstalk"
+  ],
+  "spent_q": 9.835,
+  "shots": 100,
+  "query_numbers": [
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "qubits": {
+    "0": {
+      "anomalies": [
+        "flux_crosstalk_from_Q1 (delta_sY=-0.710, Z=4.5, est_df=+1.74 MHz)",
+        "flux_crosstalk_from_Q2 (delta_sY=-0.487, Z=3.0, est_df=+1.04 MHz)",
+        "flux_crosstalk_from_Q3 (delta_sY=-1.336, Z=11.0, est_df=+2.50 MHz)"
+      ],
+      "curve": {
+        "ref_visibility": 0.8,
+        "points": [
+          {
+            "flux": 0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -1.6257,
+            "df_mhz": -43.124,
+            "df_err_mhz": 4.807,
+            "visibility": 0.7872,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": -0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -1.6177,
+            "df_mhz": -42.911,
+            "df_err_mhz": 4.475,
+            "visibility": 0.8472,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": 0.12,
+            "t_flux_ns": 2.0,
+            "dtheta_rad": -2.5449,
+            "df_mhz": -202.521,
+            "df_err_mhz": 13.483,
+            "visibility": 0.9915,
+            "unwrapped_past_pi": false
+          }
+        ],
+        "unwrapped_past_pi": false,
+        "asymmetry_plus_minus_0p05_mhz": -0.213,
+        "asymmetry_err_mhz": 6.567,
+        "flux_offset_asymmetry_detected": false,
+        "squid_fit": {
+          "d_sym": 0.0,
+          "d_sym_err": 8622.956197861633,
+          "sym_rmse_mhz": 6.394732658859933,
+          "d_with_offset": 0.0,
+          "d_with_offset_err": 13179.156809330234,
+          "phi0_est": 0.0004096665900423075,
+          "phi0_err": 0.0050730078964860564,
+          "offset_rmse_mhz": 6.338405374347077,
+          "assumed_alpha_ghz": -0.25
+        }
+      },
+      "dephasing": {
+        "flux": 0.1,
+        "t_flux_ns": 2000.0,
+        "vis_2us": 0.8805,
+        "vis_ref": 0.8,
+        "vis_ratio": 1.1006,
+        "est_t2_at_flux_us": null,
+        "flux_dependent_dephasing": false
+      }
+    },
+    "1": {
+      "anomalies": [],
+      "curve": {
+        "ref_visibility": 0.8403,
+        "points": [
+          {
+            "flux": 0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.829,
+            "df_mhz": -21.99,
+            "df_err_mhz": 4.664,
+            "visibility": 0.7302,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": -0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.7594,
+            "df_mhz": -20.144,
+            "df_err_mhz": 5.097,
+            "visibility": 0.6412,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": 0.12,
+            "t_flux_ns": 2.0,
+            "dtheta_rad": -1.7478,
+            "df_mhz": -139.084,
+            "df_err_mhz": 14.847,
+            "visibility": 0.7839,
+            "unwrapped_past_pi": false
+          }
+        ],
+        "unwrapped_past_pi": false,
+        "asymmetry_plus_minus_0p05_mhz": -1.846,
+        "asymmetry_err_mhz": 6.909,
+        "flux_offset_asymmetry_detected": false,
+        "squid_fit": {
+          "d_sym": 0.5517759254813344,
+          "d_sym_err": 0.05485255628078701,
+          "sym_rmse_mhz": 4.236142854730609,
+          "d_with_offset": 0.5632464509130872,
+          "d_with_offset_err": 0.05956743246698488,
+          "phi0_est": -0.0016249269236560597,
+          "phi0_err": 0.003754464637591204,
+          "offset_rmse_mhz": 3.5541445150837525,
+          "assumed_alpha_ghz": -0.25
+        }
+      },
+      "dephasing": {
+        "flux": 0.1,
+        "t_flux_ns": 2000.0,
+        "vis_2us": 0.5511,
+        "vis_ref": 0.8403,
+        "vis_ratio": 0.6558,
+        "est_t2_at_flux_us": 4.74,
+        "flux_dependent_dephasing": false
+      }
+    },
+    "2": {
+      "anomalies": [],
+      "curve": {
+        "ref_visibility": 0.945,
+        "points": [
+          {
+            "flux": 0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.8859,
+            "df_mhz": -23.499,
+            "df_err_mhz": 3.862,
+            "visibility": 1.0229,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": -0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.8951,
+            "df_mhz": -23.743,
+            "df_err_mhz": 3.839,
+            "visibility": 0.9784,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": 0.12,
+            "t_flux_ns": 2.0,
+            "dtheta_rad": -1.7726,
+            "df_mhz": -141.055,
+            "df_err_mhz": 12.505,
+            "visibility": 0.961,
+            "unwrapped_past_pi": false
+          }
+        ],
+        "unwrapped_past_pi": false,
+        "asymmetry_plus_minus_0p05_mhz": 0.244,
+        "asymmetry_err_mhz": 5.446,
+        "flux_offset_asymmetry_detected": false,
+        "squid_fit": {
+          "d_sym": 0.5084216369310922,
+          "d_sym_err": 0.04985602033100711,
+          "sym_rmse_mhz": 1.4201169353538023,
+          "d_with_offset": 0.5093413420885351,
+          "d_with_offset_err": 0.05330584196415317,
+          "phi0_est": -0.0001289085330799572,
+          "phi0_err": 0.002682528064059324,
+          "offset_rmse_mhz": 1.3618047712295833,
+          "assumed_alpha_ghz": -0.25
+        }
+      },
+      "dephasing": {
+        "flux": 0.1,
+        "t_flux_ns": 2000.0,
+        "vis_2us": 0.9801,
+        "vis_ref": 0.945,
+        "vis_ratio": 1.0372,
+        "est_t2_at_flux_us": null,
+        "flux_dependent_dephasing": false
+      }
+    },
+    "3": {
+      "anomalies": [],
+      "curve": {
+        "ref_visibility": 1.0047,
+        "points": [
+          {
+            "flux": 0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -1.1637,
+            "df_mhz": -30.867,
+            "df_err_mhz": 3.295,
+            "visibility": 1.1038,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": -0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -1.1985,
+            "df_mhz": -31.79,
+            "df_err_mhz": 3.657,
+            "visibility": 0.9655,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": 0.12,
+            "t_flux_ns": 2.0,
+            "dtheta_rad": -2.0967,
+            "df_mhz": -166.853,
+            "df_err_mhz": 11.798,
+            "visibility": 0.9233,
+            "unwrapped_past_pi": false
+          }
+        ],
+        "unwrapped_past_pi": false,
+        "asymmetry_plus_minus_0p05_mhz": 0.923,
+        "asymmetry_err_mhz": 4.922,
+        "flux_offset_asymmetry_detected": false,
+        "squid_fit": {
+          "d_sym": 0.3572226445011854,
+          "d_sym_err": 0.06214736962152311,
+          "sym_rmse_mhz": 3.293172574188801,
+          "d_with_offset": 0.3475933546697726,
+          "d_with_offset_err": 0.0698573273618365,
+          "phi0_est": 0.0006856773155226082,
+          "phi0_err": 0.0019728367659749566,
+          "offset_rmse_mhz": 2.9085883756197,
+          "assumed_alpha_ghz": -0.25
+        }
+      },
+      "dephasing": {
+        "flux": 0.1,
+        "t_flux_ns": 2000.0,
+        "vis_2us": 0.9138,
+        "vis_ref": 1.0047,
+        "vis_ratio": 0.9095,
+        "est_t2_at_flux_us": 21.094,
+        "flux_dependent_dephasing": false
+      }
+    },
+    "4": {
+      "anomalies": [],
+      "curve": {
+        "ref_visibility": 1.097,
+        "points": [
+          {
+            "flux": 0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.6999,
+            "df_mhz": -18.565,
+            "df_err_mhz": 3.346,
+            "visibility": 1.1202,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": -0.05,
+            "t_flux_ns": 6.0,
+            "dtheta_rad": -0.7253,
+            "df_mhz": -19.238,
+            "df_err_mhz": 3.979,
+            "visibility": 0.8235,
+            "unwrapped_past_pi": false
+          },
+          {
+            "flux": 0.12,
+            "t_flux_ns": 2.0,
+            "dtheta_rad": -1.5229,
+            "df_mhz": -121.189,
+            "df_err_mhz": 11.52,
+            "visibility": 1.0489,
+            "unwrapped_past_pi": false
+          }
+        ],
+        "unwrapped_past_pi": false,
+        "asymmetry_plus_minus_0p05_mhz": 0.673,
+        "asymmetry_err_mhz": 5.199,
+        "flux_offset_asymmetry_detected": false,
+        "squid_fit": {
+          "d_sym": 0.6010246903627039,
+          "d_sym_err": 0.0404657932353128,
+          "sym_rmse_mhz": 3.2699326138633382,
+          "d_with_offset": 0.6011942606576847,
+          "d_with_offset_err": 0.04553437282496355,
+          "phi0_est": -2.553933899435139e-05,
+          "phi0_err": 0.0031479634296394583,
+          "offset_rmse_mhz": 3.2639304407111576,
+          "assumed_alpha_ghz": -0.25
+        }
+      },
+      "dephasing": {
+        "flux": 0.1,
+        "t_flux_ns": 2000.0,
+        "vis_2us": 0.9733,
+        "vis_ref": 1.097,
+        "vis_ratio": 0.8872,
+        "est_t2_at_flux_us": 16.707,
+        "flux_dependent_dephasing": false
+      }
+    }
+  },
+  "flux_crosstalk": {
+    "flux_applied": 0.25,
+    "t_flux_ns": 100.0,
+    "est_df_mhz_note": "Small-angle estimate from delta_sY; unambiguous for |df| < 2.50 MHz (t_flux=100 ns).",
+    "delta_sy_matrix": [
+      [
+        null,
+        -0.01,
+        0.1368,
+        0.2346,
+        -0.1007
+      ],
+      [
+        -0.7099,
+        null,
+        -0.1979,
+        0.0918,
+        -0.2048
+      ],
+      [
+        -0.4871,
+        -0.1029,
+        null,
+        0.1187,
+        -0.1412
+      ],
+      [
+        -1.3365,
+        0.0652,
+        -0.1645,
+        null,
+        0.0459
+      ],
+      [
+        -0.3485,
+        0.0947,
+        -0.1157,
+        0.3854,
+        null
+      ]
+    ],
+    "z_score_matrix": [
+      [
+        null,
+        0.07,
+        0.9,
+        1.56,
+        0.64
+      ],
+      [
+        4.54,
+        null,
+        1.3,
+        0.62,
+        1.29
+      ],
+      [
+        3.04,
+        0.69,
+        null,
+        0.79,
+        0.9
+      ],
+      [
+        10.97,
+        0.43,
+        1.07,
+        null,
+        0.29
+      ],
+      [
+        2.25,
+        0.64,
+        0.76,
+        2.51,
+        null
+      ]
+    ],
+    "est_df_mhz_matrix": [
+      [
+        null,
+        0.019,
+        -0.231,
+        -0.375,
+        0.146
+      ],
+      [
+        1.737,
+        null,
+        0.336,
+        -0.146,
+        0.299
+      ],
+      [
+        1.042,
+        0.195,
+        null,
+        -0.188,
+        0.205
+      ],
+      [
+        2.5,
+        -0.124,
+        0.278,
+        null,
+        -0.067
+      ],
+      [
+        0.717,
+        -0.18,
+        0.195,
+        -0.627,
+        null
+      ]
+    ],
+    "detected_pairs": [
+      {
+        "flux_qubit": 1,
+        "spectator_qubit": 0,
+        "query_number": 154,
+        "delta_sy": -0.7099,
+        "se": 0.1564,
+        "z_score": 4.54,
+        "est_df_mhz": 1.737
+      },
+      {
+        "flux_qubit": 2,
+        "spectator_qubit": 0,
+        "query_number": 155,
+        "delta_sy": -0.4871,
+        "se": 0.1605,
+        "z_score": 3.04,
+        "est_df_mhz": 1.042
+      },
+      {
+        "flux_qubit": 3,
+        "spectator_qubit": 0,
+        "query_number": 156,
+        "delta_sy": -1.3365,
+        "se": 0.1218,
+        "z_score": 10.97,
+        "est_df_mhz": 2.5
+      }
+    ]
+  }
+}

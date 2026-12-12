@@ -1,0 +1,258 @@
+{
+  "step": "step4_crosstalk_scan",
+  "timestamp_utc": "2026-12-12T17:40:22.822529+00:00",
+  "spent_q": 2.08,
+  "shots": 100,
+  "query_numbers": [
+    82,
+    83,
+    84,
+    85,
+    86
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "p1_matrix": [
+    [
+      0.8379,
+      -0.0064,
+      0.0194,
+      0.0378,
+      -0.0088
+    ],
+    [
+      -0.0137,
+      0.9375,
+      0.0397,
+      -0.0073,
+      0.0024
+    ],
+    [
+      0.0272,
+      -0.0105,
+      0.9981,
+      -0.0084,
+      0.0159
+    ],
+    [
+      0.0232,
+      0.0007,
+      -0.0133,
+      0.9827,
+      0.0031
+    ],
+    [
+      0.0193,
+      0.0027,
+      0.041,
+      0.009,
+      0.9809
+    ]
+  ],
+  "p1_se_matrix": [
+    [
+      0.0485,
+      0.0249,
+      0.0227,
+      0.0205,
+      0.0204
+    ],
+    [
+      0.0294,
+      0.0306,
+      0.0217,
+      0.0208,
+      0.019
+    ],
+    [
+      0.0256,
+      0.0235,
+      0.0238,
+      0.0224,
+      0.0216
+    ],
+    [
+      0.0304,
+      0.0195,
+      0.0229,
+      0.0212,
+      0.0193
+    ],
+    [
+      0.0271,
+      0.024,
+      0.0193,
+      0.0222,
+      0.0214
+    ]
+  ],
+  "iq_shift_z_matrix": [
+    [
+      30.675,
+      0.768,
+      1.86,
+      1.935,
+      0.575
+    ],
+    [
+      0.759,
+      41.129,
+      2.111,
+      0.624,
+      1.395
+    ],
+    [
+      2.242,
+      0.463,
+      44.824,
+      0.561,
+      0.983
+    ],
+    [
+      2.135,
+      0.543,
+      1.147,
+      50.162,
+      2.352
+    ],
+    [
+      1.428,
+      0.231,
+      2.068,
+      1.335,
+      49.17
+    ]
+  ],
+  "iq_shift_dist_matrix": [
+    [
+      1.06082,
+      0.02847,
+      0.06393,
+      0.06852,
+      0.01872
+    ],
+    [
+      0.02626,
+      1.52477,
+      0.07257,
+      0.02208,
+      0.04544
+    ],
+    [
+      0.07754,
+      0.01716,
+      1.54088,
+      0.01988,
+      0.03203
+    ],
+    [
+      0.07383,
+      0.02013,
+      0.03942,
+      1.77654,
+      0.07662
+    ],
+    [
+      0.04938,
+      0.00857,
+      0.07109,
+      0.04729,
+      1.60142
+    ]
+  ],
+  "driven_diagnostics": {
+    "0": {
+      "query_number": 82,
+      "isolated_p1": 0.8379,
+      "isolated_p1_se": 0.0485,
+      "isolated_p1_hard": 0.74,
+      "mean_iq": [
+        0.6679,
+        0.54033
+      ],
+      "elongation": 1.715,
+      "sigma_driven": 0.50412,
+      "sigma_ratio_vs_ground": 1.462,
+      "outlier_count_3p5sigma": 0,
+      "outlier_fraction_3p5sigma": 0.0,
+      "flags": [
+        "isolated_pi_fidelity_ceiling (P1=0.838 < 0.88)",
+        "driven_cloud_elongated (1.72): possible partial flip or |2> leakage"
+      ]
+    },
+    "1": {
+      "query_number": 83,
+      "isolated_p1": 0.9375,
+      "isolated_p1_se": 0.0306,
+      "isolated_p1_hard": 0.96,
+      "mean_iq": [
+        -0.76998,
+        -0.45616
+      ],
+      "elongation": 1.362,
+      "sigma_driven": 0.43599,
+      "sigma_ratio_vs_ground": 1.164,
+      "outlier_count_3p5sigma": 1,
+      "outlier_fraction_3p5sigma": 0.01,
+      "flags": []
+    },
+    "2": {
+      "query_number": 84,
+      "isolated_p1": 0.9981,
+      "isolated_p1_se": 0.0238,
+      "isolated_p1_hard": 0.98,
+      "mean_iq": [
+        -0.33892,
+        0.93343
+      ],
+      "elongation": 1.144,
+      "sigma_driven": 0.34997,
+      "sigma_ratio_vs_ground": 1.009,
+      "outlier_count_3p5sigma": 0,
+      "outlier_fraction_3p5sigma": 0.0,
+      "flags": []
+    },
+    "3": {
+      "query_number": 85,
+      "isolated_p1": 0.9827,
+      "isolated_p1_se": 0.0212,
+      "isolated_p1_hard": 0.99,
+      "mean_iq": [
+        0.4487,
+        -0.86286
+      ],
+      "elongation": 1.124,
+      "sigma_driven": 0.36904,
+      "sigma_ratio_vs_ground": 1.027,
+      "outlier_count_3p5sigma": 0,
+      "outlier_fraction_3p5sigma": 0.0,
+      "flags": []
+    },
+    "4": {
+      "query_number": 86,
+      "isolated_p1": 0.9809,
+      "isolated_p1_se": 0.0214,
+      "isolated_p1_hard": 0.99,
+      "mean_iq": [
+        0.89412,
+        0.40814
+      ],
+      "elongation": 1.189,
+      "sigma_driven": 0.32981,
+      "sigma_ratio_vs_ground": 1.013,
+      "outlier_count_3p5sigma": 0,
+      "outlier_fraction_3p5sigma": 0.0,
+      "flags": []
+    }
+  },
+  "off_diagonal_flags": [],
+  "anomalies": [
+    "Q0: isolated_pi_fidelity_ceiling (P1=0.838 < 0.88)",
+    "Q0: driven_cloud_elongated (1.72): possible partial flip or |2> leakage"
+  ]
+}

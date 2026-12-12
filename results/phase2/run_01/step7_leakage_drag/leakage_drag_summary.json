@@ -1,0 +1,546 @@
+{
+  "step": "step7_leakage_drag",
+  "timestamp_utc": "2026-12-12T18:02:28.390072+00:00",
+  "substeps": [
+    "ef",
+    "drag"
+  ],
+  "spent_q": 8.008,
+  "shots": 100,
+  "query_numbers": [
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "qubits": {
+    "0": {
+      "anomalies": [],
+      "ef_spectroscopy": {
+        "detunings_mhz": [
+          -150.0,
+          -185.0,
+          -220.0,
+          -255.0,
+          -290.0,
+          -325.0,
+          -360.0
+        ],
+        "dist_from_c1": [
+          0.20184,
+          0.19786,
+          0.77378,
+          0.15153,
+          0.27019,
+          0.14225,
+          0.24187
+        ],
+        "dist_from_baseline": [
+          0.06862,
+          0.01691,
+          0.77424,
+          0.05243,
+          0.07042,
+          0.06413,
+          0.04471
+        ],
+        "peak_index": 2,
+        "peak_detuning_mhz": -220.0,
+        "anharmonicity_mhz": -220.42,
+        "peak_snr": 22.39,
+        "ef_transition_detected": true,
+        "c2_iq": [
+          0.54959,
+          -0.2876
+        ],
+        "dist_c2_to_c0": 1.50933,
+        "dist_c2_to_c1": 0.77378,
+        "distinct_c2_cluster": true
+      },
+      "drag": {
+        "drag_grid_ns": [
+          -2.0,
+          -1.0,
+          0.0,
+          1.0,
+          2.0
+        ],
+        "selection_metric": "p1_2d_ball (|z - c1| < 2.5*sigma, tie-breaker min dist_from_c1)",
+        "p1_2d": [
+          0.89,
+          0.87,
+          0.8,
+          0.67,
+          0.57
+        ],
+        "p1_2d_se": [
+          0.0313,
+          0.0336,
+          0.04,
+          0.047,
+          0.0495
+        ],
+        "p1_proj": [
+          0.9796,
+          0.9426,
+          0.8025,
+          0.6867,
+          0.5279
+        ],
+        "p1_proj_se": [
+          0.0368,
+          0.0355,
+          0.0444,
+          0.0504,
+          0.0588
+        ],
+        "dist_from_c1": [
+          0.05721,
+          0.07521,
+          0.25065,
+          0.39646,
+          0.60143
+        ],
+        "outlier_fraction_3p5sigma": [
+          0.0,
+          0.0,
+          0.01,
+          0.0,
+          0.02
+        ],
+        "p1_2d_at_zero_drag": 0.8,
+        "best_drag_grid_ns": -2.0,
+        "best_drag_ns": -2.0,
+        "best_p1_2d": 0.89,
+        "best_p1_proj": 0.9796,
+        "improvement_vs_zero": 0.09,
+        "drag_improves_fidelity": false
+      }
+    },
+    "1": {
+      "anomalies": [],
+      "ef_spectroscopy": {
+        "detunings_mhz": [
+          -150.0,
+          -185.0,
+          -220.0,
+          -255.0,
+          -290.0,
+          -325.0,
+          -360.0
+        ],
+        "dist_from_c1": [
+          0.21404,
+          0.16068,
+          0.06251,
+          1.09399,
+          0.24249,
+          0.11247,
+          0.15858
+        ],
+        "dist_from_baseline": [
+          0.07202,
+          0.0937,
+          0.11364,
+          1.07796,
+          0.16245,
+          0.05148,
+          0.00558
+        ],
+        "peak_index": 3,
+        "peak_detuning_mhz": -255.0,
+        "anharmonicity_mhz": -255.45,
+        "peak_snr": 29.08,
+        "ef_transition_detected": true,
+        "c2_iq": [
+          -0.2029,
+          0.49845
+        ],
+        "dist_c2_to_c0": 1.50922,
+        "dist_c2_to_c1": 1.09399,
+        "distinct_c2_cluster": true
+      },
+      "drag": {
+        "drag_grid_ns": [
+          -2.0,
+          -1.0,
+          0.0,
+          1.0,
+          2.0
+        ],
+        "selection_metric": "p1_2d_ball (|z - c1| < 2.5*sigma, tie-breaker min dist_from_c1)",
+        "p1_2d": [
+          0.74,
+          0.85,
+          0.79,
+          0.77,
+          0.8
+        ],
+        "p1_2d_se": [
+          0.0439,
+          0.0357,
+          0.0407,
+          0.0421,
+          0.04
+        ],
+        "p1_proj": [
+          0.7309,
+          0.9005,
+          0.8491,
+          0.781,
+          0.8598
+        ],
+        "p1_proj_se": [
+          0.0437,
+          0.0443,
+          0.039,
+          0.0441,
+          0.0429
+        ],
+        "dist_from_c1": [
+          0.43922,
+          0.16242,
+          0.24545,
+          0.36112,
+          0.25882
+        ],
+        "outlier_fraction_3p5sigma": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p1_2d_at_zero_drag": 0.79,
+        "best_drag_grid_ns": -1.0,
+        "best_drag_ns": -0.853,
+        "best_p1_2d": 0.85,
+        "best_p1_proj": 0.9005,
+        "improvement_vs_zero": 0.06,
+        "drag_improves_fidelity": false
+      }
+    },
+    "2": {
+      "anomalies": [],
+      "ef_spectroscopy": {
+        "detunings_mhz": [
+          -150.0,
+          -185.0,
+          -220.0,
+          -255.0,
+          -290.0,
+          -325.0,
+          -360.0
+        ],
+        "dist_from_c1": [
+          0.04362,
+          0.04844,
+          1.48435,
+          0.04268,
+          0.06314,
+          0.02224,
+          0.09108
+        ],
+        "dist_from_baseline": [
+          0.06022,
+          0.06217,
+          1.46945,
+          0.02741,
+          0.0449,
+          0.02096,
+          0.09404
+        ],
+        "peak_index": 2,
+        "peak_detuning_mhz": -220.0,
+        "anharmonicity_mhz": -219.79,
+        "peak_snr": 42.75,
+        "ef_transition_detected": true,
+        "c2_iq": [
+          -0.72839,
+          -0.54526
+        ],
+        "dist_c2_to_c0": 1.87392,
+        "dist_c2_to_c1": 1.48435,
+        "distinct_c2_cluster": true
+      },
+      "drag": {
+        "drag_grid_ns": [
+          -2.0,
+          -1.0,
+          0.0,
+          1.0,
+          2.0
+        ],
+        "selection_metric": "p1_2d_ball (|z - c1| < 2.5*sigma, tie-breaker min dist_from_c1)",
+        "p1_2d": [
+          0.81,
+          0.89,
+          0.89,
+          0.92,
+          0.87
+        ],
+        "p1_2d_se": [
+          0.0392,
+          0.0313,
+          0.0313,
+          0.0271,
+          0.0336
+        ],
+        "p1_proj": [
+          0.8333,
+          0.9286,
+          0.9164,
+          1.0242,
+          0.9587
+        ],
+        "p1_proj_se": [
+          0.0431,
+          0.0385,
+          0.0304,
+          0.0244,
+          0.034
+        ],
+        "dist_from_c1": [
+          0.25737,
+          0.11027,
+          0.13259,
+          0.04051,
+          0.10375
+        ],
+        "outlier_fraction_3p5sigma": [
+          0.01,
+          0.0,
+          0.01,
+          0.0,
+          0.0
+        ],
+        "p1_2d_at_zero_drag": 0.89,
+        "best_drag_grid_ns": 1.0,
+        "best_drag_ns": 0.875,
+        "best_p1_2d": 0.92,
+        "best_p1_proj": 1.0242,
+        "improvement_vs_zero": 0.03,
+        "drag_improves_fidelity": false
+      }
+    },
+    "3": {
+      "anomalies": [],
+      "ef_spectroscopy": {
+        "detunings_mhz": [
+          -150.0,
+          -185.0,
+          -220.0,
+          -255.0,
+          -290.0,
+          -325.0,
+          -360.0
+        ],
+        "dist_from_c1": [
+          0.06913,
+          0.68543,
+          0.62286,
+          0.03872,
+          0.05155,
+          0.02075,
+          0.00902
+        ],
+        "dist_from_baseline": [
+          0.08241,
+          0.6735,
+          0.61055,
+          0.03298,
+          0.05964,
+          0.02795,
+          0.00996
+        ],
+        "peak_index": 1,
+        "peak_detuning_mhz": -185.0,
+        "anharmonicity_mhz": -199.13,
+        "peak_snr": 19.02,
+        "ef_transition_detected": true,
+        "c2_iq": [
+          0.67023,
+          -0.22815
+        ],
+        "dist_c2_to_c0": 1.64503,
+        "dist_c2_to_c1": 0.68543,
+        "distinct_c2_cluster": true
+      },
+      "drag": {
+        "drag_grid_ns": [
+          -1.5,
+          0.0,
+          1.5
+        ],
+        "selection_metric": "p1_2d_ball (|z - c1| < 2.5*sigma, tie-breaker min dist_from_c1)",
+        "p1_2d": [
+          0.9,
+          0.96,
+          0.9
+        ],
+        "p1_2d_se": [
+          0.03,
+          0.0196,
+          0.03
+        ],
+        "p1_proj": [
+          0.9612,
+          0.9826,
+          0.9822
+        ],
+        "p1_proj_se": [
+          0.0268,
+          0.02,
+          0.0206
+        ],
+        "dist_from_c1": [
+          0.07871,
+          0.03182,
+          0.05936
+        ],
+        "outlier_fraction_3p5sigma": [
+          0.0,
+          0.0,
+          0.01
+        ],
+        "p1_2d_at_zero_drag": 0.96,
+        "best_drag_grid_ns": 0.0,
+        "best_drag_ns": 0.0,
+        "best_p1_2d": 0.96,
+        "best_p1_proj": 0.9826,
+        "improvement_vs_zero": 0.0,
+        "drag_improves_fidelity": false
+      }
+    },
+    "4": {
+      "anomalies": [
+        "small_anharmonicity (alpha=-185.6 MHz -> higher leakage risk)"
+      ],
+      "ef_spectroscopy": {
+        "detunings_mhz": [
+          -150.0,
+          -185.0,
+          -220.0,
+          -255.0,
+          -290.0,
+          -325.0,
+          -360.0
+        ],
+        "dist_from_c1": [
+          0.09592,
+          1.44942,
+          0.20582,
+          0.07664,
+          0.02976,
+          0.02417,
+          0.0696
+        ],
+        "dist_from_baseline": [
+          0.08711,
+          1.41953,
+          0.17692,
+          0.05801,
+          0.04426,
+          0.054,
+          0.05872
+        ],
+        "peak_index": 1,
+        "peak_detuning_mhz": -185.0,
+        "anharmonicity_mhz": -185.61,
+        "peak_snr": 43.59,
+        "ef_transition_detected": true,
+        "c2_iq": [
+          -0.56191,
+          0.36601
+        ],
+        "dist_c2_to_c0": 1.56838,
+        "dist_c2_to_c1": 1.44942,
+        "distinct_c2_cluster": true
+      },
+      "drag": {
+        "drag_grid_ns": [
+          -2.0,
+          -1.0,
+          0.0,
+          1.0,
+          2.0
+        ],
+        "selection_metric": "p1_2d_ball (|z - c1| < 2.5*sigma, tie-breaker min dist_from_c1)",
+        "p1_2d": [
+          0.87,
+          0.95,
+          0.96,
+          0.95,
+          0.89
+        ],
+        "p1_2d_se": [
+          0.0336,
+          0.0218,
+          0.0196,
+          0.0218,
+          0.0313
+        ],
+        "p1_proj": [
+          0.9307,
+          0.9839,
+          1.0109,
+          1.0108,
+          0.9846
+        ],
+        "p1_proj_se": [
+          0.0361,
+          0.027,
+          0.0199,
+          0.0215,
+          0.034
+        ],
+        "dist_from_c1": [
+          0.11415,
+          0.02912,
+          0.04754,
+          0.04098,
+          0.06946
+        ],
+        "outlier_fraction_3p5sigma": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p1_2d_at_zero_drag": 0.96,
+        "best_drag_grid_ns": 0.0,
+        "best_drag_ns": 0.0,
+        "best_p1_2d": 0.96,
+        "best_p1_proj": 1.0109,
+        "improvement_vs_zero": 0.0,
+        "drag_improves_fidelity": false
+      }
+    }
+  }
+}
