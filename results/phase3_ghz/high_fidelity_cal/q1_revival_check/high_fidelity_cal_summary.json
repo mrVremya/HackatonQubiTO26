@@ -1,0 +1,76 @@
+{
+  "suite": "high_fidelity_cal",
+  "timestamp_utc": "2026-12-12T22:05:42.848519+00:00",
+  "completed_tasks": [
+    "q1_diag"
+  ],
+  "last_run_tasks": [
+    "q1_diag"
+  ],
+  "last_run_spent_q": 1.094,
+  "shots": 100,
+  "query_numbers": [
+    240,
+    241,
+    242,
+    243,
+    244
+  ],
+  "sources": {
+    "summary_path": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "tasks": {
+    "q1_diag": {
+      "ramsey": [
+        {
+          "idle_ns": 200.0,
+          "s_x": 0.7322,
+          "s_y": 0.0499,
+          "visibility": 0.7339,
+          "visibility_se": 0.0954,
+          "phase_rad": -0.0681,
+          "phase_se_rad": 0.13,
+          "queries": [
+            240,
+            242
+          ]
+        },
+        {
+          "idle_ns": 350.0,
+          "s_x": 0.8215,
+          "s_y": -0.1335,
+          "visibility": 0.8323,
+          "visibility_se": 0.0883,
+          "phase_rad": 0.1611,
+          "phase_se_rad": 0.1061,
+          "queries": [
+            241,
+            243
+          ]
+        }
+      ],
+      "echo": {
+        "total_idle_ns": 500.0,
+        "p1": 0.2638,
+        "c_echo": 0.4724,
+        "c_echo_se": 0.1023,
+        "t2_echo_est_us": 0.667,
+        "query_number": 244
+      },
+      "t2_star_est_us": 1.906,
+      "residual_df_khz": 243.19,
+      "diagnosis": "Q1_INTRINSIC_FAST_DEPHASING: Both isolated Ramsey and Echo decay rapidly. Use jit_q1_last layout (entangle Q1 last, minimizing Q1 active time to ~200 ns).",
+      "query_numbers": [
+        240,
+        241,
+        242,
+        243,
+        244
+      ]
+    }
+  }
+}
