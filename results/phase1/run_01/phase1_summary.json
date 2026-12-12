@@ -1,13 +1,14 @@
 {
   "phase": "phase1",
-  "timestamp_utc": "2026-12-12T15:24:38.685020+00:00",
+  "timestamp_utc": "2026-12-12T15:52:10.905553+00:00",
   "output_dir": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01",
   "completed_steps": [
     "0",
     "1",
     "2",
     "3",
-    "4"
+    "4",
+    "5"
   ],
   "aborted_reason": null,
   "query_numbers": [
@@ -32,13 +33,18 @@
     19,
     20,
     21,
-    22
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
   ],
   "cost_summary": {
-    "spent_this_run_q": 6.808,
-    "query_cost_total": 13.288,
+    "spent_this_run_q": 2.88,
+    "query_cost_total": 16.168,
     "q0": 600.0,
-    "efficiency": 0.9783331811481717,
+    "efficiency": 0.9737604030069721,
     "max_q_guard": 35.0
   },
   "qubits": {
@@ -47,9 +53,9 @@
       "freq_ghz": 5.46497643761425,
       "freq_err_ghz": 2.1008955754860352e-05,
       "pi_amp_coarse": 0.36363965395352554,
-      "pi_amp": 0.36363965395352554,
-      "pi2_amp": 0.18181982697676277,
-      "pi_amp_err": null,
+      "pi_amp": 0.3755056355139572,
+      "pi2_amp": 0.1877528177569786,
+      "pi_amp_err": 0.009979623051275125,
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
@@ -146,7 +152,17 @@
           "t2_exceeds_window (T2=40.1 us > 5x max_idle=4.5 us)"
         ]
       },
-      "refined_rabi_fit": null,
+      "refined_rabi_fit": {
+        "pi_amp": 0.3755056355139572,
+        "pi2_amp": 0.1877528177569786,
+        "raw_pi_amp": 0.3755056355139572,
+        "pi_amp_err": 0.009979623051275125,
+        "offset": 0.4331106422217611,
+        "amplitude": 0.43323639626510124,
+        "contrast": 0.8664727925302025,
+        "rmse": 0.05287777620966232,
+        "anomalies": []
+      },
       "t1_fit": null,
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)",
@@ -158,9 +174,9 @@
       "freq_ghz": 5.171585692992726,
       "freq_err_ghz": 1.5234129168905024e-05,
       "pi_amp_coarse": 0.37372110623906113,
-      "pi_amp": 0.37372110623906113,
-      "pi2_amp": 0.18686055311953056,
-      "pi_amp_err": null,
+      "pi_amp": 0.41049560538577873,
+      "pi2_amp": 0.20524780269288936,
+      "pi_amp_err": 0.00798030942647972,
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
@@ -259,11 +275,24 @@
           "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)"
         ]
       },
-      "refined_rabi_fit": null,
+      "refined_rabi_fit": {
+        "pi_amp": 0.41049560538577873,
+        "pi2_amp": 0.20524780269288936,
+        "raw_pi_amp": 0.41049560538577873,
+        "pi_amp_err": 0.00798030942647972,
+        "offset": 0.4499039458604131,
+        "amplitude": 0.4495777748599412,
+        "contrast": 0.8991555497198824,
+        "rmse": 0.08209489853598381,
+        "anomalies": [
+          "5pi_contrast_drop: possible leakage or fast decoherence"
+        ]
+      },
       "t1_fit": null,
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)",
-        "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)"
+        "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)",
+        "5pi_contrast_drop: possible leakage or fast decoherence"
       ]
     },
     "2": {
@@ -271,9 +300,9 @@
       "freq_ghz": 5.0613868071819,
       "freq_err_ghz": 1.516982389039719e-05,
       "pi_amp_coarse": 0.343773384537389,
-      "pi_amp": 0.343773384537389,
-      "pi2_amp": 0.1718866922686945,
-      "pi_amp_err": null,
+      "pi_amp": 0.42779540745102845,
+      "pi2_amp": 0.21389770372551423,
+      "pi_amp_err": 0.006504420717610192,
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
@@ -372,7 +401,17 @@
           "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
         ]
       },
-      "refined_rabi_fit": null,
+      "refined_rabi_fit": {
+        "pi_amp": 0.42779540745102845,
+        "pi2_amp": 0.21389770372551423,
+        "raw_pi_amp": 0.42779540745102845,
+        "pi_amp_err": 0.006504420717610192,
+        "offset": 0.5343850945644933,
+        "amplitude": 0.5223586354462173,
+        "contrast": 1.0447172708924346,
+        "rmse": 0.0204973796455043,
+        "anomalies": []
+      },
       "t1_fit": null,
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)",
@@ -384,9 +423,9 @@
       "freq_ghz": 5.318923665525751,
       "freq_err_ghz": 0.005377156744311718,
       "pi_amp_coarse": 0.3558749835930104,
-      "pi_amp": 0.3558749835930104,
-      "pi2_amp": 0.1779374917965052,
-      "pi_amp_err": null,
+      "pi_amp": 0.4837876297996018,
+      "pi2_amp": 0.2418938148998009,
+      "pi_amp_err": 0.006073072783929081,
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
@@ -483,7 +522,17 @@
           "short_t2 (0.023 us)"
         ]
       },
-      "refined_rabi_fit": null,
+      "refined_rabi_fit": {
+        "pi_amp": 0.4837876297996018,
+        "pi2_amp": 0.2418938148998009,
+        "raw_pi_amp": 0.4837876297996018,
+        "pi_amp_err": 0.006073072783929081,
+        "offset": 0.4132724250993018,
+        "amplitude": 0.39619690750684317,
+        "contrast": 0.7923938150136863,
+        "rmse": 0.053923216873252314,
+        "anomalies": []
+      },
       "t1_fit": null,
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)",
@@ -495,9 +544,9 @@
       "freq_ghz": 4.9301931305034525,
       "freq_err_ghz": 8.244154666100864e-06,
       "pi_amp_coarse": 0.14237880564476382,
-      "pi_amp": 0.14237880564476382,
-      "pi2_amp": 0.07118940282238191,
-      "pi_amp_err": null,
+      "pi_amp": 0.13645109214216422,
+      "pi2_amp": 0.06822554607108211,
+      "pi_amp_err": 0.0009605255522619677,
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
@@ -596,7 +645,17 @@
           "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
         ]
       },
-      "refined_rabi_fit": null,
+      "refined_rabi_fit": {
+        "pi_amp": 0.13645109214216422,
+        "pi2_amp": 0.06822554607108211,
+        "raw_pi_amp": 0.13645109214216422,
+        "pi_amp_err": 0.0009605255522619677,
+        "offset": 0.515347577190535,
+        "amplitude": 0.515433613538934,
+        "contrast": 1.030867227077868,
+        "rmse": 0.02094515926483916,
+        "anomalies": []
+      },
       "t1_fit": null,
       "anomalies": [
         "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)",
