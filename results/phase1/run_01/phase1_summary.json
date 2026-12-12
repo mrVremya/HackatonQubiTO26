@@ -1,11 +1,12 @@
 {
   "phase": "phase1",
-  "timestamp_utc": "2026-12-12T14:56:04.359734+00:00",
+  "timestamp_utc": "2026-12-12T15:03:42.458772+00:00",
   "output_dir": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01",
   "completed_steps": [
     "0",
     "1",
-    "2"
+    "2",
+    "3"
   ],
   "aborted_reason": null,
   "query_numbers": [
@@ -17,14 +18,15 @@
     6,
     7,
     8,
-    9
+    9,
+    10
   ],
   "cost_summary": {
-    "spent_this_run_q": 0.0,
-    "query_cost_total": null,
+    "spent_this_run_q": 1.44,
+    "query_cost_total": 6.48,
     "q0": 600.0,
-    "efficiency": null,
-    "max_q_guard": 0.0
+    "efficiency": 0.9893153937475268,
+    "max_q_guard": 35.0
   },
   "qubits": {
     "0": {
@@ -41,7 +43,29 @@
       "t2_us": null,
       "t2_err_us": null,
       "t2_over_2t1": null,
-      "iq_classifier": null,
+      "iq_classifier": {
+        "c0_i": -0.30907139352975216,
+        "c0_q": 0.9536838339635262,
+        "c1_i": 0.8424178299234294,
+        "c1_q": 0.42863080830900413,
+        "unit_i": 0.909875032744358,
+        "unit_q": -0.41488242284827315,
+        "sep": 1.2655465663016037,
+        "sigma": 0.3458237153707007,
+        "sigma0": 0.3448723708738106,
+        "sigma1": 0.34992293060229945,
+        "snr": 3.6595135326246186,
+        "elongation_0": 1.0894146734916843,
+        "elongation_1": 1.8637819561943723,
+        "em_separated": true,
+        "step3_p_excited": 0.23296030369391255,
+        "n0": 300,
+        "n1": 300,
+        "degenerate": false,
+        "anomalies": [
+          "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)"
+        ]
+      },
       "coarse_rabi_fit": {
         "pi_amp": 0.36363965395352554,
         "pi2_amp": 0.18181982697676277,
@@ -78,7 +102,9 @@
       "ramsey_fit": null,
       "refined_rabi_fit": null,
       "t1_fit": null,
-      "anomalies": []
+      "anomalies": [
+        "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)"
+      ]
     },
     "1": {
       "approx_freq_ghz": 5.15,
@@ -94,7 +120,29 @@
       "t2_us": null,
       "t2_err_us": null,
       "t2_over_2t1": null,
-      "iq_classifier": null,
+      "iq_classifier": {
+        "c0_i": 0.7380381342628752,
+        "c0_q": -0.6815440256142022,
+        "c1_i": -0.8583500414411738,
+        "c1_q": -0.3774446402241264,
+        "unit_i": -0.9823356880872363,
+        "unit_q": 0.18712721851771363,
+        "sep": 1.6250943491755558,
+        "sigma": 0.370730717602177,
+        "sigma0": 0.37441010946783415,
+        "sigma1": 0.3556025839252346,
+        "snr": 4.383489880974494,
+        "elongation_0": 1.0543437272708436,
+        "elongation_1": 2.2342155265732124,
+        "em_separated": true,
+        "step3_p_excited": 0.2520145749674605,
+        "n0": 300,
+        "n1": 300,
+        "degenerate": false,
+        "anomalies": [
+          "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)"
+        ]
+      },
       "coarse_rabi_fit": {
         "pi_amp": 0.37372110623906113,
         "pi2_amp": 0.18686055311953056,
@@ -131,7 +179,9 @@
       "ramsey_fit": null,
       "refined_rabi_fit": null,
       "t1_fit": null,
-      "anomalies": []
+      "anomalies": [
+        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)"
+      ]
     },
     "2": {
       "approx_freq_ghz": 5.04,
@@ -147,7 +197,29 @@
       "t2_us": null,
       "t2_err_us": null,
       "t2_over_2t1": null,
-      "iq_classifier": null,
+      "iq_classifier": {
+        "c0_i": 1.0019231924717638,
+        "c0_q": 0.17417504602389003,
+        "c1_i": -0.36328438914941524,
+        "c1_q": 0.8934927010398912,
+        "unit_i": -0.8847078409867153,
+        "unit_q": 0.4661459386250458,
+        "sep": 1.543116855501769,
+        "sigma": 0.3437657849761999,
+        "sigma0": 0.34678247007457913,
+        "sigma1": 0.3313841536085822,
+        "snr": 4.4888610878147865,
+        "elongation_0": 1.0601293387397621,
+        "elongation_1": 2.296376226161278,
+        "em_separated": true,
+        "step3_p_excited": 0.25170144847174303,
+        "n0": 300,
+        "n1": 300,
+        "degenerate": false,
+        "anomalies": [
+          "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)"
+        ]
+      },
       "coarse_rabi_fit": {
         "pi_amp": 0.343773384537389,
         "pi2_amp": 0.1718866922686945,
@@ -184,7 +256,9 @@
       "ramsey_fit": null,
       "refined_rabi_fit": null,
       "t1_fit": null,
-      "anomalies": []
+      "anomalies": [
+        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)"
+      ]
     },
     "3": {
       "approx_freq_ghz": 5.33,
@@ -200,7 +274,29 @@
       "t2_us": null,
       "t2_err_us": null,
       "t2_over_2t1": null,
-      "iq_classifier": null,
+      "iq_classifier": {
+        "c0_i": -0.8833845847373805,
+        "c0_q": 0.31257058233817986,
+        "c1_i": 0.4716756555003399,
+        "c1_q": -0.884196744959124,
+        "unit_i": 0.749528799847575,
+        "unit_q": -0.6619717351964914,
+        "sep": 1.807882819864009,
+        "sigma": 0.3541592071318846,
+        "sigma0": 0.3592357673753928,
+        "sigma1": 0.34332444280139757,
+        "snr": 5.104717831578991,
+        "elongation_0": 1.0363529154954856,
+        "elongation_1": 2.7811864550384415,
+        "em_separated": true,
+        "step3_p_excited": 0.480968200591639,
+        "n0": 300,
+        "n1": 300,
+        "degenerate": false,
+        "anomalies": [
+          "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)"
+        ]
+      },
       "coarse_rabi_fit": {
         "pi_amp": 0.3558749835930104,
         "pi2_amp": 0.1779374917965052,
@@ -237,7 +333,9 @@
       "ramsey_fit": null,
       "refined_rabi_fit": null,
       "t1_fit": null,
-      "anomalies": []
+      "anomalies": [
+        "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)"
+      ]
     },
     "4": {
       "approx_freq_ghz": 4.95,
@@ -253,7 +351,29 @@
       "t2_us": null,
       "t2_err_us": null,
       "t2_over_2t1": null,
-      "iq_classifier": null,
+      "iq_classifier": {
+        "c0_i": 0.17087232916996134,
+        "c0_q": -1.0206546937150136,
+        "c1_i": 0.885241464661813,
+        "c1_q": 0.4470939002247689,
+        "unit_i": 0.43762882659099095,
+        "unit_q": 0.8991557207384004,
+        "sep": 1.6323630713648187,
+        "sigma": 0.3256890341149196,
+        "sigma0": 0.3254890900354216,
+        "sigma1": 0.32627664199457856,
+        "snr": 5.012029575391962,
+        "elongation_0": 1.0582166711681316,
+        "elongation_1": 2.689038305009742,
+        "em_separated": true,
+        "step3_p_excited": 0.34205731183003735,
+        "n0": 300,
+        "n1": 300,
+        "degenerate": false,
+        "anomalies": [
+          "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)"
+        ]
+      },
       "coarse_rabi_fit": {
         "pi_amp": 0.14237880564476382,
         "pi2_amp": 0.07118940282238191,
@@ -290,7 +410,9 @@
       "ramsey_fit": null,
       "refined_rabi_fit": null,
       "t1_fit": null,
-      "anomalies": []
+      "anomalies": [
+        "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)"
+      ]
     }
   },
   "discovery_estimates_draft": {}
