@@ -67,8 +67,8 @@
       {
         "qubits": [0, 3],
         "type": "frequency_shift",
-        "condition": "Whenever Q0 is in |1> (shifting Q3) or Q3 is in |1> (shifting Q0), at flux 0; causes strong beating/collapse on Q3 and Q0 when both are placed in superposition simultaneously.",
-        "description": "Strong static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3's 0->1 transition from 5.30975 GHz to 5.32984 GHz (+20.10 +/- 0.20 MHz), while all other 6 coupled pairs show |zeta| < 0.09 MHz (consistent with zero). Note: Q3->Q0 symmetry Ramsey measured +13.29 +/- 0.61 MHz (preliminary; being re-checked alongside Q0's DRAG/driving anomaly).",
+        "condition": "Whenever Q0 is in |1> (shifting Q3) or Q3 is in |1> (shifting Q0), at flux 0; causes strong beating/collapse on Q3 and Q0 when both are in superposition simultaneously.",
+        "description": "Strong static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3's 0->1 transition from 5.30975 GHz to 5.32984 GHz (+20.10 +/- 0.20 MHz), while all other 6 coupled pairs show |zeta| < 0.09 MHz (consistent with zero). Direct hypothesis test driving Q0 at f0 + 20.10 MHz with Q3 in |1> (q#194-197) showed a residual shift of -4.26 +/- 0.85 MHz (implied Q3->Q0 shift ~+15.8 MHz vs +13.3 MHz in #125-132), possibly confounded by Q0's own pulse/DRAG anomaly.",
         "parameters": {
           "zz_shift_mhz": {
             "value": 20.1,
@@ -79,8 +79,21 @@
           11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
           33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
           47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
-          125, 126, 127, 128
+          194, 195, 196, 197
         ]
+      },
+      {
+        "qubits": [3, 0],
+        "type": "crosstalk",
+        "condition": "When a flux bias is applied to Q3 (set_flux(3, +0.25)) while Q0 is nominally held at flux 0.",
+        "description": "Strong flux crosstalk from Q3's flux line into Q0: applying flux=+0.25 to Q3 for 50 ns during an isolated Q0 Flux-Ramsey produces a phase shift of -1.972 rad, corresponding to a frequency shift of df = -6.28 +/- 0.42 MHz on Q0 (Nyquist +/-10 MHz, unaliased).",
+        "parameters": {
+          "frequency_shift_mhz": {
+            "value": -6.28,
+            "uncertainty": 0.42
+          }
+        },
+        "evidence": [156, 187, 188, 189, 190]
       }
     ]
   }

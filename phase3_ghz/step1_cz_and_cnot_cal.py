@@ -1,9 +1,9 @@
-"""Phase 3 Step 1 — In-Context Q0-Star CZ Phase & Selective CNOT(0->3) Calibration (8 queries, ~3.5 Q).
+"""Phase 3 Step 1 — In-Context Q0-Star CZ Phase & Selective CNOT(0->3) Calibration (8 queries, ~3.7 Q).
 
 Measures the exact calibration parameters required by the Alien-Aware Selective-CNOT `ghz5` circuit
 without wasting Q on uncoupled or unnecessary pairs:
 
-  Substep `cz` (4 queries, ~2.4 Q at 100 shots):
+  Substep `cz` (4 queries, ~2.6 Q at 100 shots):
     Measures all 3 Q0-star edges CZ(0,1), CZ(0,2), CZ(0,4) IN THE EXACT `ghz5` SEQUENTIAL CONTEXT
     for ctrl = |0> and ctrl = |1>, with final spoke pi/2 at phase2 = 0 (X) and phase2 = pi/2 (Y):
       1. If ctrl == 1: pulse(0, pi_0, f_0, 40 ns, phase=0)
@@ -41,7 +41,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from phase1.analysis import classify_iq, project_iq
+from phase1.analysis import project_iq
 from phase1.storage import save_json_atomic, sanitize_for_json
 from phase2.common import (
     DEFAULT_Q3_RECAL,
@@ -305,8 +305,14 @@ def analyze_cz_star(
         # P1(ctrl=0; phase2) = (1 + cos(phase2 + phi0)) / 2 -> 0 at phase2 = wrap_pi(pi - phi0)
         phase2_comp_rad = wrap_pi(math.pi - phi0)
 
-        recal_dur = abs(theta_err_rad) > float(recal_threshold_rad)
-        if recal_dur and theta_0k_rad > 0.5:
+        valid_recal = (
+            abs(theta_err_rad) > float(recal_threshold_rad)
+            and 0.5 < theta_0k_rad < (2.0 * math.pi - 0.5)
+            and r0 > 0.25
+            and r1 > 0.25
+        )
+        recal_dur = bool(valid_recal)
+        if recal_dur:
             rec_dur = float(min(max(float(nominal_cz_ns) * math.pi / theta_0k_rad, 50.0), 500.0))
         else:
             rec_dur = float(nominal_cz_ns)
@@ -684,6 +690,32 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             f"(contrast = {cnot_analysis['best_cnot_contrast']:.4f})"
         )
 
+    # Merge with any previously saved cz_cnot_cal_summary.json so running `--substeps cz`
+    # and `--substeps cnot` in separate invocations preserves both substeps cleanly.
+    sum_path = out_dir / "cz_cnot_cal_summary.json"
+    prior_summary: dict[str, Any] = {}
+    if sum_path.exists():
+        try:
+            loaded_prior = load_json(sum_path)
+            if isinstance(loaded_prior, dict):
+                prior_summary = loaded_prior
+        except Exception:
+            prior_summary = {}
+
+    if cz_analysis is None and isinstance(prior_summary.get("cz_star"), dict):
+        cz_analysis = prior_summary["cz_star"]
+    if cnot_analysis is None and isinstance(prior_summary.get("selective_cnot"), dict):
+        cnot_analysis = prior_summary["selective_cnot"]
+
+    merged_qnums = set(collect_query_numbers(*sweep_pts.values()))
+    for qn in prior_summary.get("query_numbers", []) or []:
+        if qn is not None:
+            merged_qnums.add(int(qn))
+    merged_substeps = list(substeps)
+    for s in prior_summary.get("substeps", []) or []:
+        if isinstance(s, str) and s not in merged_substeps:
+            merged_substeps.append(s)
+
     recommended: dict[str, Any] = {
         "q3_freq_q0_1_ghz": float(f3_q0_1),
         "zz_03_mhz": float(zz_03_mhz),
@@ -711,16 +743,15 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
     summary_payload = {
         "step": "phase3_step1_cz_and_cnot_cal",
         "timestamp_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(),
-        "substeps": substeps,
+        "substeps": merged_substeps,
         "spent_q": round(spent, 4),
         "shots": int(args.shots),
-        "query_numbers": collect_query_numbers(*sweep_pts.values()),
+        "query_numbers": sorted(merged_qnums),
         "sources": sources,
         "cz_star": cz_analysis,
         "selective_cnot": cnot_analysis,
         "recommended_ghz5_params": recommended,
     }
-    sum_path = out_dir / "cz_cnot_cal_summary.json"
     save_json_atomic(sum_path, sanitize_for_json(summary_payload))
     print(f"\nSaved Phase 3 Step 1 calibration summary to {sum_path}")
     return 0

@@ -282,18 +282,49 @@ def analyze_parity_sweep(
     }
 
 
-def _load_step1_cal_overrides(cal_path: Path | None) -> tuple[dict[str, Any] | None, str]:
-    """Load optional Phase 3 Step 1 calibration summary if present."""
+def _load_step1_cal_overrides(
+    cal_path: Path | None,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str]:
+    """Load optional Phase 3 Step 1 calibration summary if present.
+
+    Returns `(recommended_ghz5_params, full_cal_payload, source_label)`.
+    """
     if cal_path is None:
-        return None, "nominal_defaults"
+        return None, None, "nominal_defaults"
     p = resolve_path(cal_path)
     if not p.exists():
-        return None, "nominal_defaults (step1_cz_cnot_cal not yet run)"
+        return None, None, "nominal_defaults (step1_cz_cnot_cal not yet run)"
     data = load_json(p)
     rec = data.get("recommended_ghz5_params")
     if isinstance(rec, dict):
-        return rec, str(p)
-    return None, "nominal_defaults (no recommended_ghz5_params)"
+        return rec, data, str(p)
+    return None, data, "nominal_defaults (no recommended_ghz5_params)"
+
+
+def _apply_step1_cz_cal_to_model(
+    model: ChipModel,
+    cal_data: Mapping[str, Any] | None,
+) -> None:
+    """Populate `model.cz_stray_z_rad` and `model.cz_angle_scale` from Step 1 `cz_star.spokes`."""
+    if not isinstance(cal_data, Mapping):
+        return
+    cz_star = cal_data.get("cz_star")
+    if not isinstance(cz_star, Mapping):
+        return
+    spokes = cz_star.get("spokes")
+    if not isinstance(spokes, Mapping):
+        return
+    for k in (1, 2, 4):
+        sp = spokes.get(str(k))
+        if not isinstance(sp, Mapping):
+            continue
+        phi0 = sp.get("phi0_rad")
+        if phi0 is not None and math.isfinite(float(phi0)):
+            model.cz_stray_z_rad[(0, k)] = (0.0, float(phi0))
+        if sp.get("recalibrate_duration"):
+            theta_0k = sp.get("theta_0k_rad")
+            if theta_0k is not None and math.isfinite(float(theta_0k)) and float(theta_0k) > 0.0:
+                model.cz_angle_scale[(0, k)] = float(theta_0k) / math.pi
 
 
 def _run_offline_digital_twin(
@@ -608,11 +639,36 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         return 1
     if args.verify_parity and not validate_shots(args.parity_shots):
         return 1
+    if args.cnot_duration_ns is not None and (
+        not math.isfinite(float(args.cnot_duration_ns))
+        or float(args.cnot_duration_ns) < 0.5
+        or float(args.cnot_duration_ns) > 1000.0
+    ):
+        print("Error: --cnot-duration-ns must be finite and in [0.5, 1000.0] ns.", file=sys.stderr)
+        return 1
+    if (
+        not math.isfinite(float(args.hub_parity_ns))
+        or float(args.hub_parity_ns) < 0.5
+        or float(args.hub_parity_ns) > 1000.0
+    ):
+        print("Error: --hub-parity-ns must be finite and in [0.5, 1000.0] ns.", file=sys.stderr)
+        return 1
 
     try:
         params, sources = load_calibrated_params(args.summary, args.zz_summary, args.q3_recal)
     except FileNotFoundError as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    hub_max_amp = max(float(params[0]["pi2_amp"]), float(params[3]["pi2_amp"])) * (
+        40.0 / float(args.hub_parity_ns)
+    )
+    if hub_max_amp > 1.0:
+        print(
+            f"Error: --hub-parity-ns={float(args.hub_parity_ns):.2f} ns is too short — "
+            f"requires hub pi/2 amplitude {hub_max_amp:.3f} > 1.0 hardware limit.",
+            file=sys.stderr,
+        )
         return 1
 
     model = ChipModel.from_measured_results(
@@ -622,7 +678,8 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         coherence_summary_path=resolve_path(args.coherence_summary),
         cz_topology_path=resolve_path(args.cz_topology),
     )
-    cal_rec, cal_source = _load_step1_cal_overrides(args.cal_summary)
+    cal_rec, cal_data, cal_source = _load_step1_cal_overrides(args.cal_summary)
+    _apply_step1_cz_cal_to_model(model, cal_data)
     sources["phase3_step1_cal_source"] = cal_source
 
     out_dir = resolve_path(args.output_dir)
@@ -732,6 +789,14 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
     parity_quote_q = 0.0
     for sp in rem_parity_specs:
         parity_quote_q += _add_exp_quote(sp["ops"], sp["measure"], args.parity_shots)
+    submit_preflight_s: float | None = None
+    if args.submit and not need_pop:
+        # Free server preflight check on sel_ops (verifies schema validity & <120 s sim time; 0 Q)
+        device.quote(sel_ops, measure=[0], shots=100)
+        sec_pf = device.quote_time(sel_ops, measure=[0], shots=100)
+        if sec_pf is not None:
+            submit_preflight_s = float(sec_pf)
+            max_s = max(max_s, submit_preflight_s)
     submit_quote_q = TASK_SUBMIT_COST_Q if args.submit else 0.0
     total_q += submit_quote_q
 
@@ -752,7 +817,12 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             + ")"
         )
     if args.submit:
-        actions_desc.append(f"SUBMIT TASK 'ghz5' ({submit_quote_q:.3f} Q)")
+        pf_note = (
+            f", free preflight OK ({submit_preflight_s:.2f} s)"
+            if submit_preflight_s is not None
+            else ""
+        )
+        actions_desc.append(f"SUBMIT TASK 'ghz5' ({submit_quote_q:.3f} Q{pf_note})")
 
     print("\n" + "=" * 82)
     print("Phase 3 Step 2 — Live Action Quote & Safety Check")
@@ -930,7 +1000,31 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         print(f"\n[BUDGET GUARD] {exc}", file=sys.stderr)
         return 2
 
-    # Combined experimental fidelity estimate (if both pop & parity are available)
+    # Merge with any prior ghz5_verify_summary.json so separate invocations
+    # (e.g. `--verify-pop`, then `--verify-parity`, then `--submit`) preserve all blocks.
+    sum_path = out_dir / "ghz5_verify_summary.json"
+    prior_verify: dict[str, Any] = {}
+    if sum_path.exists():
+        try:
+            loaded_prior = load_json(sum_path)
+            if isinstance(loaded_prior, dict):
+                prior_verify = loaded_prior
+        except Exception:
+            prior_verify = {}
+
+    if pop_analysis is None and isinstance(prior_verify.get("populations"), dict):
+        pop_analysis = prior_verify["populations"]
+    if parity_analysis is None and isinstance(prior_verify.get("parity"), dict):
+        parity_analysis = prior_verify["parity"]
+    if submit_record is None and isinstance(prior_verify.get("task_submission"), dict):
+        submit_record = prior_verify["task_submission"]
+
+    merged_qnums = set(qnums)
+    for qn in prior_verify.get("query_numbers", []) or []:
+        if qn is not None:
+            merged_qnums.add(int(qn))
+
+    # Combined experimental fidelity estimate (whenever both pop & parity are available)
     exp_fidelity: dict[str, Any] | None = None
     if pop_analysis is not None and parity_analysis is not None:
         f_raw = 0.5 * pop_analysis["raw"]["ghz_population"] + 0.5 * parity_analysis["coherence_raw"]
@@ -955,7 +1049,7 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         "step": "phase3_step2_ghz5_verify_and_submit",
         "timestamp_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(),
         "spent_q": round(spent, 4),
-        "query_numbers": sorted(set(qnums)),
+        "query_numbers": sorted(merged_qnums),
         "sources": sources,
         "digital_twin_summary": {
             "selective_cnot_fidelity": sim_comparison["selective_cnot_ghz5"]["noisy"]["fidelity"],
@@ -969,7 +1063,6 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         "experimental_fidelity": exp_fidelity,
         "task_submission": submit_record,
     }
-    sum_path = out_dir / "ghz5_verify_summary.json"
     save_json_atomic(sum_path, sanitize_for_json(verify_summary))
     print(f"Saved verification summary to {sum_path}")
     return 0

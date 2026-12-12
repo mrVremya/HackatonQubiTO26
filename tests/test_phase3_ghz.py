@@ -704,6 +704,210 @@ class TestStep1AndStep2CLIAndDashboard(unittest.TestCase):
             self.assertEqual(rc, 3)
             self.assertEqual(dev_lost.run_calls, 2)  # did not retry after failure
 
+    def test_medium1_step2_summary_merge_across_separate_invocations(self) -> None:
+        """MEDIUM-1: Running --verify-pop, then --verify-parity, then --submit preserves all blocks."""
+        model = _build_measured_model()
+        clfs = _load_real_clfs()
+        dev = SyntheticTwinMockDevice(model, clfs, seed=77, q0_decay=0.174, q0_fp=0.0226)
+
+        with tempfile.TemporaryDirectory() as td:
+            # Invocation 1: --verify-pop only
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc1 = step2_ghz_verify_and_submit.main(
+                    ["--verify-pop", "--pop-shots", "300", "--max-q", "10", "--yes", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc1, 0)
+            s1 = json.loads((Path(td) / "ghz5_verify_summary.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(s1["populations"])
+            self.assertIsNone(s1["parity"])
+            self.assertIsNone(s1["experimental_fidelity"])
+            qnums_1 = list(s1["query_numbers"])
+            self.assertEqual(len(qnums_1), 1)
+
+            # Invocation 2: --verify-parity only -> must preserve populations AND compute experimental_fidelity!
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc2 = step2_ghz_verify_and_submit.main(
+                    ["--verify-parity", "--parity-shots", "150", "--max-q", "15", "--yes", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc2, 0)
+            s2 = json.loads((Path(td) / "ghz5_verify_summary.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(s2["populations"])
+            self.assertIsNotNone(s2["parity"])
+            self.assertIsNotNone(s2["experimental_fidelity"])
+            self.assertEqual(len(s2["query_numbers"]), 7)
+            self.assertTrue(set(qnums_1).issubset(set(s2["query_numbers"])))
+
+            # Invocation 3: --submit only -> must preserve populations, parity, experimental_fidelity, AND task_submission!
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc3 = step2_ghz_verify_and_submit.main(
+                    ["--submit", "--max-q", "10", "--yes", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc3, 0)
+            s3 = json.loads((Path(td) / "ghz5_verify_summary.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(s3["populations"])
+            self.assertIsNotNone(s3["parity"])
+            self.assertIsNotNone(s3["experimental_fidelity"])
+            self.assertIsNotNone(s3["task_submission"])
+            self.assertEqual(len(s3["query_numbers"]), 8)
+            self.assertTrue(set(s2["query_numbers"]).issubset(set(s3["query_numbers"])))
+
+    def test_medium2_step1_summary_merge_across_separate_substeps(self) -> None:
+        """MEDIUM-2: Running --substeps cz then --substeps cnot preserves both blocks & unions query_numbers."""
+        base_model = _build_measured_model()
+        model = ChipModel(
+            freqs_ghz=dict(base_model.freqs_ghz),
+            pi_amps=dict(base_model.pi_amps),
+            t1_us=dict(base_model.t1_us),
+            t2_us=dict(base_model.t2_us),
+            coupled_pairs=set(base_model.coupled_pairs),
+            zz_mhz=dict(base_model.zz_mhz),
+            cz_stray_z_rad={(0, 1): (0.0, 0.85)},
+        )
+        clfs = _load_real_clfs()
+        dev = SyntheticTwinMockDevice(model, clfs, seed=88)
+
+        with tempfile.TemporaryDirectory() as td:
+            # Invocation 1: --substeps cz
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_cz = step1_cz_and_cnot_cal.main(
+                    ["--substeps", "cz", "--shots", "200", "--max-q", "10", "--yes", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc_cz, 0)
+            sum_cz = json.loads((Path(td) / "cz_cnot_cal_summary.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(sum_cz["cz_star"])
+            self.assertIsNone(sum_cz["selective_cnot"])
+            qnums_cz = list(sum_cz["query_numbers"])
+            self.assertEqual(len(qnums_cz), 4)
+            phase2_q1_after_cz = sum_cz["recommended_ghz5_params"]["spoke_phase2_rad"]["1"]
+
+            # Invocation 2: --substeps cnot -> must preserve cz_star AND its recommended spoke_phase2_rad!
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_cnot = step1_cz_and_cnot_cal.main(
+                    ["--substeps", "cnot", "--shots", "200", "--max-q", "10", "--yes", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc_cnot, 0)
+            sum_both = json.loads((Path(td) / "cz_cnot_cal_summary.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(sum_both["cz_star"])
+            self.assertIsNotNone(sum_both["selective_cnot"])
+            self.assertEqual(sum_both["recommended_ghz5_params"]["spoke_phase2_rad"]["1"], phase2_q1_after_cz)
+            self.assertEqual(len(sum_both["query_numbers"]), 8)
+            self.assertEqual(set(sum_both["substeps"]), {"cz", "cnot"})
+
+    def test_medium3_step2_feeds_cal_cz_stray_phases_and_angle_scale_into_twin(self) -> None:
+        """MEDIUM-3: Step 2 populates ChipModel stray Z & CZ angle scale from --cal-summary."""
+        # Create a synthetic Step 1 summary with big stray Z phases (+0.85, -1.05 rad)
+        # and CZ(0,2) under-rotation (0.80 * pi -> 250 ns).
+        # If Step 2 did NOT feed those into ChipModel, applying compensated phases/durations
+        # to an unshifted ChipModel would falsely show low fidelity (< 0.55)!
+        cal_payload = {
+            "cz_star": {
+                "spokes": {
+                    "1": {
+                        "phi0_rad": 0.85,
+                        "theta_0k_rad": math.pi,
+                        "phase2_comp_rad": wrap_pi(math.pi - 0.85),
+                        "recalibrate_duration": False,
+                        "recommended_cz_duration_ns": 200.0,
+                    },
+                    "2": {
+                        "phi0_rad": 0.0,
+                        "theta_0k_rad": 0.80 * math.pi,
+                        "phase2_comp_rad": math.pi,
+                        "recalibrate_duration": True,
+                        "recommended_cz_duration_ns": 250.0,
+                    },
+                    "4": {
+                        "phi0_rad": -1.05,
+                        "theta_0k_rad": math.pi,
+                        "phase2_comp_rad": wrap_pi(math.pi - (-1.05)),
+                        "recalibrate_duration": False,
+                        "recommended_cz_duration_ns": 200.0,
+                    },
+                }
+            },
+            "recommended_ghz5_params": {
+                "cnot_duration_ns": 80.0,
+                "spoke_phase2_rad": {
+                    "1": wrap_pi(math.pi - 0.85),
+                    "2": math.pi,
+                    "4": wrap_pi(math.pi - (-1.05)),
+                },
+                "cz_durations_ns": {"1": 200.0, "2": 250.0, "4": 200.0},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            cal_path = Path(td) / "cal.json"
+            cal_path.write_text(json.dumps(cal_payload), encoding="utf-8")
+            out_dir = Path(td) / "sim_out"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = step2_ghz_verify_and_submit.main(
+                    ["--sim-only", "--cal-summary", str(cal_path), "--output-dir", str(out_dir)],
+                    dev=None,
+                )
+            self.assertEqual(rc, 0)
+            sim = json.loads((out_dir / "ghz5_sim_comparison.json").read_text(encoding="utf-8"))
+            # Compensated circuit on calibrated hardware twin must predict > 0.90 noisy & > 0.999 ideal!
+            self.assertGreater(sim["selective_cnot_ghz5"]["noisy"]["fidelity"], 0.90)
+            self.assertGreater(sim["selective_cnot_ghz5"]["unitary_ideal"]["fidelity"], 0.999)
+
+    def test_low1_low2_low3_validations_preflight_and_visibility_guard(self) -> None:
+        """Verify LOW-1 CLI validation, LOW-2 free --submit preflight, and LOW-3 visibility guard."""
+        # LOW-1: invalid --cnot-duration-ns and --hub-parity-ns (out of range or amp > 1.0)
+        with tempfile.TemporaryDirectory() as td:
+            for bad_args in (
+                ["--sim-only", "--cnot-duration-ns", "0.1", "--output-dir", td],
+                ["--sim-only", "--cnot-duration-ns", "1500", "--output-dir", td],
+                ["--sim-only", "--hub-parity-ns", "0.2", "--output-dir", td],
+                ["--sim-only", "--hub-parity-ns", "5.0", "--output-dir", td],  # hub amp > 1.0
+            ):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc = step2_ghz_verify_and_submit.main(bad_args, dev=None)
+                self.assertEqual(rc, 1, f"Expected rc=1 for {bad_args}")
+
+        # LOW-2: --submit --dry-run (without --verify-pop) runs free preflight quote on sel_ops
+        dev = ZeroCostGuardMockDevice(return_none_time=False)
+        with tempfile.TemporaryDirectory() as td:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = step2_ghz_verify_and_submit.main(
+                    ["--submit", "--dry-run", "--output-dir", td],
+                    dev=dev,
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(dev.quote_calls, 1)  # free preflight quote executed
+            self.assertEqual(dev.run_calls, 0)
+            self.assertEqual(dev.submit_calls, 0)
+            self.assertIn("free preflight OK", buf.getvalue())
+
+        # LOW-3: low visibility (r0 < 0.25 or r1 < 0.25) must NOT trigger CZ duration recalibration
+        clfs = _load_real_clfs()
+        params = {q: {"clf": clfs[q]} for q in ALL_QUBITS}
+
+        def _fake_pt(p1_by_q: dict[int, float]) -> dict[str, Any]:
+            n = 100
+            qs = [0, 1, 2, 4]
+            i_rows, q_rows = [], []
+            for q in qs:
+                clf = clfs[q]
+                c0 = complex(clf["c0_i"], clf["c0_q"])
+                c1 = complex(clf["c1_i"], clf["c1_q"])
+                z = c0 + float(p1_by_q[q]) * (c1 - c0)
+                i_rows.append([z.real] * n)
+                q_rows.append([z.imag] * n)
+            return {"result": {"qubits": qs, "i": i_rows, "q": q_rows}}
+
+        # Spoke 1 has tiny visibility r0 ~ 0.04, r1 ~ 0.04 with huge bogus angle error
+        pts_x = [_fake_pt({0: 0.0, 1: 0.52, 2: 1.0, 4: 1.0}), _fake_pt({0: 1.0, 1: 0.51, 2: 0.0, 4: 0.0})]
+        pts_y = [_fake_pt({0: 0.0, 1: 0.50, 2: 0.5, 4: 0.5}), _fake_pt({0: 1.0, 1: 0.52, 2: 0.5, 4: 0.5})]
+        out = step1_cz_and_cnot_cal.analyze_cz_star(pts_x, pts_y, params)
+        self.assertFalse(out["spokes"]["1"]["recalibrate_duration"])
+        self.assertEqual(out["spokes"]["1"]["recommended_cz_duration_ns"], 200.0)
+
 
 class TestNoForbiddenImports(unittest.TestCase):
     """Ensure zero scipy or matplotlib imports anywhere in phase3_ghz/ or test_phase3_ghz.py."""

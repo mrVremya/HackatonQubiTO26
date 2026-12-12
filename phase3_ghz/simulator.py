@@ -398,8 +398,12 @@ def _evolve_free(
     if not include_decoherence:
         return _apply_diagonal_unitary(rho, e_diag * T)
 
-    has_zz = any(abs(v) > 0.0 for v in model.zz_mhz.values())
-    n_chunks = max(1, int(math.ceil(T / max_chunk_ns))) if has_zz else 1
+    max_zz_mhz = max((abs(float(v)) for v in model.zz_mhz.values()), default=0.0)
+    if max_zz_mhz > 0.0:
+        eff_chunk = min(float(max_chunk_ns), 80.0 / max_zz_mhz)
+        n_chunks = max(1, int(math.ceil(T / max(eff_chunk, 0.25))))
+    else:
+        n_chunks = 1
     dt = T / n_chunks
     for _ in range(n_chunks):
         rho = _apply_decoherence_all(rho, model, 0.5 * dt)
