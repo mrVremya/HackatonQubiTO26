@@ -32,6 +32,31 @@ function renderMd(mdText) {
   return `<pre>${escapeHtml(mdText)}</pre>`;
 }
 
+if (window.mermaid) {
+  window.mermaid.initialize({ startOnLoad: false, theme: "default", securityLevel: "strict" });
+}
+
+async function renderMermaidIn(containerEl) {
+  if (!window.mermaid || !containerEl) return;
+  const codeBlocks = containerEl.querySelectorAll("pre > code.language-mermaid");
+  for (let i = 0; i < codeBlocks.length; i++) {
+    const codeEl = codeBlocks[i];
+    const preEl = codeEl.parentElement;
+    const graphDef = codeEl.textContent || "";
+    const wrapper = document.createElement("div");
+    wrapper.className = "mermaid-box";
+    wrapper.style.cssText = "background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin:10px 0; overflow-x:auto;";
+    try {
+      const id = `mmd_${Date.now()}_${i}_${Math.floor(Math.random() * 1e6)}`;
+      const { svg } = await window.mermaid.render(id, graphDef);
+      wrapper.innerHTML = svg;
+      preEl.replaceWith(wrapper);
+    } catch {
+      // Leave raw code block if mermaid syntax fails
+    }
+  }
+}
+
 function formatTime(iso) {
   if (!iso) return "";
   try {
@@ -84,6 +109,7 @@ async function loadOverview() {
   renderOverviewSynthesis();
   renderOverviewActivity();
   renderUploadsList();
+  renderFitSources();
   renderSynthesesList();
   renderTrialsTable();
   renderCheckpoints();
@@ -141,6 +167,7 @@ function renderQubits() {
           <div class="param-item"><span>Drive K_q</span><strong>${escapeHtml(q.drive_k || "—")}</strong></div>
           <div class="param-item"><span>Flux d_q</span><strong>${escapeHtml(q.flux_d || "—")}</strong></div>
         </div>
+        ${q.c0_i != null && q.c0_q != null ? `<div class="small mono" style="margin-top:6px; color:var(--teal);">|0⟩ ref: (${Number(q.c0_i).toFixed(3)}, ${Number(q.c0_q).toFixed(3)})${q.c1_i != null && q.c1_q != null ? ` · |1⟩: (${Number(q.c1_i).toFixed(3)}, ${Number(q.c1_q).toFixed(3)})` : ""}</div>` : ""}
         ${q.readout_notes ? `<div class="small muted" style="margin-top:6px;">Readout: ${escapeHtml(q.readout_notes)}</div>` : ""}
         ${q.anomalies ? `<div class="qubit-anomaly"><strong>Anomaly:</strong> ${escapeHtml(q.anomalies)}</div>` : ""}
       </div>
@@ -211,6 +238,7 @@ function renderOverviewSynthesis() {
     </div>
     <div>${renderMd(latest.full_markdown || latest.error_text)}</div>
   `;
+  renderMermaidIn(el);
 }
 
 function renderOverviewActivity() {
@@ -269,6 +297,10 @@ window.openQubitModal = function (qid) {
   document.getElementById("eqT2").value = q.t2_us || "";
   document.getElementById("eqDrive").value = q.drive_k || "";
   document.getElementById("eqFlux").value = q.flux_d || "";
+  document.getElementById("eqC0I").value = q.c0_i ?? "";
+  document.getElementById("eqC0Q").value = q.c0_q ?? "";
+  document.getElementById("eqC1I").value = q.c1_i ?? "";
+  document.getElementById("eqC1Q").value = q.c1_q ?? "";
   document.getElementById("eqReadout").value = q.readout_notes || "";
   document.getElementById("eqAnomalies").value = q.anomalies || "";
   document.getElementById("qubitModal").classList.remove("hidden");
@@ -294,6 +326,10 @@ document.getElementById("qubitEditForm").addEventListener("submit", async (e) =>
         t2_us: document.getElementById("eqT2").value,
         drive_k: document.getElementById("eqDrive").value,
         flux_d: document.getElementById("eqFlux").value,
+        c0_i: document.getElementById("eqC0I").value,
+        c0_q: document.getElementById("eqC0Q").value,
+        c1_i: document.getElementById("eqC1I").value,
+        c1_q: document.getElementById("eqC1Q").value,
         readout_notes: document.getElementById("eqReadout").value,
         anomalies: document.getElementById("eqAnomalies").value,
       }),
@@ -458,7 +494,7 @@ function renderUploadDetail(u) {
   if (hasIqPlot) {
     statsHtml = `
       <table class="data-table" style="margin-bottom:14px;">
-        <thead><tr><th>Qubit</th><th>Shots</th><th>Mean I</th><th>Mean Q</th><th>Std I / Q</th><th>Elongation</th></tr></thead>
+        <thead><tr><th>Qubit</th><th>Shots</th><th>Mean I</th><th>Mean Q</th><th>Std I / Q</th><th>Elongation</th><th>Calibrate</th></tr></thead>
         <tbody>
           ${Object.entries(s.per_qubit)
             .map(
@@ -470,6 +506,7 @@ function renderUploadDetail(u) {
               <td class="mono">${st.mean_q}</td>
               <td class="mono">${st.std_i} / ${st.std_q}</td>
               <td class="mono">${st.elongation_ratio}</td>
+              <td><button class="btn btn-sm" onclick="saveIqCenters(${Number(q)}, ${st.mean_i}, ${st.mean_q}, null, null)">Set |0⟩ Ref</button></td>
             </tr>`
             )
             .join("")}
@@ -490,6 +527,7 @@ function renderUploadDetail(u) {
         <div class="small muted">Uploaded ${formatTime(u.uploaded_at)} by ${escapeHtml(u.uploaded_by || "team")} · ${u.raw_size_bytes} bytes</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${hasIqPlot || hasSweepPlot ? `<button class="btn btn-sm btn-primary" onclick="openInFittingWorkbench(${u.id}, '${s.kind}')">📈 Fit / Analyze Data</button>` : ""}
         <button class="btn btn-sm" id="reanalyzeBtn" onclick="reanalyzeUpload(${u.id})">↻ Re-analyze AI</button>
         <button class="btn btn-sm btn-danger" onclick="deleteUpload(${u.id})">Delete</button>
       </div>
@@ -509,15 +547,26 @@ function renderUploadDetail(u) {
     ${hasIqPlot || hasSweepPlot ? `<div id="resultPlot" class="plot-box"></div>` : ""}
     ${statsHtml}
 
+    ${
+      u.extracted_findings && (u.extracted_findings.qubits || u.extracted_findings.pairs)
+        ? `<div style="background:var(--teal-soft); border:1px solid #99f6e4; border-radius:8px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="small"><strong>AI Extracted Schematic Updates:</strong> Gemini found structured qubit parameters / coupling evidence in this result.</div>
+            <button class="btn btn-sm btn-primary" onclick="applyAiSchematic(${u.id})">✓ Apply to Schematic</button>
+          </div>`
+        : ""
+    }
+
     <div style="border-top:1px solid var(--border); padding-top:14px; margin-top:10px;">
       <h3 style="margin:0 0 8px; font-size:0.98rem;">Gemini AI Analysis</h3>
       ${
         u.gemini_status === "error"
           ? `<div class="form-error">Gemini error: ${escapeHtml(u.gemini_error)}</div>`
-          : `<div class="markdown-body">${renderMd(u.gemini_analysis)}</div>`
+          : `<div class="markdown-body" id="uploadMdBody">${renderMd(u.gemini_analysis)}</div>`
       }
     </div>
   `;
+
+  renderMermaidIn(document.getElementById("uploadMdBody"));
 
   if (hasIqPlot && window.Plotly) {
     const traces = Object.entries(s.per_qubit).map(([q, st]) => ({
@@ -677,7 +726,8 @@ window.openSynthesis = function (id) {
   renderSynthesesList();
   const s = state.overview.syntheses.find((x) => x.id === id);
   if (!s) return;
-  document.getElementById("synthesisDetailCard").innerHTML = `
+  const detailCard = document.getElementById("synthesisDetailCard");
+  detailCard.innerHTML = `
     <div class="card-header">
       <div>
         <h2 class="card-title">${escapeHtml(s.focus_prompt || "Full Progress Synthesis & Proposed Solution")}</h2>
@@ -690,7 +740,304 @@ window.openSynthesis = function (id) {
         : `<div class="markdown-body">${renderMd(s.full_markdown)}</div>`
     }
   `;
+  renderMermaidIn(detailCard);
 };
+
+// ---------- Apply AI Schematic Updates ----------
+
+window.applyAiSchematic = async function (uploadId) {
+  const detail = state.selectedUploadDetail && state.selectedUploadDetail.id === uploadId
+    ? state.selectedUploadDetail
+    : await apiFetch(`/api/uploads/${uploadId}`);
+  const payload = detail.extracted_findings || {};
+  try {
+    const res = await apiFetch("/api/schematic/apply-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    showToast(`Applied AI updates: ${res.applied_qubits} qubit(s), ${res.applied_pairs} pair(s)`);
+    await loadOverview();
+  } catch (err) {
+    showToast("Error applying schematic: " + err.message, 4500);
+  }
+};
+
+// ---------- Physics Curve Fitting & IQ Analysis Workbench ----------
+
+function renderFitSources() {
+  const sel = document.getElementById("fitSourceSelect");
+  if (!sel || !state.overview) return;
+  const prev = sel.value;
+  const fittable = state.overview.uploads.filter(
+    (u) => u.detected_kind === "sweep" || u.detected_kind === "experiment"
+  );
+  sel.innerHTML =
+    `<option value="custom">Custom X / Y Data (paste below)</option>` +
+    fittable
+      .map(
+        (u) =>
+          `<option value="${u.id}">[#${u.id}] ${escapeHtml(u.original_name)} (${u.detected_kind}, Q:${u.qubits.join(",")})</option>`
+      )
+      .join("");
+  if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+    sel.value = prev;
+  }
+  toggleFitSourceFields();
+}
+
+function toggleFitSourceFields() {
+  const isCustom = document.getElementById("fitSourceSelect").value === "custom";
+  document.getElementById("customFitInputs").classList.toggle("hidden", !isCustom);
+}
+
+document.getElementById("fitSourceSelect").addEventListener("change", toggleFitSourceFields);
+
+window.openInFittingWorkbench = function (uploadId, kind) {
+  switchTab("fitting");
+  renderFitSources();
+  document.getElementById("fitSourceSelect").value = String(uploadId);
+  toggleFitSourceFields();
+  if (kind === "experiment") {
+    document.getElementById("fitModelSelect").value = "iq_gmm";
+  } else {
+    document.getElementById("fitModelSelect").value = "rabi";
+  }
+  const u = state.overview.uploads.find((x) => x.id === uploadId);
+  if (u && u.qubits && u.qubits.length) {
+    document.getElementById("fitQubitSelect").value = String(u.qubits[0]);
+  }
+  document.getElementById("runWorkbenchFitBtn").click();
+};
+
+document.getElementById("loadSampleRabiBtn").addEventListener("click", () => {
+  document.getElementById("fitSourceSelect").value = "custom";
+  toggleFitSourceFields();
+  document.getElementById("fitModelSelect").value = "rabi";
+  const xs = [];
+  const ys = [];
+  for (let i = 0; i <= 20; i++) {
+    const a = +(i * 0.05).toFixed(3);
+    const y = +(0.9 * Math.cos(2 * Math.PI * 1.2 * a) * Math.exp(-a / 2.5) + 0.05 + 0.03 * Math.sin(i * 3.7)).toFixed(4);
+    xs.push(a);
+    ys.push(y);
+  }
+  document.getElementById("customFitX").value = xs.join(", ");
+  document.getElementById("customFitY").value = ys.join(", ");
+  showToast("Loaded sample Rabi sweep — click Run Physics Fit");
+});
+
+function parseNumberList(str) {
+  return str
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map(Number)
+    .filter((n) => Number.isFinite(n));
+}
+
+document.getElementById("runWorkbenchFitBtn").addEventListener("click", async () => {
+  const errBox = document.getElementById("fitErrorBox");
+  errBox.classList.add("hidden");
+  const source = document.getElementById("fitSourceSelect").value;
+  const model = document.getElementById("fitModelSelect").value;
+  const qubit = Number(document.getElementById("fitQubitSelect").value);
+  const signal = document.getElementById("fitSignalSelect").value;
+
+  const btn = document.getElementById("runWorkbenchFitBtn");
+  btn.disabled = true;
+  btn.textContent = "Fitting...";
+
+  try {
+    let res;
+    if (source === "custom") {
+      if (model === "iq_gmm") {
+        throw new Error("IQ GMM clustering requires selecting an uploaded single-experiment IQ file.");
+      }
+      const x = parseNumberList(document.getElementById("customFitX").value);
+      const y = parseNumberList(document.getElementById("customFitY").value);
+      if (x.length < 4 || x.length !== y.length) {
+        throw new Error(`Need >= 4 matching X and Y values (got ${x.length} X and ${y.length} Y).`);
+      }
+      res = await apiFetch("/api/fit/custom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, x, y, x_label: "x", y_label: "y" }),
+      });
+    } else {
+      res = await apiFetch(`/api/uploads/${source}/fit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, qubit, signal, n_clusters: 2 }),
+      });
+    }
+    renderFitOutput(res, source !== "custom" ? Number(source) : null, qubit);
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run Physics Fit";
+  }
+});
+
+window.saveIqCenters = async function (qid, c0i, c0q, c1i, c1q) {
+  const payload = { c0_i: c0i, c0_q: c0q };
+  if (c1i != null && c1q != null) {
+    payload.c1_i = c1i;
+    payload.c1_q = c1q;
+  }
+  try {
+    await apiFetch(`/api/schematic/qubit/${qid}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    showToast(
+      c1i != null
+        ? `Saved Q${qid} |0⟩ & |1⟩ IQ reference centers!`
+        : `Saved Q${qid} |0⟩ IQ reference center!`
+    );
+    await loadOverview();
+  } catch (err) {
+    showToast("Error saving IQ centers: " + err.message, 4500);
+  }
+};
+
+async function renderFitOutput(res, uploadId, qubit) {
+  const eqEl = document.getElementById("fitEquationBox");
+  const r2El = document.getElementById("fitR2Badge");
+  const tblEl = document.getElementById("fitParamsTable");
+
+  if (res.model === "iq_gmm") {
+    const calTag = res.labeled_with_ref
+      ? `<span class="badge badge-green">Calibrated via Q${qubit} |0⟩ ref</span>`
+      : `<span class="badge badge-amber">Uncalibrated (save |0⟩ ref to label |0⟩/|1⟩)</span>`;
+    eqEl.innerHTML = `2D Isotropic Gaussian Mixture (${res.n_clusters} clusters, ${res.n_shots} shots) ${calTag}`;
+    r2El.textContent = `SNR = ${res.snr_d_over_sigma} · Fid ≈ ${(res.est_readout_fidelity * 100).toFixed(1)}%`;
+    r2El.className = "badge badge-teal";
+    const c0 = res.clusters[0];
+    const c1 = res.clusters[1];
+    tblEl.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>State</th><th>Center I</th><th>Center Q</th><th>σ</th><th>Population</th></tr></thead>
+        <tbody>
+          ${res.clusters
+            .map(
+              (c) => `
+            <tr>
+              <td class="mono"><strong>${escapeHtml(c.label || ("Cluster " + c.cluster))}</strong></td>
+              <td class="mono">${c.center_i}</td>
+              <td class="mono">${c.center_q}</td>
+              <td class="mono">${c.sigma}</td>
+              <td class="mono">${(c.population * 100).toFixed(1)}%</td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+      <div class="small muted" style="margin-top:8px;">Separation distance: <span class="mono">${res.separation_distance}</span> · PCA axis: <span class="mono">[${res.pca_axis.join(", ")}]</span></div>
+      ${
+        c0 && c1
+          ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn btn-sm btn-primary" onclick="saveIqCenters(${qubit}, ${c0.center_i}, ${c0.center_q}, ${c1.center_i}, ${c1.center_q})">Save Top as |0⟩, 2nd as |1⟩</button>
+              <button class="btn btn-sm" onclick="saveIqCenters(${qubit}, ${c1.center_i}, ${c1.center_q}, ${c0.center_i}, ${c0.center_q})">Swap &amp; Save (2nd=|0⟩, Top=|1⟩)</button>
+            </div>`
+          : ""
+      }
+    `;
+
+    // Plot IQ scatter + GMM cluster centers
+    if (window.Plotly && uploadId) {
+      const detail = await apiFetch(`/api/uploads/${uploadId}`);
+      const st = detail.summary?.per_qubit?.[String(qubit)];
+      const traces = [];
+      if (st) {
+        traces.push({
+          x: st.scatter_i || [],
+          y: st.scatter_q || [],
+          mode: "markers",
+          name: `Q${qubit} shots`,
+          marker: { size: 5, opacity: 0.45, color: "#2563eb" },
+        });
+      }
+      traces.push({
+        x: res.clusters.map((c) => c.center_i),
+        y: res.clusters.map((c) => c.center_q),
+        mode: "markers+text",
+        text: res.clusters.map((c) => `${c.label || ("Cluster " + c.cluster)} (${(c.population * 100).toFixed(0)}%)`),
+        textposition: "top center",
+        name: "GMM Centers",
+        marker: { size: 14, symbol: "x", color: "#dc2626", line: { width: 2 } },
+      });
+      Plotly.newPlot(
+        "workbenchFitPlot",
+        traces,
+        {
+          title: `IQ Readout Clustering (Q${qubit}) — SNR=${res.snr_d_over_sigma}`,
+          xaxis: { title: "I", zeroline: true },
+          yaxis: { title: "Q", scaleanchor: "x", scaleratio: 1 },
+          margin: { t: 40, r: 20, b: 45, l: 50 },
+        },
+        { responsive: true }
+      );
+    }
+    return;
+  }
+
+  // 1D Curve Fit Output
+  eqEl.textContent = res.equation || res.model;
+  r2El.textContent = `R² = ${res.r2}`;
+  r2El.className = res.r2 >= 0.9 ? "badge badge-green" : res.r2 >= 0.7 ? "badge badge-amber" : "badge badge-red";
+
+  tblEl.innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Parameter</th><th>Value</th><th>± Uncertainty</th><th>Unit</th></tr></thead>
+      <tbody>
+        ${res.params
+          .map(
+            (p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td class="mono">${p.value}</td>
+            <td class="mono">${p.uncertainty != null ? "± " + p.uncertainty : "—"}</td>
+            <td class="small muted">${escapeHtml(p.unit || "")}</td>
+          </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
+
+  if (window.Plotly) {
+    Plotly.newPlot(
+      "workbenchFitPlot",
+      [
+        {
+          x: res.data_x,
+          y: res.data_y,
+          mode: "markers",
+          name: "Measured Data",
+          marker: { size: 7, color: "#0f172a" },
+        },
+        {
+          x: res.fit_x,
+          y: res.fit_y,
+          mode: "lines",
+          name: `Fit (${res.model}, R²=${res.r2})`,
+          line: { width: 2.5, color: "#2563eb" },
+        },
+      ],
+      {
+        title: `${res.model.toUpperCase()} Fit — R² = ${res.r2}`,
+        xaxis: { title: res.x_label || "x" },
+        yaxis: { title: res.y_label || "y" },
+        margin: { t: 40, r: 20, b: 45, l: 55 },
+      },
+      { responsive: true }
+    );
+  }
+}
 
 // ---------- Trials Log ----------
 
@@ -869,6 +1216,49 @@ window.deleteCheckpoint = async function (id) {
 };
 
 // ---------- Header Actions ----------
+
+document.getElementById("syncResultsBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("syncResultsBtn");
+  btn.disabled = true;
+  btn.textContent = "Loading...";
+  try {
+    const res = await apiFetch("/api/sync-results", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run_ai: false }),
+    });
+    showToast(`Loaded ${res.imported} new file(s) from results/ (${res.skipped} already loaded)`, 4000);
+    await loadOverview();
+  } catch (err) {
+    showToast("Load error: " + err.message, 5000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📂 Load results/";
+  }
+});
+
+document.getElementById("syncQhackBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("syncQhackBtn");
+  btn.disabled = true;
+  btn.textContent = "Syncing...";
+  try {
+    const res = await apiFetch("/api/sync-qhack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run_ai: false }),
+    });
+    showToast(
+      `Synced ${res.synced_uploads} result(s), ${res.synced_trials} trial(s) (Server Q=${res.server_q_total})`,
+      4500
+    );
+    await loadOverview();
+  } catch (err) {
+    showToast("Sync error: " + err.message, 5000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 Sync Chip Logs";
+  }
+});
 
 document.getElementById("refreshBtn").addEventListener("click", async () => {
   await loadOverview();

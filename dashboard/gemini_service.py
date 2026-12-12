@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import ssl
 import urllib.error
 import urllib.request
@@ -110,6 +111,22 @@ def _call_gemini(
     raise RuntimeError("All Gemini models failed: " + " | ".join(errors))
 
 
+def _extract_schematic_update(markdown_text: str) -> tuple[str, dict[str, Any]]:
+    """Extract optional ```json:schematic_update ... ``` block from Gemini output."""
+    pattern = re.compile(r"```json:schematic_update\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
+    match = pattern.search(markdown_text)
+    if not match:
+        return markdown_text, {}
+    try:
+        parsed = json.loads(match.group(1))
+        if not isinstance(parsed, dict):
+            return markdown_text, {}
+        cleaned = pattern.sub("", markdown_text).strip()
+        return cleaned, parsed
+    except Exception:
+        return markdown_text, {}
+
+
 def analyze_upload_with_gemini(
     digest_json: str,
     user_notes: str = "",
@@ -136,16 +153,32 @@ Please provide a crisp, structured Markdown analysis with these exact sections:
 1. **What Was Measured** — concise summary of experiment type, qubits, shots, and Q cost.
 2. **Key Quantitative Findings** — extract frequencies, IQ center shifts, cloud separation/elongation (|0>/|1>/|2> indicators), calibration values, or sweep oscillations.
 3. **Anomalies & Potential Hidden Alien Laws** — flag anything unusual (crosstalk on unaddressed qubits, unexpected frequency shifts, leakage to |2>, asymmetric decay, readout anomalies, etc.) and state which Discovery Report effect type it could correspond to (or explicitly note if behavior looks standard/textbook).
-4. **Immediate Next Action (Low-Q)** — 1–2 concrete follow-up measurements or parameter updates to log in the schematic."""
+4. **Immediate Next Action (Low-Q)** — 1–2 concrete follow-up measurements or parameter updates to log in the schematic.
+
+You may include a ```mermaid diagram if helpful (e.g., `flowchart LR` for qubit coupling or pulse sequence).
+
+If this data gives concrete parameter values or coupling evidence to update our chip schematic, append at the very end a single fenced block in this exact format (omit fields you do not have evidence for):
+```json:schematic_update
+{{
+  "qubits": {{
+    "0": {{"freq_ghz": "...", "alpha_mhz": "...", "t1_us": "...", "t2_us": "...", "drive_k": "...", "flux_d": "...", "readout_notes": "...", "anomalies": "..."}}
+  }},
+  "pairs": [
+    {{"q_a": 0, "q_b": 1, "status": "coupled|uncoupled|suspected", "notes": "..."}}
+  ]
+}}
+```"""
 
     try:
-        model, text, fallback_errs = _call_gemini(prompt, temperature=0.2, max_output_tokens=2000)
+        model, text, fallback_errs = _call_gemini(prompt, temperature=0.2, max_output_tokens=2200)
+        cleaned_text, extracted = _extract_schematic_update(text)
         if fallback_errs:
-            text += f"\n\n---\n*Model fallback note: used `{model}` after earlier attempts failed ({len(fallback_errs)} fallback(s)).*"
+            cleaned_text += f"\n\n---\n*Model fallback note: used `{model}` after earlier attempts failed ({len(fallback_errs)} fallback(s)).*"
         return {
             "status": "ok",
             "model": model,
-            "analysis": text,
+            "analysis": cleaned_text,
+            "extracted_findings": extracted,
             "error": "",
         }
     except Exception as exc:
@@ -153,6 +186,7 @@ Please provide a crisp, structured Markdown analysis with these exact sections:
             "status": "error",
             "model": "",
             "analysis": "",
+            "extracted_findings": {},
             "error": str(exc),
         }
 
@@ -237,7 +271,8 @@ Produce a clear, executive-ready Markdown report with these exact sections:
    - Exact `qhack_client` operation ideas (pulse/set_flux/cz/idle parameters, shots, measured qubits),
    - Rough $Q$ budget justification (remember $Q_0 = 600$, keep shots economical!),
    - What result will confirm or falsify the hypothesis.
-4. **Discovery Report Readiness Check** — which claims/estimates look safe to submit vs. which need more evidence before risking wrong-claim penalties."""
+4. **Discovery Report Readiness Check** — which claims/estimates look safe to submit vs. which need more evidence before risking wrong-claim penalties.
+5. **Visual Topology / Circuit Diagram** — include a concise ```mermaid diagram (`graph LR` or `flowchart LR`) illustrating the current known 5-qubit connectivity and/or proposed GHZ-5 / W-5 entangling sequence."""
 
     try:
         model, text, fallback_errs = _call_gemini(prompt, temperature=0.3, max_output_tokens=3200)

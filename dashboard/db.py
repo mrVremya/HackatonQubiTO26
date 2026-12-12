@@ -116,6 +116,14 @@ def init_db() -> None:
             """
         )
 
+        # Safe migration: add calibrated IQ reference center columns if missing
+        existing_cols = {
+            r["name"] for r in conn.execute("PRAGMA table_info(qubit_knowledge)").fetchall()
+        }
+        for col in ("c0_i", "c0_q", "c1_i", "c1_q"):
+            if col not in existing_cols:
+                conn.execute(f"ALTER TABLE qubit_knowledge ADD COLUMN {col} REAL")
+
         # Seed Q0..Q4 rows if missing
         now = utc_now()
         for q in range(5):
@@ -471,11 +479,24 @@ def update_qubit_knowledge(qubit_id: int, data: dict[str, Any]) -> dict[str, Any
         if not existing:
             return None
         cur_d = dict(existing)
+
+        def _opt_float(key: str) -> float | None:
+            if key not in data:
+                return cur_d.get(key)
+            val = data[key]
+            if val is None or val == "":
+                return None
+            try:
+                return float(val)
+            except Exception:
+                return cur_d.get(key)
+
         conn.execute(
             """
             UPDATE qubit_knowledge
             SET freq_ghz = ?, alpha_mhz = ?, t1_us = ?, t2_us = ?,
-                drive_k = ?, flux_d = ?, readout_notes = ?, anomalies = ?, updated_at = ?
+                drive_k = ?, flux_d = ?, readout_notes = ?, anomalies = ?,
+                c0_i = ?, c0_q = ?, c1_i = ?, c1_q = ?, updated_at = ?
             WHERE qubit_id = ?
             """,
             (
@@ -487,6 +508,10 @@ def update_qubit_knowledge(qubit_id: int, data: dict[str, Any]) -> dict[str, Any
                 str(data.get("flux_d", cur_d["flux_d"])),
                 str(data.get("readout_notes", cur_d["readout_notes"])),
                 str(data.get("anomalies", cur_d["anomalies"])),
+                _opt_float("c0_i"),
+                _opt_float("c0_q"),
+                _opt_float("c1_i"),
+                _opt_float("c1_q"),
                 utc_now(),
                 qubit_id,
             ),

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -22,12 +23,15 @@
       <nav class="nav-tabs" id="navTabs">
         <button class="nav-tab active" data-tab="overview">Overview &amp; Schematic</button>
         <button class="nav-tab" data-tab="results">Results &amp; AI Analysis</button>
+        <button class="nav-tab" data-tab="fitting">Fitting &amp; Analysis</button>
         <button class="nav-tab" data-tab="proposals">AI Proposals</button>
         <button class="nav-tab" data-tab="trials">Trials Log</button>
         <button class="nav-tab" data-tab="checkpoints">Checkpoints</button>
       </nav>
 
       <div class="topbar-actions">
+        <button class="btn btn-sm" id="syncResultsBtn" title="Load files from ./results/ folder">📂 Load results/</button>
+        <button class="btn btn-sm" id="syncQhackBtn" title="Pull free GET /experiments & /result from Artifact X-5">🔄 Sync Chip Logs</button>
         <button class="btn btn-ai" id="headerSynthesizeBtn">✨ Summarize &amp; Propose Solution</button>
         <button class="btn btn-sm" id="refreshBtn" title="Refresh data">↻</button>
         <button class="btn btn-sm" id="logoutBtn">Logout</button>
@@ -146,6 +150,92 @@
             Select an uploaded result on the left to inspect its IQ plots, parsed metrics, and Gemini AI analysis.
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 2.5: FITTING & DATA ANALYSIS WORKBENCH -->
+    <section id="tab-fitting" class="tab-panel hidden">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Curve Fitting &amp; Readout Analysis Workbench</h2>
+            <span class="badge badge-teal">SciPy Nonlinear Least Squares + IQ GMM</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Data Source</label>
+              <select id="fitSourceSelect">
+                <option value="custom">Custom X / Y Data (paste below)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Physics Model</label>
+              <select id="fitModelSelect">
+                <option value="rabi">Rabi Oscillation (π &amp; π/2 pulse)</option>
+                <option value="lorentzian">Lorentzian Resonance (Spectroscopy f₀)</option>
+                <option value="exponential">Exponential Decay (T₁ / Echo T₂)</option>
+                <option value="ramsey">Ramsey Fringes (Detuning Δf &amp; T₂*)</option>
+                <option value="squid">Asymmetric SQUID Flux Curve f(φ)</option>
+                <option value="iq_gmm">2D IQ Cloud GMM (|0⟩/|1⟩ SNR &amp; Fidelity)</option>
+              </select>
+            </div>
+            <div class="field" id="fitQubitField">
+              <label>Qubit (for uploaded files)</label>
+              <select id="fitQubitSelect">
+                <option value="0">Q0</option>
+                <option value="1">Q1</option>
+                <option value="2">Q2</option>
+                <option value="3">Q3</option>
+                <option value="4">Q4</option>
+              </select>
+            </div>
+            <div class="field" id="fitSignalField">
+              <label>1D Projection / Clusters</label>
+              <select id="fitSignalSelect">
+                <option value="pca">Optimal PCA Axis (Recommended)</option>
+                <option value="mean_i">Mean I</option>
+                <option value="mean_q">Mean Q</option>
+                <option value="mean_mag">|IQ| Magnitude</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="customFitInputs">
+            <div class="form-grid">
+              <div class="field">
+                <label>X values (comma, space, or newline separated)</label>
+                <textarea id="customFitX" rows="3" class="mono" placeholder="0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0"></textarea>
+              </div>
+              <div class="field">
+                <label>Y values (same length as X)</label>
+                <textarea id="customFitY" rows="3" class="mono" placeholder="1.0, 0.8, 0.3, -0.3, -0.8, -1.0, -0.8, -0.3, 0.3, 0.8, 1.0"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+            <button class="btn btn-primary" id="runWorkbenchFitBtn">Run Physics Fit</button>
+            <button class="btn btn-sm" id="loadSampleRabiBtn">Load Sample Rabi Data</button>
+          </div>
+          <div id="fitErrorBox" class="form-error hidden" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Fitted Parameters &amp; Uncertainties</h2>
+            <span id="fitR2Badge" class="badge badge-gray">R² = —</span>
+          </div>
+          <div id="fitEquationBox" class="small mono muted" style="margin-bottom:10px;">Select a model and click Run Physics Fit.</div>
+          <div id="fitParamsTable"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Fit Visualization</h2>
+        </div>
+        <div id="workbenchFitPlot" class="plot-box" style="min-height: 380px;"></div>
       </div>
     </section>
 
@@ -349,6 +439,10 @@
           <div class="field"><label>T2 (µs)</label><input type="text" id="eqT2" placeholder="e.g. 22.1 ± 1.8" /></div>
           <div class="field"><label>Drive Strength K_q</label><input type="text" id="eqDrive" placeholder="e.g. pi amp 0.42 @ 40ns" /></div>
           <div class="field"><label>Flux Asymmetry d_q</label><input type="text" id="eqFlux" placeholder="e.g. 0.35" /></div>
+          <div class="field"><label>|0⟩ Ref Center I</label><input type="number" step="any" id="eqC0I" placeholder="e.g. 0.82" /></div>
+          <div class="field"><label>|0⟩ Ref Center Q</label><input type="number" step="any" id="eqC0Q" placeholder="e.g. 0.14" /></div>
+          <div class="field"><label>|1⟩ Ref Center I</label><input type="number" step="any" id="eqC1I" placeholder="e.g. -0.75" /></div>
+          <div class="field"><label>|1⟩ Ref Center Q</label><input type="number" step="any" id="eqC1Q" placeholder="e.g. -0.21" /></div>
         </div>
         <div class="field" style="margin-bottom: 10px;">
           <label>Readout Centers / Notes</label>

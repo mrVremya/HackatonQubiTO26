@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from dashboard import db, gemini_service, parser
+from dashboard import db, fitting, gemini_service, parser, qhack_sync
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(REPO_ROOT / ".env")
@@ -261,6 +261,7 @@ async def api_upload_file(
             gemini_status=ai_res["status"],
             gemini_analysis=ai_res["analysis"],
             gemini_error=ai_res["error"],
+            extracted_findings=ai_res.get("extracted_findings", {}),
         )
 
     return db.get_upload(upload_id)
@@ -325,6 +326,7 @@ def api_upload_paste(body: PasteJsonRequest):
             gemini_status=ai_res["status"],
             gemini_analysis=ai_res["analysis"],
             gemini_error=ai_res["error"],
+            extracted_findings=ai_res.get("extracted_findings", {}),
         )
 
     return db.get_upload(upload_id)
@@ -355,6 +357,7 @@ def api_reanalyze_upload(upload_id: int):
         gemini_status=ai_res["status"],
         gemini_analysis=ai_res["analysis"],
         gemini_error=ai_res["error"],
+        extracted_findings=ai_res.get("extracted_findings", {}),
     )
     return db.get_upload(upload_id)
 
@@ -364,6 +367,161 @@ def api_delete_upload(upload_id: int):
     if not db.delete_upload(upload_id):
         raise HTTPException(status_code=404, detail="Upload not found")
     return {"ok": True}
+
+
+# ---------- QHack Chip API Sync (Free Endpoints) ----------
+
+
+class SyncQHackRequest(BaseModel):
+    run_ai: bool = False
+
+
+@app.post("/api/sync-qhack", dependencies=[Depends(require_auth)])
+def api_sync_qhack(body: SyncQHackRequest):
+    try:
+        return qhack_sync.sync_from_qhack(run_ai=body.run_ai)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"QHack sync failed: {exc}") from None
+
+
+@app.post("/api/sync-results", dependencies=[Depends(require_auth)])
+def api_sync_results(body: SyncQHackRequest):
+    return qhack_sync.sync_results_folder(run_ai=body.run_ai)
+
+
+# ---------- Physics Curve Fitting & IQ Analysis ----------
+
+
+class UploadFitRequest(BaseModel):
+    model: str  # rabi | lorentzian | exponential | ramsey | squid | iq_gmm
+    qubit: int = 0
+    signal: str = "pca"  # pca | mean_i | mean_q | mean_mag
+    n_clusters: int = 2
+
+
+@app.post("/api/uploads/{upload_id}/fit", dependencies=[Depends(require_auth)])
+def api_fit_upload(upload_id: int, body: UploadFitRequest):
+    rec = db.get_upload(upload_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Upload not found")
+    summary = rec.get("summary") or {}
+    kind = summary.get("kind")
+
+    try:
+        if body.model.lower() == "iq_gmm":
+            if kind != "experiment":
+                raise ValueError("IQ GMM clustering requires a single-experiment IQ result.")
+            per_q = summary.get("per_qubit") or {}
+            qkey = str(body.qubit)
+            if qkey not in per_q:
+                raise ValueError(f"Qubit Q{body.qubit} not found in this upload.")
+            # Prefer full raw shots from stored file if available
+            stored_path = db.UPLOADS_DIR / rec["stored_filename"]
+            i_vals, q_vals = None, None
+            if stored_path.exists() and rec["file_type"] == "json":
+                raw_json = json.loads(stored_path.read_text(encoding="utf-8"))
+                block = raw_json.get("result") if isinstance(raw_json.get("result"), dict) else raw_json
+                if "qubits" in block and "i" in block and "q" in block:
+                    qlist = [int(q) for q in block["qubits"]]
+                    if body.qubit in qlist:
+                        idx = qlist.index(body.qubit)
+                        i_raw, q_raw = block["i"], block["q"]
+                        if i_raw and not isinstance(i_raw[0], (list, tuple)):
+                            i_vals, q_vals = i_raw, q_raw
+                        else:
+                            i_vals, q_vals = i_raw[idx], q_raw[idx]
+            if i_vals is None:
+                i_vals = per_q[qkey].get("scatter_i", [])
+                q_vals = per_q[qkey].get("scatter_q", [])
+
+            # Look up calibrated |0> / |1> IQ reference centers for this qubit if saved
+            schem = db.get_schematic()
+            q_info = next((q for q in schem["qubits"] if q["qubit_id"] == body.qubit), None)
+            ref_c0 = None
+            ref_c1 = None
+            if q_info:
+                if q_info.get("c0_i") is not None and q_info.get("c0_q") is not None:
+                    ref_c0 = (float(q_info["c0_i"]), float(q_info["c0_q"]))
+                if q_info.get("c1_i") is not None and q_info.get("c1_q") is not None:
+                    ref_c1 = (float(q_info["c1_i"]), float(q_info["c1_q"]))
+
+            return fitting.analyze_iq_gmm(
+                i_vals,
+                q_vals,
+                n_clusters=max(2, min(body.n_clusters, 3)),
+                ref_c0=ref_c0,
+                ref_c1=ref_c1,
+            )
+
+        if kind != "sweep":
+            raise ValueError(
+                f"Curve fit '{body.model}' requires a sweep upload (this upload is '{kind}'). Use the Fitting Workbench for custom X/Y data."
+            )
+        xs, ys = fitting.extract_1d_signal_from_sweep(
+            summary.get("sweep_points", []), body.qubit, body.signal
+        )
+        res = fitting.run_curve_fit(body.model, xs, ys)
+        res["data_x"] = xs
+        res["data_y"] = ys
+        res["x_label"] = summary.get("x_label", "x")
+        res["y_label"] = f"Q{body.qubit} ({body.signal})"
+        return res
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Fit failed: {exc}") from None
+
+
+class CustomFitRequest(BaseModel):
+    model: str  # rabi | lorentzian | exponential | ramsey | squid
+    x: list[float]
+    y: list[float]
+    x_label: str = "x"
+    y_label: str = "y"
+
+
+@app.post("/api/fit/custom", dependencies=[Depends(require_auth)])
+def api_fit_custom(body: CustomFitRequest):
+    if len(body.x) != len(body.y):
+        raise HTTPException(status_code=400, detail="x and y must have the same length")
+    try:
+        res = fitting.run_curve_fit(body.model, body.x, body.y)
+        res["data_x"] = body.x
+        res["data_y"] = body.y
+        res["x_label"] = body.x_label
+        res["y_label"] = body.y_label
+        return res
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Fit failed: {exc}") from None
+
+
+@app.post("/api/schematic/apply-ai", dependencies=[Depends(require_auth)])
+def api_apply_ai_schematic(body: dict[str, Any]):
+    """Apply structured schematic updates extracted by Gemini (qubits + pairs)."""
+    applied_qubits = 0
+    applied_pairs = 0
+    qubits_dict = body.get("qubits")
+    if isinstance(qubits_dict, dict):
+        for qk, fields in qubits_dict.items():
+            try:
+                qid = int(str(qk).lower().lstrip("q"))
+            except ValueError:
+                continue
+            if 0 <= qid <= 4 and isinstance(fields, dict):
+                clean = {k: str(v) for k, v in fields.items() if v not in (None, "")}
+                if clean:
+                    db.update_qubit_knowledge(qid, clean)
+                    applied_qubits += 1
+
+    pairs_list = body.get("pairs")
+    if isinstance(pairs_list, list):
+        for p in pairs_list:
+            if not isinstance(p, dict):
+                continue
+            st = str(p.get("status", "")).lower()
+            if st in ("unknown", "suspected", "coupled", "uncoupled"):
+                if db.update_coupled_pair(p.get("q_a", -1), p.get("q_b", -1), st, str(p.get("notes", ""))):
+                    applied_pairs += 1
+
+    return {"ok": True, "applied_qubits": applied_qubits, "applied_pairs": applied_pairs}
 
 
 # ---------- Synthesize & Propose New Solution ----------
