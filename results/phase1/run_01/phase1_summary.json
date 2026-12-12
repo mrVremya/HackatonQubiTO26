@@ -1,12 +1,13 @@
 {
   "phase": "phase1",
-  "timestamp_utc": "2026-12-12T15:03:42.458772+00:00",
+  "timestamp_utc": "2026-12-12T15:24:38.685020+00:00",
   "output_dir": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01",
   "completed_steps": [
     "0",
     "1",
     "2",
-    "3"
+    "3",
+    "4"
   ],
   "aborted_reason": null,
   "query_numbers": [
@@ -19,20 +20,32 @@
     7,
     8,
     9,
-    10
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
   ],
   "cost_summary": {
-    "spent_this_run_q": 1.44,
-    "query_cost_total": 6.48,
+    "spent_this_run_q": 6.808,
+    "query_cost_total": 13.288,
     "q0": 600.0,
-    "efficiency": 0.9893153937475268,
+    "efficiency": 0.9783331811481717,
     "max_q_guard": 35.0
   },
   "qubits": {
     "0": {
       "approx_freq_ghz": 5.48,
-      "freq_ghz": 5.48,
-      "freq_err_ghz": null,
+      "freq_ghz": 5.46497643761425,
+      "freq_err_ghz": 2.1008955754860352e-05,
       "pi_amp_coarse": 0.36363965395352554,
       "pi_amp": 0.36363965395352554,
       "pi2_amp": 0.18181982697676277,
@@ -40,8 +53,8 @@
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
-      "t2_us": null,
-      "t2_err_us": null,
+      "t2_us": 40.10224048879453,
+      "t2_err_us": 238.26541403933317,
       "t2_over_2t1": null,
       "iq_classifier": {
         "c0_i": -0.30907139352975216,
@@ -99,17 +112,51 @@
       },
       "freq_search_fit": null,
       "rabi_reprobe_fit": null,
-      "ramsey_fit": null,
+      "ramsey_fit": {
+        "df_ghz": -0.015023562385750327,
+        "df_mhz": -15.023562385750326,
+        "df_err_ghz": 2.1008955754860352e-05,
+        "df_err_mhz": 0.02100895575486035,
+        "freq_ghz": 5.46497643761425,
+        "freq_err_ghz": 2.1008955754860352e-05,
+        "t2_us": 40.10224048879453,
+        "t2_err_us": 238.26541403933317,
+        "t2_gauss_us": 10.316840244851104,
+        "amplitude": 0.36781680518378673,
+        "offset_dc": -0.6432041186580819,
+        "phase0_rad": 2.8997835361728344,
+        "rmse": 0.1286612893462451,
+        "exp_env_rmse": 0.1753069338579371,
+        "gauss_env_rmse": 0.17368037346536846,
+        "unwrapped_phases_rad": [
+          3.07915330069149,
+          1.9965282456831646,
+          4.940587721366637,
+          4.832986206761297,
+          18.549627451473025,
+          87.0333073948821
+        ],
+        "valid_phase_indices": [
+          1,
+          3,
+          4,
+          5
+        ],
+        "anomalies": [
+          "t2_exceeds_window (T2=40.1 us > 5x max_idle=4.5 us)"
+        ]
+      },
       "refined_rabi_fit": null,
       "t1_fit": null,
       "anomalies": [
-        "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)"
+        "excited_baseline_partial_excitation (p_exc=0.23, raw_elong=1.86; EM-separated |1> center)",
+        "t2_exceeds_window (T2=40.1 us > 5x max_idle=4.5 us)"
       ]
     },
     "1": {
       "approx_freq_ghz": 5.15,
-      "freq_ghz": 5.15,
-      "freq_err_ghz": null,
+      "freq_ghz": 5.171585692992726,
+      "freq_err_ghz": 1.5234129168905024e-05,
       "pi_amp_coarse": 0.37372110623906113,
       "pi_amp": 0.37372110623906113,
       "pi2_amp": 0.18686055311953056,
@@ -117,8 +164,8 @@
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
-      "t2_us": null,
-      "t2_err_us": null,
+      "t2_us": 23.601071000055462,
+      "t2_err_us": 35.45136426865049,
       "t2_over_2t1": null,
       "iq_classifier": {
         "c0_i": 0.7380381342628752,
@@ -176,17 +223,53 @@
       },
       "freq_search_fit": null,
       "rabi_reprobe_fit": null,
-      "ramsey_fit": null,
+      "ramsey_fit": {
+        "df_ghz": 0.02158569299272497,
+        "df_mhz": 21.58569299272497,
+        "df_err_ghz": 1.5234129168905024e-05,
+        "df_err_mhz": 0.015234129168905024,
+        "freq_ghz": 5.171585692992726,
+        "freq_err_ghz": 1.5234129168905024e-05,
+        "t2_us": 23.601071000055462,
+        "t2_err_us": 35.45136426865049,
+        "t2_gauss_us": 9.651937406721045,
+        "amplitude": 0.30177099568556726,
+        "offset_dc": -0.6564961093325267,
+        "phase0_rad": 2.1418986040425754,
+        "rmse": 0.051995263099331376,
+        "exp_env_rmse": 0.019744066173240895,
+        "gauss_env_rmse": 0.013980616123541519,
+        "unwrapped_phases_rad": [
+          2.1563820289021205,
+          3.7464767693933663,
+          7.777588057991857,
+          26.340993876109472,
+          123.81963027942784,
+          612.6320151087239
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "anomalies": [
+          "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)"
+        ]
+      },
       "refined_rabi_fit": null,
       "t1_fit": null,
       "anomalies": [
-        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)"
+        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.23; EM-separated |1> center)",
+        "t2_exceeds_window (T2=23.6 us > 5x max_idle=4.5 us)"
       ]
     },
     "2": {
       "approx_freq_ghz": 5.04,
-      "freq_ghz": 5.04,
-      "freq_err_ghz": null,
+      "freq_ghz": 5.0613868071819,
+      "freq_err_ghz": 1.516982389039719e-05,
       "pi_amp_coarse": 0.343773384537389,
       "pi_amp": 0.343773384537389,
       "pi2_amp": 0.1718866922686945,
@@ -194,8 +277,8 @@
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
-      "t2_us": null,
-      "t2_err_us": null,
+      "t2_us": 500.0,
+      "t2_err_us": 10619.661087338009,
       "t2_over_2t1": null,
       "iq_classifier": {
         "c0_i": 1.0019231924717638,
@@ -253,17 +336,53 @@
       },
       "freq_search_fit": null,
       "rabi_reprobe_fit": null,
-      "ramsey_fit": null,
+      "ramsey_fit": {
+        "df_ghz": 0.02138680718189967,
+        "df_mhz": 21.38680718189967,
+        "df_err_ghz": 1.516982389039719e-05,
+        "df_err_mhz": 0.01516982389039719,
+        "freq_ghz": 5.0613868071819,
+        "freq_err_ghz": 1.516982389039719e-05,
+        "t2_us": 500.0,
+        "t2_err_us": 10619.661087338009,
+        "t2_gauss_us": 200.0,
+        "amplitude": 0.3550681264670673,
+        "offset_dc": -0.6452169242913852,
+        "phase0_rad": 1.9107677107158318,
+        "rmse": 0.05678312244595644,
+        "exp_env_rmse": 0.06218039447229322,
+        "gauss_env_rmse": 0.06195845945939682,
+        "unwrapped_phases_rad": [
+          1.7408253874760413,
+          3.1196257282006994,
+          7.486938359518216,
+          25.93209171516566,
+          122.79307734959984,
+          606.6994895071632
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "anomalies": [
+          "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
+        ]
+      },
       "refined_rabi_fit": null,
       "t1_fit": null,
       "anomalies": [
-        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)"
+        "excited_baseline_partial_excitation (p_exc=0.25, raw_elong=2.30; EM-separated |1> center)",
+        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
       ]
     },
     "3": {
       "approx_freq_ghz": 5.33,
-      "freq_ghz": 5.33,
-      "freq_err_ghz": null,
+      "freq_ghz": 5.318923665525751,
+      "freq_err_ghz": 0.005377156744311718,
       "pi_amp_coarse": 0.3558749835930104,
       "pi_amp": 0.3558749835930104,
       "pi2_amp": 0.1779374917965052,
@@ -271,8 +390,8 @@
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
-      "t2_us": null,
-      "t2_err_us": null,
+      "t2_us": 0.022959961215096886,
+      "t2_err_us": 0.019307895779425113,
       "t2_over_2t1": null,
       "iq_classifier": {
         "c0_i": -0.8833845847373805,
@@ -330,17 +449,51 @@
       },
       "freq_search_fit": null,
       "rabi_reprobe_fit": null,
-      "ramsey_fit": null,
+      "ramsey_fit": {
+        "df_ghz": -0.011076334474249092,
+        "df_mhz": -11.07633447424909,
+        "df_err_ghz": 0.005377156744311718,
+        "df_err_mhz": 5.377156744311718,
+        "freq_ghz": 5.318923665525751,
+        "freq_err_ghz": 0.005377156744311718,
+        "t2_us": 0.022959961215096886,
+        "t2_err_us": 0.019307895779425113,
+        "t2_gauss_us": 0.05,
+        "amplitude": 0.7013552201073526,
+        "offset_dc": -0.2431939604082084,
+        "phase0_rad": -1.9422692886158481,
+        "rmse": 0.14869349208769053,
+        "exp_env_rmse": 0.19407244065748558,
+        "gauss_env_rmse": 0.20643793728634133,
+        "unwrapped_phases_rad": [
+          -2.0420880670110892,
+          -2.4967796150815516,
+          -6.478969636414648,
+          -8.88773911429636,
+          -38.1155437848754,
+          -172.41973187230295
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          3,
+          5
+        ],
+        "anomalies": [
+          "short_t2 (0.023 us)"
+        ]
+      },
       "refined_rabi_fit": null,
       "t1_fit": null,
       "anomalies": [
-        "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)"
+        "excited_baseline_partial_excitation (p_exc=0.48, raw_elong=2.78; EM-separated |1> center)",
+        "short_t2 (0.023 us)"
       ]
     },
     "4": {
       "approx_freq_ghz": 4.95,
-      "freq_ghz": 4.95,
-      "freq_err_ghz": null,
+      "freq_ghz": 4.9301931305034525,
+      "freq_err_ghz": 8.244154666100864e-06,
       "pi_amp_coarse": 0.14237880564476382,
       "pi_amp": 0.14237880564476382,
       "pi2_amp": 0.07118940282238191,
@@ -348,8 +501,8 @@
       "t1_us": null,
       "t1_err_us": null,
       "t1_offset": null,
-      "t2_us": null,
-      "t2_err_us": null,
+      "t2_us": 500.0,
+      "t2_err_us": 12934.852897952747,
       "t2_over_2t1": null,
       "iq_classifier": {
         "c0_i": 0.17087232916996134,
@@ -407,13 +560,90 @@
       },
       "freq_search_fit": null,
       "rabi_reprobe_fit": null,
-      "ramsey_fit": null,
+      "ramsey_fit": {
+        "df_ghz": -0.019806869496547613,
+        "df_mhz": -19.806869496547613,
+        "df_err_ghz": 8.244154666100864e-06,
+        "df_err_mhz": 0.008244154666100864,
+        "freq_ghz": 4.9301931305034525,
+        "freq_err_ghz": 8.244154666100864e-06,
+        "t2_us": 500.0,
+        "t2_err_us": 12934.852897952747,
+        "t2_gauss_us": 200.0,
+        "amplitude": 0.6538992862682583,
+        "offset_dc": -0.3390319739543851,
+        "phase0_rad": -0.3359133810730137,
+        "rmse": 0.08936672178533454,
+        "exp_env_rmse": 0.11916271324879348,
+        "gauss_env_rmse": 0.11827319449201362,
+        "unwrapped_phases_rad": [
+          -0.22295295086007877,
+          -1.6527723060690442,
+          -5.1903894352449536,
+          -22.763251394432533,
+          -112.37038980693468,
+          -560.3826542629655
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "anomalies": [
+          "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
+        ]
+      },
       "refined_rabi_fit": null,
       "t1_fit": null,
       "anomalies": [
-        "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)"
+        "excited_baseline_partial_excitation (p_exc=0.34, raw_elong=2.69; EM-separated |1> center)",
+        "t2_exceeds_window (T2=500.0 us > 5x max_idle=4.5 us)"
       ]
     }
   },
-  "discovery_estimates_draft": {}
+  "discovery_estimates_draft": {
+    "q0.freq_ghz": {
+      "value": 5.46497643761425,
+      "uncertainty": 2.1008955754860352e-05
+    },
+    "q0.t2_us": {
+      "value": 40.10224048879453,
+      "uncertainty": 238.26541403933317
+    },
+    "q1.freq_ghz": {
+      "value": 5.171585692992726,
+      "uncertainty": 1.5234129168905024e-05
+    },
+    "q1.t2_us": {
+      "value": 23.601071000055462,
+      "uncertainty": 35.45136426865049
+    },
+    "q2.freq_ghz": {
+      "value": 5.0613868071819,
+      "uncertainty": 1.516982389039719e-05
+    },
+    "q2.t2_us": {
+      "value": 500.0,
+      "uncertainty": 10619.661087338009
+    },
+    "q3.freq_ghz": {
+      "value": 5.318923665525751,
+      "uncertainty": 0.005377156744311718
+    },
+    "q3.t2_us": {
+      "value": 0.022959961215096886,
+      "uncertainty": 0.05
+    },
+    "q4.freq_ghz": {
+      "value": 4.9301931305034525,
+      "uncertainty": 8.244154666100864e-06
+    },
+    "q4.t2_us": {
+      "value": 500.0,
+      "uncertainty": 12934.852897952747
+    }
+  }
 }
