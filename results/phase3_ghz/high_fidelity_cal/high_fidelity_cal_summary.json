@@ -1,0 +1,408 @@
+{
+  "suite": "high_fidelity_cal",
+  "timestamp_utc": "2026-12-12T21:44:49.705584+00:00",
+  "completed_tasks": [
+    "cz31_cal",
+    "cz_jit_cal",
+    "q0_amp",
+    "q0_freq",
+    "q1_diag"
+  ],
+  "last_run_tasks": [
+    "cz31_cal"
+  ],
+  "last_run_spent_q": 1.54,
+  "shots": 100,
+  "query_numbers": [
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239
+  ],
+  "sources": {
+    "summary_path": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "tasks": {
+    "q0_freq": {
+      "f_drive_ghz": 5.458275,
+      "freq_ghz": 5.4583410491781015,
+      "freq_err_ghz": 4.911986989841993e-05,
+      "df_mhz": 0.066,
+      "df_err_mhz": 0.0491,
+      "t2_us": 500.0,
+      "t2_err_us": 365988.347,
+      "nyquist_mhz": 7.143,
+      "near_ramsey_nyquist_limit": false,
+      "fit": {
+        "df_ghz": 6.604917810062583e-05,
+        "df_mhz": 0.06604917810062583,
+        "df_err_ghz": 4.911986989841993e-05,
+        "df_err_mhz": 0.049119869898419925,
+        "freq_ghz": 5.4583410491781015,
+        "freq_err_ghz": 4.911986989841993e-05,
+        "t2_us": 500.0,
+        "t2_err_us": 365988.3474157161,
+        "t2_gauss_us": 200.0,
+        "amplitude": 0.8027068612116584,
+        "offset_dc": 0.10302371926116276,
+        "phase0_rad": 0.11961849785552126,
+        "rmse": 0.06408674763456934,
+        "exp_env_rmse": 0.08588405966569836,
+        "gauss_env_rmse": 0.08387572760618675,
+        "unwrapped_phases_rad": [
+          0.16370138153464775,
+          0.15408411596450108,
+          0.21627833546087705,
+          1.0311694331833874
+        ],
+        "valid_phase_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "anomalies": [
+          "t2_exceeds_window (T2=500.0 us > 5x max_idle=2.2 us)"
+        ]
+      },
+      "points": [
+        {
+          "idle_ns": 0.0,
+          "s_x": 0.7591,
+          "s_y": -0.0104,
+          "visibility": 0.7591,
+          "phase_rad": 0.0138,
+          "queries": [
+            214,
+            218
+          ]
+        },
+        {
+          "idle_ns": 70.0,
+          "s_x": 0.9927,
+          "s_y": -0.0402,
+          "visibility": 0.9935,
+          "phase_rad": 0.0405,
+          "queries": [
+            215,
+            219
+          ]
+        },
+        {
+          "idle_ns": 380.0,
+          "s_x": 0.8536,
+          "s_y": -0.0672,
+          "visibility": 0.8562,
+          "phase_rad": 0.0786,
+          "queries": [
+            216,
+            220
+          ]
+        },
+        {
+          "idle_ns": 2200.0,
+          "s_x": 0.5087,
+          "s_y": -0.5861,
+          "visibility": 0.7761,
+          "phase_rad": 0.8559,
+          "queries": [
+            217,
+            221
+          ]
+        }
+      ],
+      "query_numbers": [
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221
+      ]
+    },
+    "q0_amp": {
+      "freq_ghz": 5.4583410491781015,
+      "init_pi_amp": 0.395,
+      "pi_amp": 0.4004218384644005,
+      "pi2_amp": 0.20021091923220025,
+      "pi_amp_err": 0.011092214583120015,
+      "contrast": 0.9375,
+      "fit": {
+        "pi_amp": 0.4004218384644005,
+        "pi2_amp": 0.20021091923220025,
+        "raw_pi_amp": 0.4004218384644005,
+        "pi_amp_err": 0.011092214583120015,
+        "offset": 0.46869283990183985,
+        "amplitude": 0.4687382573267309,
+        "contrast": 0.9374765146534618,
+        "rmse": 0.015235576714460282,
+        "anomalies": []
+      },
+      "points": [
+        {
+          "query_number": 222,
+          "pulse_count": 1,
+          "single_pulse_amp": 0.3634,
+          "effective_amp": 0.3634,
+          "p1": 0.8906,
+          "p1_se": 0.0456,
+          "p1_hard": 0.8
+        },
+        {
+          "query_number": 223,
+          "pulse_count": 1,
+          "single_pulse_amp": 0.395,
+          "effective_amp": 0.395,
+          "p1": 0.9323,
+          "p1_se": 0.0357,
+          "p1_hard": 0.87
+        },
+        {
+          "query_number": 224,
+          "pulse_count": 1,
+          "single_pulse_amp": 0.4266,
+          "effective_amp": 0.4266,
+          "p1": 0.942,
+          "p1_se": 0.0336,
+          "p1_hard": 0.89
+        },
+        {
+          "query_number": 225,
+          "pulse_count": 3,
+          "single_pulse_amp": 0.395,
+          "effective_amp": 1.185,
+          "p1": 0.9281,
+          "p1_se": 0.0404,
+          "p1_hard": 0.87
+        },
+        {
+          "query_number": 226,
+          "pulse_count": 5,
+          "single_pulse_amp": 0.395,
+          "effective_amp": 1.975,
+          "p1": 0.9395,
+          "p1_se": 0.0415,
+          "p1_hard": 0.89
+        }
+      ],
+      "query_numbers": [
+        222,
+        223,
+        224,
+        225,
+        226
+      ]
+    },
+    "q1_diag": {
+      "ramsey": [
+        {
+          "idle_ns": 500.0,
+          "s_x": 0.8284,
+          "s_y": -0.3201,
+          "visibility": 0.8881,
+          "visibility_se": 0.085,
+          "phase_rad": 0.3687,
+          "phase_se_rad": 0.0957,
+          "queries": [
+            227,
+            229
+          ]
+        },
+        {
+          "idle_ns": 2000.0,
+          "s_x": 0.8511,
+          "s_y": -0.2567,
+          "visibility": 0.889,
+          "visibility_se": 0.0935,
+          "phase_rad": 0.2929,
+          "phase_se_rad": 0.1052,
+          "queries": [
+            228,
+            230
+          ]
+        }
+      ],
+      "echo": {
+        "total_idle_ns": 2000.0,
+        "p1": 0.2443,
+        "c_echo": 0.5115,
+        "c_echo_se": 0.0998,
+        "t2_echo_est_us": 2.983,
+        "query_number": 231
+      },
+      "t2_star_est_us": 16.994,
+      "residual_df_khz": -8.04,
+      "diagnosis": "Q1_INTRINSIC_FAST_DEPHASING: Both isolated Ramsey and Echo decay rapidly. Use jit_q1_last layout (entangle Q1 last, minimizing Q1 active time to ~200 ns).",
+      "query_numbers": [
+        227,
+        228,
+        229,
+        230,
+        231
+      ]
+    },
+    "cz_jit_cal": {
+      "q0_control_diagnostics": {
+        "p1_when_ctrl0_x": -0.0239,
+        "p1_when_ctrl0_y": 0.0505,
+        "p1_when_ctrl1_x": 0.8564,
+        "p1_when_ctrl1_y": 0.9242
+      },
+      "spokes": {
+        "4": {
+          "spoke": 4,
+          "used_cz_duration_ns": 200.0,
+          "r_ctrl0": 0.9422,
+          "phi0_rad": -0.12374,
+          "r_ctrl1": 1.045,
+          "phi1_rad": 3.10051,
+          "theta_0k_rad": 3.05893,
+          "theta_err_rad": -0.08266,
+          "postselected_q0_1": {
+            "n_shots_x": 82,
+            "n_shots_y": 88,
+            "r": 1.0564,
+            "theta_0k_rad": 3.05098,
+            "theta_err_rad": -0.09061
+          },
+          "phase2_comp_rad": -3.01785,
+          "recalibrate_duration": false,
+          "recommended_cz_duration_ns": 200.0
+        },
+        "2": {
+          "spoke": 2,
+          "used_cz_duration_ns": 174.35,
+          "r_ctrl0": 0.8951,
+          "phi0_rad": 0.17806,
+          "r_ctrl1": 1.0035,
+          "phi1_rad": -2.72549,
+          "theta_0k_rad": 2.90354,
+          "theta_err_rad": -0.23805,
+          "postselected_q0_1": {
+            "n_shots_x": 82,
+            "n_shots_y": 88,
+            "r": 1.0083,
+            "theta_0k_rad": 2.85505,
+            "theta_err_rad": -0.28654
+          },
+          "phase2_comp_rad": 2.96353,
+          "recalibrate_duration": true,
+          "recommended_cz_duration_ns": 191.85
+        },
+        "1": {
+          "spoke": 1,
+          "used_cz_duration_ns": 182.6,
+          "r_ctrl0": 0.5492,
+          "phi0_rad": 0.16061,
+          "r_ctrl1": 0.4939,
+          "phi1_rad": 3.11709,
+          "theta_0k_rad": 3.32671,
+          "theta_err_rad": 0.18512,
+          "postselected_q0_1": {
+            "n_shots_x": 82,
+            "n_shots_y": 88,
+            "r": 0.4634,
+            "theta_0k_rad": 3.39394,
+            "theta_err_rad": 0.25235
+          },
+          "phase2_comp_rad": 2.98098,
+          "recalibrate_duration": true,
+          "recommended_cz_duration_ns": 169.02
+        }
+      },
+      "recommended_cz_durations_ns": {
+        "4": 200.0,
+        "2": 191.85,
+        "1": 169.02
+      },
+      "recommended_spoke_phase2_rad": {
+        "4": -3.01785,
+        "2": 2.96353,
+        "1": 2.98098
+      },
+      "query_numbers": [
+        232,
+        233,
+        234,
+        235
+      ],
+      "spoke_pulse_ns": 12.0,
+      "spoke_drags_ns": {
+        "1": 0.3115,
+        "2": 0.3621,
+        "4": 0.4287
+      }
+    },
+    "cz31_cal": {
+      "edge": [
+        3,
+        1
+      ],
+      "with_q0": true,
+      "used_cz31_duration_ns": 200.0,
+      "control_diagnostics": {
+        "q3_p1_when_ctrl0_x": 0.0148,
+        "q3_p1_when_ctrl0_y": 0.0068,
+        "q3_p1_when_ctrl1_x": 0.9797,
+        "q3_p1_when_ctrl1_y": 0.9545,
+        "q0_p1_when_ctrl0_x": 0.0046,
+        "q0_p1_when_ctrl0_y": 0.0081,
+        "q0_p1_when_ctrl1_x": 0.9286,
+        "q0_p1_when_ctrl1_y": 0.9011
+      },
+      "r_ctrl0": 0.5012,
+      "phi0_rad": -0.36128,
+      "r_ctrl1": 0.6129,
+      "phi1_rad": -0.21155,
+      "theta_31_rad": 6.13345,
+      "theta_err_rad": 2.99186,
+      "postselected_q3_1": {
+        "n_shots_x": 98,
+        "n_shots_y": 99,
+        "r": 0.6089,
+        "theta_31_rad": 6.15484,
+        "theta_err_rad": 3.01325
+      },
+      "phase2_comp_rad": -2.78031,
+      "recalibrate_duration": false,
+      "recommended_cz31_duration_ns": 200.0,
+      "verdict": "CZ31_DEGRADED: Q1 visibility dropped during CZ(3,1) (r0=0.501, r1=0.609). Investigate Q1 interaction or flux-tuned iSWAP alternative.",
+      "query_numbers": [
+        236,
+        237,
+        238,
+        239
+      ],
+      "spoke_pulse_ns": 12.0,
+      "q1_drag_ns": 0.3115
+    }
+  }
+}
