@@ -1,2 +1,6 @@
 numpy
 python-dotenv
+fastapi
+uvicorn
+python-multipart
+certifi

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artifact X-5 · Alien Quantum Chip Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-title">Artifact X-5 Dashboard</div>
+          <div class="brand-sub">QuTOHack 2026 · Alien Quantum Chip</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-tab active" data-tab="overview">Overview &amp; Schematic</button>
+        <button class="nav-tab" data-tab="results">Results &amp; AI Analysis</button>
+        <button class="nav-tab" data-tab="proposals">AI Proposals</button>
+        <button class="nav-tab" data-tab="trials">Trials Log</button>
+        <button class="nav-tab" data-tab="checkpoints">Checkpoints</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ai" id="headerSynthesizeBtn">✨ Summarize &amp; Propose Solution</button>
+        <button class="btn btn-sm" id="refreshBtn" title="Refresh data">↻</button>
+        <button class="btn btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: OVERVIEW & SCHEMATIC -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">5-Qubit Schematic Knowledge (Q0–Q4)</h2>
+            <span class="small muted">Click Edit on any qubit to update discovered parameters or anomalies</span>
+          </div>
+          <div class="qubit-grid" id="qubitGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Coupled Pairs Matrix</h2>
+            <span class="small muted">Click cell to cycle: Unknown → Suspected → Coupled → Uncoupled</span>
+          </div>
+          <div id="connectivityMatrix"></div>
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-gray">Unknown</span>
+            <span class="badge badge-amber">Suspected</span>
+            <span class="badge badge-green">Coupled (CZ active)</span>
+            <span class="badge badge-red">Uncoupled</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Latest AI Synthesis &amp; Proposed Solution</h2>
+            <button class="btn btn-ai btn-sm" id="overviewSynthesizeBtn">✨ Generate New Proposal</button>
+          </div>
+          <div id="overviewLatestSynthesis" class="markdown-body muted">
+            No synthesis generated yet. Upload results or log trials, then click <strong>Summarize &amp; Propose Solution</strong>.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recent Uploads &amp; Checkpoints</h2>
+          </div>
+          <div id="overviewActivity"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RESULTS & AI ANALYSIS -->
+    <section id="tab-results" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <h2 class="card-title">Upload Alien Chip Results (JSON / CSV / NPZ / TXT)</h2>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="togglePasteBtn">Paste JSON Directly</button>
+          </div>
+        </div>
+
+        <div id="fileUploadBox">
+          <div class="upload-zone" id="dropZone">
+            <input type="file" id="fileInput" multiple accept=".json,.csv,.tsv,.txt,.npz" class="hidden" />
+            <div style="font-weight: 600; margin-bottom: 4px;">Drop result files here or click to browse</div>
+            <div class="small muted">Supports experiment JSON, sweeps, calibration reports, device info, task submissions, discovery reports, CSV, NPZ.</div>
+            <div id="selectedFilesLabel" class="small mono" style="margin-top: 8px; color: var(--primary);"></div>
+          </div>
+
+          <div class="upload-controls">
+            <input type="text" id="uploadNotes" placeholder="Optional context notes (e.g. 'Rabi sweep Q0 @ 5.12 GHz, 40 ns')" />
+            <input type="text" id="uploadAuthor" placeholder="Your name / initials" />
+            <button class="btn btn-primary" id="uploadSubmitBtn">Upload &amp; Analyze with Gemini</button>
+          </div>
+        </div>
+
+        <div id="pasteUploadBox" class="hidden">
+          <div class="form-grid">
+            <div class="field">
+              <label>Result Name</label>
+              <input type="text" id="pasteName" value="chip_result.json" />
+            </div>
+            <div class="field">
+              <label>Notes</label>
+              <input type="text" id="pasteNotes" placeholder="Experiment description..." />
+            </div>
+            <div class="field">
+              <label>Author</label>
+              <input type="text" id="pasteAuthor" placeholder="Your name" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 10px;">
+            <label>Paste JSON or Text Output</label>
+            <textarea id="pasteContent" rows="6" class="mono" placeholder='{"query_number": 1, "cost": 1.0, "result": {"qubits": [0], "i": [[...]], "q": [[...]]}}'></textarea>
+          </div>
+          <button class="btn btn-primary" id="pasteSubmitBtn">Save &amp; Analyze with Gemini</button>
+        </div>
+      </div>
+
+      <div class="split-results">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Uploaded Results (<span id="uploadsCountBadge">0</span>)</h2>
+          </div>
+          <input type="text" id="uploadSearch" placeholder="Filter by filename, qubit, kind..." style="margin-bottom: 10px;" />
+          <div class="upload-list" id="uploadList"></div>
+        </div>
+
+        <div class="card" id="uploadDetailCard">
+          <div class="muted" style="padding: 36px; text-align: center;">
+            Select an uploaded result on the left to inspect its IQ plots, parsed metrics, and Gemini AI analysis.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI PROPOSALS & SYNTHESIS -->
+    <section id="tab-proposals" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <h2 class="card-title">Summarize All Results &amp; Propose New Solution</h2>
+          <span class="badge badge-purple">Preferred: gemini-4-hydrogen (auto-fallback)</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="synthFocusInput" style="flex:1; min-width:240px;" placeholder="Optional focus (e.g. 'Find coupled pairs cheaply', 'Design GHZ-5 pulse sequence', 'Investigate Q2 dephasing')..." />
+          <button class="btn btn-ai" id="runSynthesizeBtn">✨ Summarize Results &amp; Propose Solution</button>
+        </div>
+      </div>
+
+      <div class="split-results">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Proposal History</h2>
+          </div>
+          <div class="upload-list" id="synthesisList"></div>
+        </div>
+        <div class="card" id="synthesisDetailCard">
+          <div class="muted" style="padding: 36px; text-align: center;">
+            Click <strong>Summarize Results &amp; Propose Solution</strong> to generate a full synthesis of all uploaded data, trials, checkpoints, and schematic knowledge.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRIALS LOG -->
+    <section id="tab-trials" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <h2 class="card-title">Log New Trial / Experiment</h2>
+        </div>
+        <form id="trialForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Title *</label>
+              <input type="text" id="trialTitle" required placeholder="e.g. Q0 Rabi amplitude sweep" />
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="trialCategory">
+                <option>Spectroscopy</option>
+                <option>Rabi</option>
+                <option>Ramsey</option>
+                <option>T1/T2</option>
+                <option>Flux</option>
+                <option>CZ/Coupling</option>
+                <option>Readout</option>
+                <option>Calibration</option>
+                <option>Task GHZ5</option>
+                <option>Task W5</option>
+                <option>Discovery</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Target Qubits (comma-sep)</label>
+              <input type="text" id="trialQubits" placeholder="e.g. 0, 1" />
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="trialStatus">
+                <option value="planned">Planned</option>
+                <option value="running">Running</option>
+                <option value="completed" selected>Completed</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Query #(s)</label>
+              <input type="text" id="trialQueries" placeholder="e.g. 12-32" />
+            </div>
+            <div class="field">
+              <label>Cost (Q)</label>
+              <input type="number" step="0.01" id="trialCost" value="0" />
+            </div>
+            <div class="field">
+              <label>Author</label>
+              <input type="text" id="trialAuthor" placeholder="Initials / name" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Parameters / Pulse Setup</label>
+              <textarea id="trialParams" rows="2" placeholder="freq=5.12 GHz, duration=40 ns, shots=200..."></textarea>
+            </div>
+            <div class="field">
+              <label>Outcome / Observations</label>
+              <textarea id="trialOutcome" rows="2" placeholder="Pi pulse at amp=0.42; clean |0>/|1> separation..."></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Trial to Log</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Logged Trials</h2>
+          <div style="display:flex; gap:8px;">
+            <select id="trialFilterStatus" style="width:auto;">
+              <option value="">All Statuses</option>
+              <option value="planned">Planned</option>
+              <option value="running">Running</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Trial</th>
+                <th>Qubits</th>
+                <th>Status</th>
+                <th>Queries / Q</th>
+                <th>Parameters &amp; Outcome</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trialsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CHECKPOINTS -->
+    <section id="tab-checkpoints" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <h2 class="card-title">Record Progress Checkpoint</h2>
+        </div>
+        <form id="checkpointForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Checkpoint Title *</label>
+              <input type="text" id="cpTitle" required placeholder="e.g. All 5 qubits calibrated + 3 pairs found" />
+            </div>
+            <div class="field">
+              <label>Best GHZ-5 Score (F')</label>
+              <input type="number" step="0.001" min="0" max="1" id="cpGhz5" value="0" />
+            </div>
+            <div class="field">
+              <label>Best W-5 Score (F')</label>
+              <input type="number" step="0.001" min="0" max="1" id="cpW5" value="0" />
+            </div>
+            <div class="field">
+              <label>Cumulative Q Spent</label>
+              <input type="number" step="0.1" min="0" id="cpQ" value="0" />
+            </div>
+            <div class="field">
+              <label>Confirmed Pairs (comma-sep)</label>
+              <input type="text" id="cpPairs" placeholder="e.g. 0-1, 1-2, 2-4" />
+            </div>
+            <div class="field">
+              <label>Author</label>
+              <input type="text" id="cpAuthor" placeholder="Initials / name" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Summary</label>
+              <textarea id="cpSummary" rows="2" placeholder="What was accomplished up to this checkpoint?"></textarea>
+            </div>
+            <div class="field">
+              <label>Key Discoveries / Laws</label>
+              <textarea id="cpFindings" rows="2" placeholder="Suspected hidden effects, exact frequencies, next blockers..."></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Checkpoint</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Checkpoint Timeline</h2>
+        </div>
+        <div class="timeline" id="checkpointsTimeline"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- QUBIT EDIT MODAL -->
+  <div id="qubitModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 class="card-title" id="qubitModalTitle">Edit Qubit</h2>
+        <button class="btn btn-sm" id="closeQubitModal">✕</button>
+      </div>
+      <form id="qubitEditForm">
+        <input type="hidden" id="editQubitId" />
+        <div class="form-grid">
+          <div class="field"><label>Frequency (GHz)</label><input type="text" id="eqFreq" placeholder="e.g. 5.142 ± 0.001" /></div>
+          <div class="field"><label>Anharmonicity α (MHz)</label><input type="text" id="eqAlpha" placeholder="e.g. -240" /></div>
+          <div class="field"><label>T1 (µs)</label><input type="text" id="eqT1" placeholder="e.g. 38.4 ± 2.5" /></div>
+          <div class="field"><label>T2 (µs)</label><input type="text" id="eqT2" placeholder="e.g. 22.1 ± 1.8" /></div>
+          <div class="field"><label>Drive Strength K_q</label><input type="text" id="eqDrive" placeholder="e.g. pi amp 0.42 @ 40ns" /></div>
+          <div class="field"><label>Flux Asymmetry d_q</label><input type="text" id="eqFlux" placeholder="e.g. 0.35" /></div>
+        </div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label>Readout Centers / Notes</label>
+          <textarea id="eqReadout" rows="2" placeholder="|0> center, |1> center, spread..."></textarea>
+        </div>
+        <div class="field" style="margin-bottom: 14px;">
+          <label>Suspected Anomalies / Alien Laws</label>
+          <textarea id="eqAnomalies" rows="2" placeholder="e.g. crosstalk with Q3, extra dephasing under flux..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" id="cancelQubitModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Qubit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

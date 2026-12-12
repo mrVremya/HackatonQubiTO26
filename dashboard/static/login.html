@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In · Artifact X-5 Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="login-badge">QuTOHack 2026 · LAN Lab Dashboard</div>
+    <h1>Artifact X-5</h1>
+    <p class="login-sub">Enter the team password to access the Alien Quantum Chip analysis &amp; experiment log.</p>
+
+    <form id="loginForm" class="login-form">
+      <label for="password">Access Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        placeholder="Enter alphanumeric team password"
+        autocomplete="current-password"
+        required
+        autofocus
+      />
+      <div id="loginError" class="form-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Unlock Dashboard</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errEl = document.getElementById("loginError");
+    const btn = document.getElementById("loginBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: document.getElementById("password").value }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.detail || "Invalid password");
+        }
+        window.location.href = "/";
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+        btn.disabled = false;
+        btn.textContent = "Unlock Dashboard";
+      }
+    });
+  </script>
+</body>
+</html>
