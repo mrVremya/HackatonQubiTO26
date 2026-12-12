@@ -105,3 +105,53 @@ with open("device_info.json", "w") as f:
    ./run_dashboard.sh
    ```
 3. Open the printed **LAN URL** (e.g. `http://<your-ip>:8000`) from any browser on the same network and sign in with `DASHBOARD_PASSWORD`.
+
+---
+
+## Phase 1: Core Single-Qubit Calibration (`phase1/`)
+
+The Phase 1 calibration suite characterizes all 5 qubits in parallel (IQ readout classifiers, exact flux-0 frequencies via anti-aliased quadrature Ramsey, error-amplified $\pi$/$\pi/2$ pulse amplitudes, $T_1$, $T_2^*$, and anomaly diagnostics) using only Python standard library + NumPy.
+
+### Per-Step Code & Result Layout
+
+Each calibration step is isolated in its own module under `phase1/steps/` and saves dashboard-compatible JSON files into its own per-step folder under `results/phase1/run_YYYYMMDD_HHMMSS/`:
+
+| Step | Module | Output File(s) under `results/phase1/run_YYYYMMDD_HHMMSS/` |
+|---|---|---|
+| 0 | `phase1/steps/step0_recon.py` | `step0_recon/device_info.json` |
+| 1 | `phase1/steps/step1_ground.py` | `step1_ground/ground_baseline.json` |
+| 2 (+2b) | `phase1/steps/step2_rabi_coarse.py` | `step2_rabi_coarse/rabi_coarse.json` (plus `freq_search_q<k>.json` & `rabi_reprobe.json` if a qubit is flat/detuned) |
+| 3 | `phase1/steps/step3_excited.py` | `step3_excited/excited_baseline.json` |
+| 4 | `phase1/steps/step4_ramsey.py` | `step4_ramsey/ramsey_x.json`, `step4_ramsey/ramsey_y.json` (idle `[0, 10, 40, 180, 900, 4500]` ns, ±50 MHz Nyquist) |
+| 5 | `phase1/steps/step5_rabi_refined.py` | `step5_rabi_refined/rabi_refined.json` |
+| 6 | `phase1/steps/step6_t1.py` | `step6_t1/t1_decay.json` |
+| Summary | `phase1/run_phase1.py` | `phase1_summary.json` (at the run root) |
+
+Shared pure-NumPy fitting routines live in `phase1/analysis.py`, shared atomic JSON storage & resume loaders in `phase1/storage.py`, and shared budget-guarded context in `phase1/context.py`.
+
+### Running Phase 1
+
+1. **Free Dry-Run (0 Q — always run first!):**
+   Quotes every planned query and simulation time via free endpoints (`dev.info`, `dev.pricing`, `dev.status`, `dev.quote`, `dev.quote_time`) and verifies `delta Q == 0`:
+   ```bash
+   .venv/bin/python phase1/run_phase1.py --dry-run
+   ```
+   (`--dry` is also accepted as a shorthand alias.)
+
+2. **Live Calibration Run (charged, ~19.57 Q nominal):**
+   Prints the quote & safety table and prompts `[y/N]` before spending any Q (pass `--yes` to skip the prompt):
+   ```bash
+   .venv/bin/python phase1/run_phase1.py --max-q 35
+   ```
+
+3. **Running a Subset of Steps or Resuming After an Interruption:**
+   Every experiment and sweep point is saved atomically immediately after completion. If a run is interrupted or you want to run additional steps without re-spending Q:
+   ```bash
+   .venv/bin/python phase1/run_phase1.py --resume-dir results/phase1/run_YYYYMMDD_HHMMSS
+   .venv/bin/python phase1/run_phase1.py --steps 4,5,6 --resume-dir results/phase1/run_YYYYMMDD_HHMMSS
+   ```
+
+4. **Running Unit Tests (100% offline, 0 Q):**
+   ```bash
+   .venv/bin/python -m unittest discover -s tests -v
+   ```
