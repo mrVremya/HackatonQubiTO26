@@ -90,6 +90,7 @@ def init_db() -> None:
                 drive_k TEXT DEFAULT '',
                 flux_d TEXT DEFAULT '',
                 readout_notes TEXT DEFAULT '',
+                best_iq TEXT DEFAULT '',
                 anomalies TEXT DEFAULT '',
                 updated_at TEXT NOT NULL
             );
@@ -123,6 +124,11 @@ def init_db() -> None:
         for col in ("c0_i", "c0_q", "c1_i", "c1_q"):
             if col not in existing_cols:
                 conn.execute(f"ALTER TABLE qubit_knowledge ADD COLUMN {col} REAL")
+
+        # Migrate existing DBs that lack best_iq
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(qubit_knowledge)").fetchall()}
+        if "best_iq" not in cols:
+            conn.execute("ALTER TABLE qubit_knowledge ADD COLUMN best_iq TEXT DEFAULT ''")
 
         # Seed Q0..Q4 rows if missing
         now = utc_now()
@@ -495,7 +501,7 @@ def update_qubit_knowledge(qubit_id: int, data: dict[str, Any]) -> dict[str, Any
             """
             UPDATE qubit_knowledge
             SET freq_ghz = ?, alpha_mhz = ?, t1_us = ?, t2_us = ?,
-                drive_k = ?, flux_d = ?, readout_notes = ?, anomalies = ?,
+                drive_k = ?, flux_d = ?, readout_notes = ?, best_iq = ?, anomalies = ?,
                 c0_i = ?, c0_q = ?, c1_i = ?, c1_q = ?, updated_at = ?
             WHERE qubit_id = ?
             """,
@@ -507,6 +513,7 @@ def update_qubit_knowledge(qubit_id: int, data: dict[str, Any]) -> dict[str, Any
                 str(data.get("drive_k", cur_d["drive_k"])),
                 str(data.get("flux_d", cur_d["flux_d"])),
                 str(data.get("readout_notes", cur_d["readout_notes"])),
+                str(data.get("best_iq", cur_d.get("best_iq", ""))),
                 str(data.get("anomalies", cur_d["anomalies"])),
                 _opt_float("c0_i"),
                 _opt_float("c0_q"),
@@ -600,5 +607,28 @@ def list_syntheses(limit: int = 20) -> list[dict[str, Any]]:
             d["input_stats"] = _parse_json(d.pop("input_stats_json", "{}"), {})
             out.append(d)
         return out
+    finally:
+        conn.close()
+
+
+def get_synthesis(synth_id: int) -> dict[str, Any] | None:
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM syntheses WHERE id = ?", (synth_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["input_stats"] = _parse_json(d.pop("input_stats_json", "{}"), {})
+        return d
+    finally:
+        conn.close()
+
+
+def delete_synthesis(synth_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.execute("DELETE FROM syntheses WHERE id = ?", (synth_id,))
+        conn.commit()
+        return cur.rowcount > 0
     finally:
         conn.close()

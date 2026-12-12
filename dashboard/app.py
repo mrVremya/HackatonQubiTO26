@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from dashboard import db, fitting, gemini_service, parser, qhack_sync
+from dashboard import db, fitting, gemini_service, parser, phase1_view, qhack_sync
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(REPO_ROOT / ".env")
@@ -204,6 +204,11 @@ def _apply_auto_knowledge(auto_k: dict[str, Any]) -> None:
                 db.update_qubit_knowledge(qid, {"alpha_mhz": formatted})
 
 
+def _apply_best_iq(parsed: dict[str, Any]) -> None:
+    for qid, iq_str in parser.extract_best_iq_updates(parsed).items():
+        db.update_qubit_knowledge(qid, {"best_iq": iq_str})
+
+
 @app.post("/api/uploads", dependencies=[Depends(require_auth)])
 async def api_upload_file(
     file: UploadFile = File(...),
@@ -228,7 +233,7 @@ async def api_upload_file(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to parse file: {exc}") from None
 
-    _apply_auto_knowledge(parsed.get("auto_knowledge", {}))
+    _apply_best_iq(parsed)
 
     upload_id = db.insert_upload(
         {
@@ -263,6 +268,8 @@ async def api_upload_file(
             gemini_error=ai_res["error"],
             extracted_findings=ai_res.get("extracted_findings", {}),
         )
+        if ai_res.get("extracted_findings"):
+            _apply_extracted_findings(ai_res["extracted_findings"])
 
     return db.get_upload(upload_id)
 
@@ -293,7 +300,7 @@ def api_upload_paste(body: PasteJsonRequest):
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to parse content: {exc}") from None
 
-    _apply_auto_knowledge(parsed.get("auto_knowledge", {}))
+    _apply_best_iq(parsed)
 
     upload_id = db.insert_upload(
         {
@@ -328,6 +335,8 @@ def api_upload_paste(body: PasteJsonRequest):
             gemini_error=ai_res["error"],
             extracted_findings=ai_res.get("extracted_findings", {}),
         )
+        if ai_res.get("extracted_findings"):
+            _apply_extracted_findings(ai_res["extracted_findings"])
 
     return db.get_upload(upload_id)
 
@@ -359,6 +368,8 @@ def api_reanalyze_upload(upload_id: int):
         gemini_error=ai_res["error"],
         extracted_findings=ai_res.get("extracted_findings", {}),
     )
+    if ai_res.get("extracted_findings"):
+        _apply_extracted_findings(ai_res["extracted_findings"])
     return db.get_upload(upload_id)
 
 
@@ -387,6 +398,22 @@ def api_sync_qhack(body: SyncQHackRequest):
 @app.post("/api/sync-results", dependencies=[Depends(require_auth)])
 def api_sync_results(body: SyncQHackRequest):
     return qhack_sync.sync_results_folder(run_ai=body.run_ai)
+
+
+# ---------- Phase 1 Per-Step Analysis ----------
+
+
+@app.get("/api/phase1/runs", dependencies=[Depends(require_auth)])
+def api_phase1_runs():
+    return phase1_view.list_phase1_runs()
+
+
+@app.get("/api/phase1/run/{run_name}", dependencies=[Depends(require_auth)])
+def api_phase1_run(run_name: str):
+    try:
+        return phase1_view.get_phase1_run_analysis(run_name)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
 
 
 # ---------- Physics Curve Fitting & IQ Analysis ----------
@@ -460,10 +487,17 @@ def api_fit_upload(upload_id: int, body: UploadFitRequest):
         xs, ys = fitting.extract_1d_signal_from_sweep(
             summary.get("sweep_points", []), body.qubit, body.signal
         )
-        res = fitting.run_curve_fit(body.model, xs, ys)
+        x_label = summary.get("x_label", "x")
+        res = fitting.run_curve_fit(
+            body.model,
+            xs,
+            ys,
+            filename=rec.get("original_name", ""),
+            x_label=x_label,
+        )
         res["data_x"] = xs
         res["data_y"] = ys
-        res["x_label"] = summary.get("x_label", "x")
+        res["x_label"] = x_label
         res["y_label"] = f"Q{body.qubit} ({body.signal})"
         return res
     except Exception as exc:
@@ -483,7 +517,7 @@ def api_fit_custom(body: CustomFitRequest):
     if len(body.x) != len(body.y):
         raise HTTPException(status_code=400, detail="x and y must have the same length")
     try:
-        res = fitting.run_curve_fit(body.model, body.x, body.y)
+        res = fitting.run_curve_fit(body.model, body.x, body.y, x_label=body.x_label)
         res["data_x"] = body.x
         res["data_y"] = body.y
         res["x_label"] = body.x_label
@@ -531,6 +565,34 @@ class SynthesizeRequest(BaseModel):
     focus_prompt: str = ""
 
 
+def _apply_extracted_findings(extracted: dict[str, Any]) -> None:
+    """Apply Gemini-extracted qubit parameters and pair statuses to Overview & Schematic."""
+    if not isinstance(extracted, dict):
+        return
+    qubits = extracted.get("qubits") or {}
+    if isinstance(qubits, dict):
+        for q_key, fields in qubits.items():
+            try:
+                qid = int(str(q_key).lstrip("qQ"))
+            except ValueError:
+                continue
+            if isinstance(fields, dict) and fields:
+                db.update_qubit_knowledge(qid, fields)
+    pairs = extracted.get("pairs") or []
+    if isinstance(pairs, list):
+        for p in pairs:
+            if not isinstance(p, dict):
+                continue
+            status_val = p.get("status")
+            if status_val in ("unknown", "suspected", "coupled", "uncoupled"):
+                try:
+                    db.update_coupled_pair(
+                        int(p["q_a"]), int(p["q_b"]), status_val, str(p.get("notes", ""))
+                    )
+                except Exception:
+                    pass
+
+
 @app.post("/api/synthesize", dependencies=[Depends(require_auth)])
 def api_synthesize(body: SynthesizeRequest):
     uploads = db.list_uploads(include_summary=False)
@@ -545,6 +607,8 @@ def api_synthesize(body: SynthesizeRequest):
         schematic=schematic,
         focus_prompt=body.focus_prompt.strip(),
     )
+    if res.get("extracted_findings"):
+        _apply_extracted_findings(res["extracted_findings"])
     saved = db.insert_synthesis(
         focus_prompt=body.focus_prompt.strip(),
         gemini_model=res["model"],
@@ -563,6 +627,34 @@ def api_synthesize(body: SynthesizeRequest):
 @app.get("/api/syntheses", dependencies=[Depends(require_auth)])
 def api_list_syntheses():
     return db.list_syntheses(limit=25)
+
+
+@app.delete("/api/syntheses/{synth_id}", dependencies=[Depends(require_auth)])
+def api_delete_synthesis(synth_id: int):
+    if not db.delete_synthesis(synth_id):
+        raise HTTPException(status_code=404, detail="Report not found")
+    return {"ok": True}
+
+
+@app.post("/api/syntheses/{synth_id}/apply-schematic", dependencies=[Depends(require_auth)])
+def api_apply_synthesis_to_schematic(synth_id: int):
+    synth = db.get_synthesis(synth_id)
+    if not synth:
+        raise HTTPException(status_code=404, detail="Report not found")
+    md = synth.get("full_markdown") or ""
+    if not md.strip():
+        raise HTTPException(status_code=400, detail="Report has no content to extract")
+    res = gemini_service.extract_schematic_from_report_with_gemini(md)
+    if res["status"] != "ok":
+        raise HTTPException(status_code=502, detail=f"Extraction failed: {res['error']}")
+    extracted = res["extracted_findings"]
+    _apply_extracted_findings(extracted)
+    return {
+        "ok": True,
+        "model": res["model"],
+        "extracted": extracted,
+        "schematic": db.get_schematic(),
+    }
 
 
 # ---------- Trials ----------

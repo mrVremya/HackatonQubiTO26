@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import re
 import ssl
 import urllib.error
 import urllib.request
@@ -51,6 +52,7 @@ def _call_gemini(
     system_instruction: str = ARTIFACT_X5_SYSTEM_PROMPT,
     temperature: float = 0.25,
     max_output_tokens: int = 2400,
+    response_mime_type: str | None = None,
 ) -> tuple[str, str, list[str]]:
     """Call Gemini generateContent with automatic model downgrade fallback.
 
@@ -61,13 +63,17 @@ def _call_gemini(
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured in .env")
 
+    gen_cfg: dict[str, Any] = {
+        "temperature": temperature,
+        "maxOutputTokens": max_output_tokens,
+    }
+    if response_mime_type:
+        gen_cfg["responseMimeType"] = response_mime_type
+
     payload = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": temperature,
-            "maxOutputTokens": max_output_tokens,
-        },
+        "generationConfig": gen_cfg,
     }
     body = json.dumps(payload).encode("utf-8")
     ctx = _ssl_context()
@@ -272,16 +278,30 @@ Produce a clear, executive-ready Markdown report with these exact sections:
    - Rough $Q$ budget justification (remember $Q_0 = 600$, keep shots economical!),
    - What result will confirm or falsify the hypothesis.
 4. **Discovery Report Readiness Check** — which claims/estimates look safe to submit vs. which need more evidence before risking wrong-claim penalties.
-5. **Visual Topology / Circuit Diagram** — include a concise ```mermaid diagram (`graph LR` or `flowchart LR`) illustrating the current known 5-qubit connectivity and/or proposed GHZ-5 / W-5 entangling sequence."""
+5. **Visual Topology / Circuit Diagram** — include a concise ```mermaid diagram (`graph LR` or `flowchart LR`) illustrating the current known 5-qubit connectivity and/or proposed GHZ-5 / W-5 entangling sequence.
+
+At the very end of your response, append a single fenced block in this exact format containing all confirmed/updated qubit parameters and pair coupling statuses so the Overview & Schematic can auto-update (omit fields with no evidence):
+```json:schematic_update
+{{
+  "qubits": {{
+    "0": {{"freq_ghz": "...", "alpha_mhz": "...", "t1_us": "...", "t2_us": "...", "drive_k": "...", "flux_d": "...", "readout_notes": "...", "anomalies": "..."}}
+  }},
+  "pairs": [
+    {{"q_a": 0, "q_b": 1, "status": "coupled|uncoupled|suspected", "notes": "..."}}
+  ]
+}}
+```"""
 
     try:
         model, text, fallback_errs = _call_gemini(prompt, temperature=0.3, max_output_tokens=3200)
+        cleaned_text, extracted = _extract_schematic_update(text)
         if fallback_errs:
-            text += f"\n\n---\n*Model fallback note: used `{model}` after {len(fallback_errs)} earlier model attempt(s) failed.*"
+            cleaned_text += f"\n\n---\n*Model fallback note: used `{model}` after {len(fallback_errs)} earlier model attempt(s) failed.*"
         return {
             "status": "ok",
             "model": model,
-            "full_markdown": text,
+            "full_markdown": cleaned_text,
+            "extracted_findings": extracted,
             "error": "",
         }
     except Exception as exc:
@@ -289,5 +309,58 @@ Produce a clear, executive-ready Markdown report with these exact sections:
             "status": "error",
             "model": "",
             "full_markdown": "",
+            "extracted_findings": {},
             "error": str(exc),
         }
+
+
+def extract_schematic_from_report_with_gemini(report_markdown: str) -> dict[str, Any]:
+    """Use Gemini to extract structured Q0-Q4 parameters and coupled pairs from an existing report."""
+    # First check if the report already contains an embedded json:schematic_update block
+    _, embedded = _extract_schematic_update(report_markdown)
+    if embedded and (embedded.get("qubits") or embedded.get("pairs")):
+        return {"status": "ok", "model": "embedded", "extracted_findings": embedded, "error": ""}
+
+    prompt = f"""Extract all concrete Artifact X-5 qubit parameters (Q0..Q4) and coupled-pair statuses mentioned in the following report.
+
+Return ONLY a single JSON object (inside ```json ... ``` or raw JSON) with this exact schema:
+{{
+  "qubits": {{
+    "0": {{
+      "freq_ghz": "...",
+      "alpha_mhz": "...",
+      "t1_us": "...",
+      "t2_us": "...",
+      "drive_k": "...",
+      "flux_d": "...",
+      "readout_notes": "...",
+      "anomalies": "..."
+    }}
+  }},
+  "pairs": [
+    {{"q_a": 0, "q_b": 1, "status": "coupled|uncoupled|suspected", "notes": "..."}}
+  ]
+}}
+
+Rules:
+- Only include keys/qubits/pairs that have actual values stated in the report. Omit unknown/missing fields.
+- Keep values concise (e.g. "5.480 GHz", "38.4 ± 2.5", "pi_amp=0.42 @ 40ns").
+
+### Report Text
+{report_markdown[:18000]}"""
+
+    try:
+        model, text, _ = _call_gemini(
+            prompt,
+            temperature=0.1,
+            max_output_tokens=2400,
+            response_mime_type="application/json",
+        )
+        m = re.search(r"```(?:json(?::schematic_update)?)?\s*(\{[\s\S]*?\})\s*```", text)
+        raw_json = m.group(1) if m else text[text.find("{") : text.rfind("}") + 1]
+        parsed = json.loads(raw_json)
+        if not isinstance(parsed, dict):
+            raise ValueError("Gemini did not return a JSON object")
+        return {"status": "ok", "model": model, "extracted_findings": parsed, "error": ""}
+    except Exception as exc:
+        return {"status": "error", "model": "", "extracted_findings": {}, "error": str(exc)}

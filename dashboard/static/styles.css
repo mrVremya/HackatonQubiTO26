@@ -520,3 +520,34 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
   z-index: 200;
 }
+
+/* Warning Banners */
+.warning-banner {
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  border-left: 4px solid #d97706;
+  color: #92400e;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+.warning-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.warning-banner ul {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+.warning-banner li {
+  margin-bottom: 4px;
+}
+.warning-banner li:last-child {
+  margin-bottom: 0;
+}

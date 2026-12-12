@@ -401,3 +401,40 @@ def build_compact_digest_for_ai(parsed: dict[str, Any], filename: str) -> str:
         "summary": summary,
     }
     return json.dumps(payload, indent=2)[:18000]
+
+
+def extract_best_iq_updates(parsed: dict[str, Any]) -> dict[int, str]:
+    """Extract compact best-IQ summary strings per qubit from parsed experiment/sweep data."""
+    summary = parsed.get("summary") or {}
+    kind = summary.get("kind")
+    updates: dict[int, str] = {}
+
+    if kind == "experiment" and isinstance(summary.get("per_qubit"), dict):
+        for q_str, st in summary["per_qubit"].items():
+            try:
+                qid = int(q_str)
+            except Exception:
+                continue
+            if not isinstance(st, dict) or st.get("shots", 0) == 0:
+                continue
+            updates[qid] = (
+                f"mean=({st.get('mean_i')}, {st.get('mean_q')}) "
+                f"elong={st.get('elongation_ratio')} ({st.get('shots')} shots)"
+            )
+    elif kind == "sweep" and isinstance(summary.get("sweep_points"), list):
+        pts = summary["sweep_points"]
+        for qid in summary.get("qubits") or []:
+            q_str = str(qid)
+            vals = []
+            for p in pts:
+                m = (p.get("means") or {}).get(q_str)
+                if m and m.get("mean_i") is not None and m.get("mean_q") is not None:
+                    vals.append((p.get("x"), float(m["mean_i"]), float(m["mean_q"]), float(m.get("mean_mag") or 0.0)))
+            if vals:
+                best_pt = max(vals, key=lambda v: v[3])
+                min_pt = min(vals, key=lambda v: v[3])
+                span = math.hypot(best_pt[1] - min_pt[1], best_pt[2] - min_pt[2])
+                updates[int(qid)] = (
+                    f"ΔIQ={span:.3f} | max=({best_pt[1]:.3f}, {best_pt[2]:.3f}) @ x={best_pt[0]}"
+                )
+    return updates

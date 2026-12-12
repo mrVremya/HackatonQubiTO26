@@ -63,6 +63,10 @@ from phase2.common import (
     validate_shots,
 )
 from phase3_ghz.simulator import (
+    CAL_PULSE_NS,
+    DEFAULT_ENTANGLE_ORDER,
+    DEFAULT_PARITY_SPOKE_PULSE_NS,
+    DEFAULT_SPOKE_PULSE_NS,
     DIM,
     N_QUBITS,
     ChipModel,
@@ -80,6 +84,7 @@ from qhack_client import ConnectionLost, Device, QHackError, Result
 DEFAULT_OUTPUT_DIR = Path("results/phase3_ghz/run_01/step2_ghz5")
 DEFAULT_COHERENCE_SUMMARY = Path("results/phase2/run_01/step3_coherence_long/coherence_summary.json")
 DEFAULT_CZ_TOPOLOGY = Path("results/phase2/run_01/step1_cz_topology/cz_topology_summary.json")
+DEFAULT_QUICK_CONFIRM = Path("results/phase2/run_01/step8_quick_confirm/quick_confirm_summary.json")
 DEFAULT_CAL_SUMMARY = Path("results/phase3_ghz/run_01/step1_cz_cnot_cal/cz_cnot_cal_summary.json")
 DEFAULT_MAX_Q = 15.0
 TASK_SUBMIT_COST_Q = 5.0
@@ -327,13 +332,68 @@ def _apply_step1_cz_cal_to_model(
                 model.cz_angle_scale[(0, k)] = float(theta_0k) / math.pi
 
 
+def _select_cnot_duration_from_cal(
+    cal_rec: Mapping[str, Any] | None,
+    cal_data: Mapping[str, Any] | None,
+) -> tuple[float | None, str | None]:
+    """Select the fastest hardware-verified selective CNOT duration from Step 1 calibration.
+
+    When Q0 had drag=0 during Step 1, raw Q3 flip probabilities were penalized by Q0 prep error,
+    while post-selected `p1_q3_when_q0_1_ps` directly measures Q3's conditional flip fidelity.
+    Prefer the shortest candidate with `leakage_ok` and `p1_q3_when_q0_1_ps >= 0.95`.
+    """
+    if isinstance(cal_data, Mapping):
+        sel = cal_data.get("selective_cnot")
+        if isinstance(sel, Mapping) and isinstance(sel.get("candidates"), list):
+            passing: list[float] = []
+            for cand in sel["candidates"]:
+                if not isinstance(cand, Mapping):
+                    continue
+                dur = cand.get("duration_ns")
+                ps_flip = cand.get("p1_q3_when_q0_1_ps")
+                leak_ok = bool(cand.get("leakage_ok"))
+                if dur is not None and leak_ok and ps_flip is not None and float(ps_flip) >= 0.95:
+                    passing.append(float(dur))
+            if passing:
+                return min(passing), "step1_cz_cnot_cal_postselected"
+    if isinstance(cal_rec, Mapping) and "cnot_duration_ns" in cal_rec:
+        return float(cal_rec["cnot_duration_ns"]), "step1_cz_cnot_cal"
+    return None, None
+
+
+def _q1_active_duration_ns(ops: Sequence[Mapping[str, Any]], nominal_cz_ns: float = 200.0) -> float:
+    """Return time (ns) from Q1's first operation to the end of the sequence."""
+    t_now = 0.0
+    t_q1_start: float | None = None
+    for op in ops:
+        kind = str(op.get("op", ""))
+        if kind == "pulse":
+            dur = float(op.get("duration_ns", 0.0))
+            if int(op.get("qubit", -1)) == 1 and t_q1_start is None:
+                t_q1_start = t_now
+            t_now += dur
+        elif kind == "cz":
+            dur = float(op.get("duration_ns") if op.get("duration_ns") is not None else nominal_cz_ns)
+            qs = op.get("qubits", [])
+            if 1 in qs and t_q1_start is None:
+                t_q1_start = t_now
+            t_now += dur
+        elif kind == "idle":
+            t_now += float(op.get("duration_ns", 0.0))
+    return 0.0 if t_q1_start is None else float(t_now - t_q1_start)
+
+
 def _run_offline_digital_twin(
     model: ChipModel,
     params: Mapping[int, Mapping[str, Any]],
     *,
     cnot_duration_override: float | None,
     cal_rec: Mapping[str, Any] | None,
+    cal_data: Mapping[str, Any] | None = None,
     hub_parity_ns: float,
+    layout: str = "jit_q1_last",
+    spoke_pulse_ns: float | None = None,
+    qubit_drag_ns: Mapping[int, float] | None = None,
     out_dir: Path,
     sources_meta: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -341,6 +401,12 @@ def _run_offline_digital_twin(
     spoke_phase2: dict[int, float] = {1: math.pi, 2: math.pi, 4: math.pi}
     cz_durs: dict[int, float] = {1: model.nominal_cz_ns, 2: model.nominal_cz_ns, 4: model.nominal_cz_ns}
     q3_f1 = float(params[3]["freq_ghz"]) + model.zz_03_mhz() * 1e-3
+    drag_map = dict(qubit_drag_ns) if qubit_drag_ns is not None else dict(model.qubit_drag_ns)
+    eff_spoke_ns = (
+        float(spoke_pulse_ns)
+        if spoke_pulse_ns is not None
+        else (DEFAULT_SPOKE_PULSE_NS if layout == "jit_q1_last" else CAL_PULSE_NS)
+    )
 
     if cal_rec:
         if "q3_freq_q0_1_ghz" in cal_rec:
@@ -360,15 +426,20 @@ def _run_offline_digital_twin(
         params,
         cz_durations_ns=cz_durs,
         spoke_phase2_rad=spoke_phase2,
+        spoke_pulse_ns=eff_spoke_ns,
+        qubit_drag_ns=drag_map,
+        layout=layout,
+        entangle_order=DEFAULT_ENTANGLE_ORDER,
         include_decoherence=True,
     )
 
+    cal_cnot_ns, cal_cnot_src = _select_cnot_duration_from_cal(cal_rec, cal_data)
     if cnot_duration_override is not None:
         chosen_cnot_ns = float(cnot_duration_override)
         cnot_source = "cli_override"
-    elif cal_rec and "cnot_duration_ns" in cal_rec:
-        chosen_cnot_ns = float(cal_rec["cnot_duration_ns"])
-        cnot_source = "step1_cz_cnot_cal"
+    elif cal_cnot_ns is not None and cal_cnot_src is not None:
+        chosen_cnot_ns = float(cal_cnot_ns)
+        cnot_source = cal_cnot_src
     else:
         chosen_cnot_ns = float(opt["best_duration_ns"])
         cnot_source = "offline_simulator_optimum"
@@ -380,6 +451,22 @@ def _run_offline_digital_twin(
         cz_durations_ns=cz_durs,
         spoke_phase2_rad=spoke_phase2,
         q3_freq_q0_1_ghz=q3_f1,
+        spoke_pulse_ns=eff_spoke_ns,
+        qubit_drag_ns=drag_map,
+        layout=layout,
+        entangle_order=DEFAULT_ENTANGLE_ORDER,
+        nominal_cz_ns=model.nominal_cz_ns,
+    )
+    legacy_batch_ops = build_selective_cnot_ghz5_ops(
+        params,
+        zz_03_mhz=model.zz_03_mhz(),
+        cnot_duration_ns=float(cal_rec["cnot_duration_ns"]) if (cal_rec and "cnot_duration_ns" in cal_rec) else 120.0,
+        cz_durations_ns=cz_durs,
+        spoke_phase2_rad=spoke_phase2,
+        q3_freq_q0_1_ghz=q3_f1,
+        spoke_pulse_ns=CAL_PULSE_NS,
+        qubit_drag_ns={q: 0.0 for q in ALL_QUBITS},
+        layout="batch",
         nominal_cz_ns=model.nominal_cz_ns,
     )
     tb_ops = build_textbook_4cz_ghz5_ops(params)
@@ -388,6 +475,9 @@ def _run_offline_digital_twin(
     sel_fid_noisy = ghz5_fidelity(sel_sim_noisy["rho"])
     sel_sim_ideal = simulate_ops(sel_ops, model, include_decoherence=False)
     sel_fid_ideal = ghz5_fidelity(sel_sim_ideal["rho"])
+
+    leg_sim_noisy = simulate_ops(legacy_batch_ops, model, include_decoherence=True)
+    leg_fid_noisy = ghz5_fidelity(leg_sim_noisy["rho"])
 
     tb_sim_noisy = simulate_ops(tb_ops, model, include_decoherence=True)
     tb_fid_noisy = ghz5_fidelity(tb_sim_noisy["rho"])
@@ -404,20 +494,28 @@ def _run_offline_digital_twin(
     )
 
     f_sel = float(sel_fid_noisy["fidelity"])
+    f_leg = float(leg_fid_noisy["fidelity"])
     f_tb = float(tb_fid_noisy["fidelity"])
     f_prime_est = max(0.0, (f_sel - f_tb) / max(1.0 - f_tb, 1e-9))
+    q1_active_new = _q1_active_duration_ns(sel_ops, model.nominal_cz_ns)
+    q1_active_old = _q1_active_duration_ns(legacy_batch_ops, model.nominal_cz_ns)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     circuit_payload = {
         "task_id": "ghz5",
-        "strategy": "alien_aware_selective_cnot",
+        "strategy": f"alien_aware_selective_cnot_{layout}",
+        "layout": layout,
+        "entangle_order": list(DEFAULT_ENTANGLE_ORDER) if layout == "jit_q1_last" else [1, 2, 4, 3],
         "timestamp_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(),
         "cnot_duration_ns": chosen_cnot_ns,
         "cnot_duration_source": cnot_source,
+        "spoke_pulse_ns": eff_spoke_ns,
+        "qubit_drag_ns": {str(q): float(drag_map.get(q, 0.0)) for q in ALL_QUBITS},
         "q3_freq_q0_1_ghz": q3_f1,
         "zz_03_mhz": model.zz_03_mhz(),
         "spoke_phase2_rad": {str(k): v for k, v in spoke_phase2.items()},
         "cz_durations_ns": {str(k): v for k, v in cz_durs.items()},
+        "q1_active_duration_ns": round(q1_active_new, 2),
         "total_duration_ns": float(sel_sim_noisy["total_duration_ns"]),
         "n_operations": len(sel_ops),
         "sources": dict(sources_meta),
@@ -433,15 +531,26 @@ def _run_offline_digital_twin(
             "pi_amps": {str(q): model.pi_amps[q] for q in ALL_QUBITS},
             "t1_us": {str(q): model.t1_us[q] for q in ALL_QUBITS},
             "t2_us": {str(q): model.effective_t2_us(q) for q in ALL_QUBITS},
+            "qubit_drag_ns": {str(q): float(drag_map.get(q, 0.0)) for q in ALL_QUBITS},
             "zz_03_mhz": model.zz_03_mhz(),
             "coupled_pairs": sorted([list(p) for p in model.coupled_pairs]),
         },
         "selective_cnot_ghz5": {
+            "layout": layout,
+            "spoke_pulse_ns": eff_spoke_ns,
             "cnot_duration_ns": chosen_cnot_ns,
             "cnot_duration_source": cnot_source,
+            "q1_active_duration_ns": round(q1_active_new, 2),
             "total_duration_ns": float(sel_sim_noisy["total_duration_ns"]),
             "noisy": sel_fid_noisy,
             "unitary_ideal": sel_fid_ideal,
+        },
+        "legacy_batch_ghz5": {
+            "layout": "batch",
+            "spoke_pulse_ns": CAL_PULSE_NS,
+            "q1_active_duration_ns": round(q1_active_old, 2),
+            "total_duration_ns": float(leg_sim_noisy["total_duration_ns"]),
+            "noisy": leg_fid_noisy,
         },
         "textbook_4cz_ghz5": {
             "total_duration_ns": float(tb_sim_noisy["total_duration_ns"]),
@@ -450,6 +559,8 @@ def _run_offline_digital_twin(
         },
         "comparison": {
             "fidelity_gain_abs": round(f_sel - f_tb, 6),
+            "fidelity_gain_vs_legacy_batch_abs": round(f_sel - f_leg, 6),
+            "q1_active_time_saved_ns": round(q1_active_old - q1_active_new, 2),
             "estimated_leaderboard_f_prime": round(f_prime_est, 4),
             "duration_saved_ns": round(
                 float(tb_sim_noisy["total_duration_ns"] - sel_sim_noisy["total_duration_ns"]), 2
@@ -458,6 +569,7 @@ def _run_offline_digital_twin(
         "cnot_duration_optimization": opt,
         "parity_readout_simulation": {
             "hub_pulse_ns": float(hub_parity_ns),
+            "spoke_pulse_ns": float(DEFAULT_PARITY_SPOKE_PULSE_NS),
             "true_coherence": round(float(sel_fid_noisy["coherence"]), 5),
             "simulated_measured_coherence": round(float(parity_sim["coherence_measured"]), 5),
             "simulated_branch_resolved_coherence": round(
@@ -477,41 +589,58 @@ def _run_offline_digital_twin(
 
 def _print_sim_report(sim: Mapping[str, Any], out_dir: Path) -> None:
     sel = sim["selective_cnot_ghz5"]
+    leg = sim.get("legacy_batch_ghz5")
     tb = sim["textbook_4cz_ghz5"]
     comp = sim["comparison"]
     par = sim["parity_readout_simulation"]
+    mdl = sim["model"]
 
-    print("=" * 82)
+    print("=" * 88)
     print("Phase 3 — 5-Qubit Lindblad Digital Twin Comparison (0 Q — 100% Offline)")
-    print("=" * 82)
     print(
-        f"{'Circuit':<26} | {'Dur (ns)':>8} | {'F (noisy)':>9} | {'F (ideal)':>9} | "
+        f"Model: T2(Q1) = {mdl['t2_us']['1']:.2f} us  |  Q0 drag = {mdl.get('qubit_drag_ns', {}).get('0', 0.0):+.2f} ns  |  "
+        f"ZZ(0,3) = +{mdl['zz_03_mhz']:.2f} MHz"
+    )
+    print("=" * 88)
+    print(
+        f"{'Circuit':<28} | {'Dur (ns)':>8} | {'F (noisy)':>9} | {'F (ideal)':>9} | "
         f"{'P(00000)':>8} | {'P(11111)':>8} | {'Coh C':>7}"
     )
-    print("-" * 82)
+    print("-" * 88)
+    sel_label = f"Selective-CNOT ({sel.get('layout', 'jit')})"
     print(
-        f"{'Selective-CNOT ghz5':<26} | {sel['total_duration_ns']:8.1f} | "
+        f"{sel_label:<28} | {sel['total_duration_ns']:8.1f} | "
         f"{sel['noisy']['fidelity']:9.5f} | {sel['unitary_ideal']['fidelity']:9.5f} | "
         f"{sel['noisy']['p00000']:8.4f} | {sel['noisy']['p11111']:8.4f} | "
         f"{sel['noisy']['coherence']:7.4f}"
     )
+    if isinstance(leg, Mapping):
+        print(
+            f"{'Legacy #213 (batch, 40ns)':<28} | {leg['total_duration_ns']:8.1f} | "
+            f"{leg['noisy']['fidelity']:9.5f} | {'—':>9} | "
+            f"{leg['noisy']['p00000']:8.4f} | {leg['noisy']['p11111']:8.4f} | "
+            f"{leg['noisy']['coherence']:7.4f}"
+        )
     print(
-        f"{'Textbook 4-CZ ghz5':<26} | {tb['total_duration_ns']:8.1f} | "
+        f"{'Textbook 4-CZ ghz5':<28} | {tb['total_duration_ns']:8.1f} | "
         f"{tb['noisy']['fidelity']:9.5f} | {tb['unitary_ideal']['fidelity']:9.5f} | "
         f"{tb['noisy']['p00000']:8.4f} | {tb['noisy']['p11111']:8.4f} | "
         f"{tb['noisy']['coherence']:7.4f}"
     )
-    print("-" * 82)
+    print("-" * 88)
     print(
         f"Gain vs Textbook : +{comp['fidelity_gain_abs'] * 100:.2f} pct pts  |  "
-        f"Est. F' = {comp['estimated_leaderboard_f_prime']:.3f}  |  "
-        f"Saved = {comp['duration_saved_ns']:.0f} ns"
+        f"Gain vs #213 Batch: +{comp.get('fidelity_gain_vs_legacy_batch_abs', 0.0) * 100:.2f} pct pts  |  "
+        f"Est. F' = {comp['estimated_leaderboard_f_prime']:.3f}"
     )
     print(
-        f"Selective CNOT   : T_sel = {sel['cnot_duration_ns']:.1f} ns ({sel['cnot_duration_source']})"
+        f"Timing & Pulses  : spoke = {sel.get('spoke_pulse_ns', 40.0):.1f} ns, "
+        f"CNOT = {sel['cnot_duration_ns']:.1f} ns ({sel['cnot_duration_source']}), "
+        f"Q1 active = {sel.get('q1_active_duration_ns', 0.0):.1f} ns "
+        f"(saved {comp.get('q1_active_time_saved_ns', 0.0):.1f} ns)"
     )
     print(
-        f"Parity Twin Check: hub = {par['hub_pulse_ns']:.1f} ns + ZZ-revival -> "
+        f"Parity Twin Check: hub = {par['hub_pulse_ns']:.1f} ns, spoke = {par.get('spoke_pulse_ns', 15.0):.1f} ns + ZZ-revival -> "
         f"C_sim = {par['simulated_measured_coherence']:.4f} vs C_true = {par['true_coherence']:.4f} "
         f"({par['recovery_ratio'] * 100:.1f}% recovery)"
     )
@@ -524,7 +653,7 @@ def _print_sim_report(sim: Mapping[str, Any], out_dir: Path) -> None:
             f"P0+P1 = {r['p00000'] + r['p11111']:.4f}, C = {r['coherence']:.4f}{mark}"
         )
     print(f"Saved circuit & twin report to: {out_dir}")
-    print("=" * 82)
+    print("=" * 88)
 
 
 def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int:
@@ -547,10 +676,41 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         help="Phase 2 Step 1 CZ topology summary JSON.",
     )
     ap.add_argument(
+        "--quick-confirm",
+        type=Path,
+        default=DEFAULT_QUICK_CONFIRM,
+        help="Optional Phase 2 Step 8 quick-confirm summary JSON (Q0 DRAG & Q1 short echo).",
+    )
+    ap.add_argument(
         "--cal-summary",
         type=Path,
         default=DEFAULT_CAL_SUMMARY,
         help="Optional Phase 3 Step 1 CZ/CNOT calibration summary JSON.",
+    )
+    ap.add_argument(
+        "--layout",
+        type=str,
+        choices=("jit_q1_last", "batch"),
+        default="jit_q1_last",
+        help="Circuit layout: 'jit_q1_last' (default, Q4->Q2->Q3->Q1) or legacy 'batch'.",
+    )
+    ap.add_argument(
+        "--spoke-pulse-ns",
+        type=float,
+        default=None,
+        help="Spoke pi/2 pulse duration in ns (default: 12.0 ns for jit_q1_last, 40.0 ns for batch).",
+    )
+    ap.add_argument(
+        "--q0-drag",
+        type=float,
+        default=None,
+        help="Override Q0 DRAG coefficient in ns (default: from quick_confirm_summary.json, -2.5 ns).",
+    )
+    ap.add_argument(
+        "--t2-q1-us",
+        type=float,
+        default=None,
+        help="Optional override for Q1 T2 in us in the offline digital twin.",
     )
     ap.add_argument(
         "--output-dir",
@@ -653,11 +813,42 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
     ):
         print("Error: --hub-parity-ns must be finite and in [0.5, 1000.0] ns.", file=sys.stderr)
         return 1
+    if args.spoke_pulse_ns is not None and (
+        not math.isfinite(float(args.spoke_pulse_ns))
+        or float(args.spoke_pulse_ns) < 0.5
+        or float(args.spoke_pulse_ns) > 1000.0
+    ):
+        print("Error: --spoke-pulse-ns must be finite and in [0.5, 1000.0] ns.", file=sys.stderr)
+        return 1
+    if args.q0_drag is not None and (
+        not math.isfinite(float(args.q0_drag)) or abs(float(args.q0_drag)) > 5.0
+    ):
+        print("Error: --q0-drag must be finite and in [-5.0, 5.0] ns.", file=sys.stderr)
+        return 1
+    if args.t2_q1_us is not None and (
+        not math.isfinite(float(args.t2_q1_us)) or float(args.t2_q1_us) <= 0.0
+    ):
+        print("Error: --t2-q1-us must be finite and > 0.", file=sys.stderr)
+        return 1
 
     try:
         params, sources = load_calibrated_params(args.summary, args.zz_summary, args.q3_recal)
     except FileNotFoundError as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    eff_spoke_ns = (
+        float(args.spoke_pulse_ns)
+        if args.spoke_pulse_ns is not None
+        else (DEFAULT_SPOKE_PULSE_NS if args.layout == "jit_q1_last" else CAL_PULSE_NS)
+    )
+    spoke_max_amp = max(float(params[k]["pi2_amp"]) for k in (1, 2, 4)) * (CAL_PULSE_NS / eff_spoke_ns)
+    if spoke_max_amp > 1.0:
+        print(
+            f"Error: --spoke-pulse-ns={eff_spoke_ns:.2f} ns is too short — "
+            f"requires spoke pi/2 amplitude {spoke_max_amp:.3f} > 1.0 hardware limit.",
+            file=sys.stderr,
+        )
         return 1
 
     hub_max_amp = max(float(params[0]["pi2_amp"]), float(params[3]["pi2_amp"])) * (
@@ -671,16 +862,24 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         )
         return 1
 
+    qc_path = resolve_path(args.quick_confirm) if args.quick_confirm is not None else None
     model = ChipModel.from_measured_results(
         summary_path=resolve_path(args.summary),
         zz_summary_path=resolve_path(args.zz_summary),
         q3_recal_path=resolve_path(args.q3_recal),
         coherence_summary_path=resolve_path(args.coherence_summary),
         cz_topology_path=resolve_path(args.cz_topology),
+        quick_confirm_path=qc_path,
     )
+    if args.q0_drag is not None:
+        model.qubit_drag_ns[0] = float(args.q0_drag)
+    if args.t2_q1_us is not None:
+        model.t2_us[1] = float(args.t2_q1_us)
+
     cal_rec, cal_data, cal_source = _load_step1_cal_overrides(args.cal_summary)
     _apply_step1_cz_cal_to_model(model, cal_data)
     sources["phase3_step1_cal_source"] = cal_source
+    sources["phase2_quick_confirm_source"] = str(qc_path) if (qc_path is not None and qc_path.exists()) else "none"
 
     out_dir = resolve_path(args.output_dir)
     sel_ops, sim_comparison = _run_offline_digital_twin(
@@ -688,7 +887,11 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         params,
         cnot_duration_override=args.cnot_duration_ns,
         cal_rec=cal_rec,
+        cal_data=cal_data,
         hub_parity_ns=args.hub_parity_ns,
+        layout=args.layout,
+        spoke_pulse_ns=eff_spoke_ns,
+        qubit_drag_ns=model.qubit_drag_ns,
         out_dir=out_dir,
         sources_meta=sources,
     )

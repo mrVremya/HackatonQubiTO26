@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head>
 <body>
@@ -24,6 +27,7 @@
         <button class="nav-tab active" data-tab="overview">Overview &amp; Schematic</button>
         <button class="nav-tab" data-tab="results">Results &amp; AI Analysis</button>
         <button class="nav-tab" data-tab="fitting">Fitting &amp; Analysis</button>
+        <button class="nav-tab" data-tab="phase1">Phase 1 Analysis</button>
         <button class="nav-tab" data-tab="proposals">AI Proposals</button>
         <button class="nav-tab" data-tab="trials">Trials Log</button>
         <button class="nav-tab" data-tab="checkpoints">Checkpoints</button>
@@ -235,11 +239,30 @@
         <div class="card-header">
           <h2 class="card-title">Fit Visualization</h2>
         </div>
+        <div id="fitWarningBox" class="warning-banner hidden"></div>
         <div id="workbenchFitPlot" class="plot-box" style="min-height: 380px;"></div>
       </div>
     </section>
 
-    <!-- TAB 3: AI PROPOSALS & SYNTHESIS -->
+    <!-- TAB 3: PHASE 1 PER-STEP ANALYSIS -->
+    <section id="tab-phase1" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Phase 1 Single-Qubit Calibration · Per-Step Analysis</h2>
+            <div class="small muted">Powered by <span class="mono">phase1/analysis.py</span> on <span class="mono">results/phase1/</span></div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="phase1RunSelect" style="width:auto; min-width:200px;"></select>
+            <button class="btn btn-sm" id="phase1ReloadBtn">↻ Reload</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="phase1StepsContainer" style="display:flex; flex-direction:column; gap:16px;"></div>
+    </section>
+
+    <!-- TAB 4: AI PROPOSALS & SYNTHESIS -->
     <section id="tab-proposals" class="tab-panel hidden">
       <div class="card" style="margin-bottom: 16px;">
         <div class="card-header">
@@ -443,6 +466,10 @@
           <div class="field"><label>|0⟩ Ref Center Q</label><input type="number" step="any" id="eqC0Q" placeholder="e.g. 0.14" /></div>
           <div class="field"><label>|1⟩ Ref Center I</label><input type="number" step="any" id="eqC1I" placeholder="e.g. -0.75" /></div>
           <div class="field"><label>|1⟩ Ref Center Q</label><input type="number" step="any" id="eqC1Q" placeholder="e.g. -0.21" /></div>
+        </div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label>Best IQ (auto-updated from experiments/sweeps)</label>
+          <input type="text" id="eqBestIq" placeholder="e.g. ΔIQ=0.45 | max=(0.8, 0.1) @ x=0.36" />
         </div>
         <div class="field" style="margin-bottom: 10px;">
           <label>Readout Centers / Notes</label>

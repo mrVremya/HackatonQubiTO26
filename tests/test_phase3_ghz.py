@@ -68,6 +68,7 @@ ZZ_SUMMARY = REPO_ROOT / "results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json"
 Q3_RECAL = REPO_ROOT / "results/phase2/run_01/step2_q3_recal/q3_recal_summary.json"
 COH_SUMMARY = REPO_ROOT / "results/phase2/run_01/step3_coherence_long/coherence_summary.json"
 CZ_TOPO = REPO_ROOT / "results/phase2/run_01/step1_cz_topology/cz_topology_summary.json"
+QUICK_CONFIRM = REPO_ROOT / "results/phase2/run_01/step8_quick_confirm/quick_confirm_summary.json"
 
 
 # ---------------------------------------------------------------------------
@@ -851,9 +852,62 @@ class TestStep1AndStep2CLIAndDashboard(unittest.TestCase):
                 )
             self.assertEqual(rc, 0)
             sim = json.loads((out_dir / "ghz5_sim_comparison.json").read_text(encoding="utf-8"))
-            # Compensated circuit on calibrated hardware twin must predict > 0.90 noisy & > 0.999 ideal!
-            self.assertGreater(sim["selective_cnot_ghz5"]["noisy"]["fidelity"], 0.90)
+            # Compensated circuit on calibrated hardware twin (with realistic Q1 T2 ~ 1.71 us and
+            # artificially slow CZ(0,1)=200 ns, CZ(0,2)=250 ns) must predict > 0.88 noisy & > 0.999 ideal
+            # (vs < 0.55 if Step 1 stray Z / angle scale were not fed into ChipModel).
+            self.assertGreater(sim["selective_cnot_ghz5"]["noisy"]["fidelity"], 0.88)
             self.assertGreater(sim["selective_cnot_ghz5"]["unitary_ideal"]["fidelity"], 0.999)
+
+    def test_v2_quick_confirm_jit_q1_last_and_cli_validation(self) -> None:
+        """Verify quick_confirm loading (Q0 drag=-2.5, Q1 T2~1.71 us), JIT Q1-last > 0.90, and CLI guards."""
+        # 1. ChipModel loads Q0 DRAG = -2.5 ns and realistic Q1 T2 ~ 1.71 us from quick_confirm_summary.json
+        m_real = ChipModel.from_measured_results(
+            summary_path=PHASE1_SUMMARY,
+            zz_summary_path=ZZ_SUMMARY,
+            q3_recal_path=Q3_RECAL,
+            coherence_summary_path=COH_SUMMARY,
+            cz_topology_path=CZ_TOPO,
+            quick_confirm_path=QUICK_CONFIRM,
+        )
+        self.assertAlmostEqual(m_real.qubit_drag_ns[0], -2.5, places=3)
+        self.assertLess(m_real.t2_us[1], 2.5)
+        self.assertGreater(m_real.t2_us[1], 1.0)
+
+        # 2. Step 2 --sim-only on real measured results hits F > 0.90, Q0 drag = -2.5, Q1 active < 220 ns,
+        #    and beats legacy #213 batch layout by > +15 pct pts!
+        with tempfile.TemporaryDirectory() as td:
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = step2_ghz_verify_and_submit.main(["--sim-only", "--output-dir", td], dev=None)
+            self.assertEqual(rc, 0)
+            sim = json.loads((Path(td) / "ghz5_sim_comparison.json").read_text(encoding="utf-8"))
+            circ = json.loads((Path(td) / "ghz5_circuit.json").read_text(encoding="utf-8"))
+
+            f_new = sim["selective_cnot_ghz5"]["noisy"]["fidelity"]
+            f_old = sim["legacy_batch_ghz5"]["noisy"]["fidelity"]
+            self.assertGreater(f_new, 0.90)
+            self.assertGreater(f_new - f_old, 0.15)
+            self.assertEqual(circ["layout"], "jit_q1_last")
+            self.assertEqual(circ["cnot_duration_ns"], 80.0)
+            self.assertLess(circ["q1_active_duration_ns"], 220.0)
+            self.assertAlmostEqual(circ["operations"][0]["drag"], -2.5, places=3)
+            # Last 3 ops must be Q1 pi/2 -> CZ(0,1) -> Q1 pi/2
+            self.assertEqual(circ["operations"][-3]["qubit"], 1)
+            self.assertEqual(circ["operations"][-2]["op"], "cz")
+            self.assertEqual(circ["operations"][-2]["qubits"], [0, 1])
+            self.assertEqual(circ["operations"][-1]["qubit"], 1)
+            # Parity readout must recover > 96% of true coherence even with T2(Q1) ~ 1.71 us
+            self.assertGreater(sim["parity_readout_simulation"]["recovery_ratio"], 0.96)
+
+            # 3. Validate new CLI guards
+            for bad_args in (
+                ["--sim-only", "--spoke-pulse-ns", "0.1", "--output-dir", td],
+                ["--sim-only", "--spoke-pulse-ns", "5.0", "--output-dir", td],  # spoke amp > 1.0
+                ["--sim-only", "--q0-drag", "6.0", "--output-dir", td],
+                ["--sim-only", "--t2-q1-us", "-1.0", "--output-dir", td],
+            ):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc_bad = step2_ghz_verify_and_submit.main(bad_args, dev=None)
+                self.assertEqual(rc_bad, 1, f"Expected rc=1 for {bad_args}")
 
     def test_low1_low2_low3_validations_preflight_and_visibility_guard(self) -> None:
         """Verify LOW-1 CLI validation, LOW-2 free --submit preflight, and LOW-3 visibility guard."""

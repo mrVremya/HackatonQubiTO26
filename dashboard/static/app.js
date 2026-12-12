@@ -33,10 +33,21 @@ function renderMd(mdText) {
 }
 
 if (window.mermaid) {
-  window.mermaid.initialize({ startOnLoad: false, theme: "default", securityLevel: "strict" });
+  window.mermaid.initialize({ startOnLoad: false, theme: "default", securityLevel: "strict", suppressErrors: true });
 }
 
 async function renderMermaidIn(containerEl) {
+  if (window.renderMathInElement && containerEl) {
+    window.renderMathInElement(containerEl, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false },
+        { left: "\\(", right: "\\)", display: false },
+        { left: "\\[", right: "\\]", display: true },
+      ],
+      throwOnError: false,
+    });
+  }
   if (!window.mermaid || !containerEl) return;
   const codeBlocks = containerEl.querySelectorAll("pre > code.language-mermaid");
   for (let i = 0; i < codeBlocks.length; i++) {
@@ -46,12 +57,13 @@ async function renderMermaidIn(containerEl) {
     const wrapper = document.createElement("div");
     wrapper.className = "mermaid-box";
     wrapper.style.cssText = "background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin:10px 0; overflow-x:auto;";
+    const id = `mmd_${Date.now()}_${i}_${Math.floor(Math.random() * 1e6)}`;
     try {
-      const id = `mmd_${Date.now()}_${i}_${Math.floor(Math.random() * 1e6)}`;
       const { svg } = await window.mermaid.render(id, graphDef);
       wrapper.innerHTML = svg;
       preEl.replaceWith(wrapper);
     } catch {
+      document.getElementById("d" + id)?.remove();
       // Leave raw code block if mermaid syntax fails
     }
   }
@@ -113,6 +125,7 @@ async function loadOverview() {
   renderSynthesesList();
   renderTrialsTable();
   renderCheckpoints();
+  loadPhase1Runs();
 }
 
 // ---------- Overview Rendering ----------
@@ -168,6 +181,7 @@ function renderQubits() {
           <div class="param-item"><span>Flux d_q</span><strong>${escapeHtml(q.flux_d || "—")}</strong></div>
         </div>
         ${q.c0_i != null && q.c0_q != null ? `<div class="small mono" style="margin-top:6px; color:var(--teal);">|0⟩ ref: (${Number(q.c0_i).toFixed(3)}, ${Number(q.c0_q).toFixed(3)})${q.c1_i != null && q.c1_q != null ? ` · |1⟩: (${Number(q.c1_i).toFixed(3)}, ${Number(q.c1_q).toFixed(3)})` : ""}</div>` : ""}
+        ${q.best_iq ? `<div class="small mono" style="margin-top:6px; color:var(--teal);"><strong>Best IQ:</strong> ${escapeHtml(q.best_iq)}</div>` : ""}
         ${q.readout_notes ? `<div class="small muted" style="margin-top:6px;">Readout: ${escapeHtml(q.readout_notes)}</div>` : ""}
         ${q.anomalies ? `<div class="qubit-anomaly"><strong>Anomaly:</strong> ${escapeHtml(q.anomalies)}</div>` : ""}
       </div>
@@ -484,11 +498,68 @@ window.selectUpload = async function (id) {
   renderUploadDetail(detail);
 };
 
+function getSweepPreviewWarnings(u) {
+  const s = u.summary || {};
+  if (s.kind !== "sweep" || !Array.isArray(s.sweep_points) || !s.sweep_points.length) {
+    return [];
+  }
+  const warnings = [];
+  const fname = (u.original_name || "").toLowerCase();
+  const xlabel = (s.x_label || "").toLowerCase();
+  const xs = s.sweep_points
+    .map((p) => Number(p.x))
+    .filter((v) => Number.isFinite(v))
+    .sort((a, b) => a - b);
+
+  let dxRatio = 1;
+  if (xs.length >= 3) {
+    const diffs = [];
+    for (let i = 1; i < xs.length; i++) {
+      const d = xs[i] - xs[i - 1];
+      if (d > 1e-12) diffs.push(d);
+    }
+    if (diffs.length >= 2) {
+      dxRatio = Math.max(...diffs) / Math.min(...diffs);
+    }
+  }
+
+  const isRefinedRabiGrid =
+    xs.length === 5 &&
+    [0.92, 1.0, 1.08, 3.0, 5.0].every((target, idx) => Math.abs(xs[idx] - target) <= 0.05);
+
+  if (fname.includes("rabi_refined") || isRefinedRabiGrid) {
+    warnings.push(
+      "Step 5 Refined Rabi file: this preview plots raw unclassified Mean I/Q vs effective π-multiples (0.92π, 1π, 1.08π, 3π, 5π), all near |1⟩ — not a full 0→2π Rabi sinusoid. Use the Phase 1 tab (fit_refined_rabi) for calibrated pi_amp."
+    );
+  }
+  if (fname.includes("ramsey") || (xlabel === "durations_ns" && dxRatio > 4)) {
+    warnings.push(
+      `Sparse / non-uniform single-quadrature Ramsey sweep (max Δx / min Δx = ${dxRatio.toFixed(1)}×): raw Mean I/Q and generic 1D Rabi/Ramsey curve fits will severely alias fast detunings. Use the Phase 1 tab (fit_quadrature_ramsey on X+Y) for calibrated Δf and T2*.`
+    );
+  }
+  return warnings;
+}
+
+function renderWarningBannerHtml(warnings, title = "Data & Fit Warning") {
+  if (!warnings || !warnings.length) return "";
+  return `
+    <div class="warning-banner">
+      <div class="warning-banner-head">
+        <strong>⚠️ ${escapeHtml(title)}</strong>
+        <button class="btn btn-sm" onclick="switchTab('phase1')">Open Phase 1 Analysis →</button>
+      </div>
+      <ul>
+        ${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
 function renderUploadDetail(u) {
   const card = document.getElementById("uploadDetailCard");
   const s = u.summary || {};
   const hasIqPlot = s.kind === "experiment" && s.per_qubit && Object.keys(s.per_qubit).length > 0;
   const hasSweepPlot = s.kind === "sweep" && Array.isArray(s.sweep_points) && s.sweep_points.length > 0;
+  const sweepWarnings = hasSweepPlot ? getSweepPreviewWarnings(u) : [];
 
   let statsHtml = "";
   if (hasIqPlot) {
@@ -544,6 +615,7 @@ function renderUploadDetail(u) {
 
     ${u.notes ? `<p class="small" style="background:var(--surface-alt); padding:8px 10px; border-radius:8px; border:1px solid var(--border);"><strong>Notes:</strong> ${escapeHtml(u.notes)}</p>` : ""}
 
+    ${renderWarningBannerHtml(sweepWarnings, "Preview Plot Warning (Raw Mean I/Q)")}
     ${hasIqPlot || hasSweepPlot ? `<div id="resultPlot" class="plot-box"></div>` : ""}
     ${statsHtml}
 
@@ -733,6 +805,10 @@ window.openSynthesis = function (id) {
         <h2 class="card-title">${escapeHtml(s.focus_prompt || "Full Progress Synthesis & Proposed Solution")}</h2>
         <div class="small muted">${formatTime(s.created_at)} · Model: <span class="mono">${escapeHtml(s.gemini_model || "error")}</span></div>
       </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${s.status === "ok" ? `<button class="btn btn-sm btn-primary" id="loadSynthSchematicBtn" onclick="applySynthesisToSchematic(${s.id})">⬇ Load to Schematic</button>` : ""}
+        <button class="btn btn-sm btn-danger" onclick="deleteSynthesis(${s.id})">Delete Report</button>
+      </div>
     </div>
     ${
       s.status === "error"
@@ -741,6 +817,41 @@ window.openSynthesis = function (id) {
     }
   `;
   renderMermaidIn(detailCard);
+};
+
+window.applySynthesisToSchematic = async function (id) {
+  const btn = document.getElementById("loadSynthSchematicBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Extracting via Gemini...";
+  }
+  try {
+    const res = await apiFetch(`/api/syntheses/${id}/apply-schematic`, { method: "POST" });
+    const qCount = Object.keys(res.extracted?.qubits || {}).length;
+    const pCount = (res.extracted?.pairs || []).length;
+    showToast(`Loaded into Schematic (${qCount} qubit(s), ${pCount} pair(s) via ${res.model})!`, 4500);
+    await loadOverview();
+  } catch (err) {
+    showToast("Extract error: " + err.message, 5000);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "⬇ Load to Schematic";
+    }
+  }
+};
+
+window.deleteSynthesis = async function (id) {
+  if (!confirm("Delete this AI report?")) return;
+  try {
+    await apiFetch(`/api/syntheses/${id}`, { method: "DELETE" });
+    state.selectedSynthesisId = null;
+    document.getElementById("synthesisDetailCard").innerHTML = `<div class="muted" style="padding:36px; text-align:center;">Report deleted. Select another report or generate a new one.</div>`;
+    showToast("Report deleted");
+    await loadOverview();
+  } catch (err) {
+    showToast("Delete error: " + err.message, 4500);
+  }
 };
 
 // ---------- Apply AI Schematic Updates ----------
@@ -798,12 +909,14 @@ window.openInFittingWorkbench = function (uploadId, kind) {
   renderFitSources();
   document.getElementById("fitSourceSelect").value = String(uploadId);
   toggleFitSourceFields();
+  const u = state.overview.uploads.find((x) => x.id === uploadId);
   if (kind === "experiment") {
     document.getElementById("fitModelSelect").value = "iq_gmm";
+  } else if (u && (u.original_name || "").toLowerCase().includes("ramsey")) {
+    document.getElementById("fitModelSelect").value = "ramsey";
   } else {
     document.getElementById("fitModelSelect").value = "rabi";
   }
-  const u = state.overview.uploads.find((x) => x.id === uploadId);
   if (u && u.qubits && u.qubits.length) {
     document.getElementById("fitQubitSelect").value = String(u.qubits[0]);
   }
@@ -908,6 +1021,21 @@ async function renderFitOutput(res, uploadId, qubit) {
   const eqEl = document.getElementById("fitEquationBox");
   const r2El = document.getElementById("fitR2Badge");
   const tblEl = document.getElementById("fitParamsTable");
+  const warnEl = document.getElementById("fitWarningBox");
+  if (warnEl) {
+    if (Array.isArray(res.warnings) && res.warnings.length) {
+      warnEl.innerHTML = `
+        <div class="warning-banner-head">
+          <strong>⚠️ Fit Reliability Warning</strong>
+          <button class="btn btn-sm" onclick="switchTab('phase1')">Open Phase 1 Analysis →</button>
+        </div>
+        <ul>${res.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>`;
+      warnEl.classList.remove("hidden");
+    } else {
+      warnEl.innerHTML = "";
+      warnEl.classList.add("hidden");
+    }
+  }
 
   if (res.model === "iq_gmm") {
     const calTag = res.labeled_with_ref
@@ -1214,6 +1342,103 @@ window.deleteCheckpoint = async function (id) {
   showToast("Checkpoint deleted");
   await loadOverview();
 };
+
+// ---------- Phase 1 Per-Step Analysis ----------
+
+async function loadPhase1Runs() {
+  const select = document.getElementById("phase1RunSelect");
+  const container = document.getElementById("phase1StepsContainer");
+  if (!select || !container) return;
+  try {
+    const runs = await apiFetch("/api/phase1/runs");
+    if (!runs.length) {
+      select.innerHTML = `<option value="">No runs in results/phase1/</option>`;
+      container.innerHTML = `<div class="card muted">No Phase 1 runs found in <span class="mono">results/phase1/</span>.</div>`;
+      return;
+    }
+    const prev = select.value;
+    select.innerHTML = runs
+      .map((r) => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)} (${r.steps.length} steps)</option>`)
+      .join("");
+    if (prev && runs.some((r) => r.name === prev)) {
+      select.value = prev;
+    }
+    await loadPhase1RunDetail(select.value);
+  } catch (err) {
+    container.innerHTML = `<div class="card form-error">Failed to load Phase 1 runs: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function loadPhase1RunDetail(runName) {
+  const container = document.getElementById("phase1StepsContainer");
+  if (!runName) return;
+  try {
+    const data = await apiFetch(`/api/phase1/run/${encodeURIComponent(runName)}`);
+    if (!data.steps || !data.steps.length) {
+      container.innerHTML = `<div class="card muted">No step data found for <span class="mono">${escapeHtml(runName)}</span>.</div>`;
+      return;
+    }
+    container.innerHTML = data.steps
+      .map((st) => {
+        let bodyHtml = "";
+        if (st.step === "step1_3_iq_classifier" && st.data && Object.keys(st.data).length) {
+          bodyHtml = `
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Qubit</th><th>|0⟩ Center</th><th>|1⟩ Center</th><th>SNR</th><th>Sigma</th><th>Elongation (0 / 1)</th><th>Anomalies</th></tr>
+                </thead>
+                <tbody>
+                  ${Object.entries(st.data)
+                    .map(([q, v]) => {
+                      if (v.error) {
+                        return `<tr><td class="mono"><strong>${escapeHtml(q)}</strong></td><td colspan="6" class="form-error">${escapeHtml(v.error)}</td></tr>`;
+                      }
+                      const anom = (v.anomalies || []).length
+                        ? v.anomalies.map((a) => `<span class="badge badge-amber">${escapeHtml(a)}</span>`).join(" ")
+                        : `<span class="badge badge-green">clean</span>`;
+                      return `
+                        <tr>
+                          <td class="mono"><strong>${escapeHtml(q)}</strong></td>
+                          <td class="mono small">(${Number(v.c0_i || 0).toFixed(3)}, ${Number(v.c0_q || 0).toFixed(3)})</td>
+                          <td class="mono small">(${Number(v.c1_i || 0).toFixed(3)}, ${Number(v.c1_q || 0).toFixed(3)})</td>
+                          <td class="mono"><strong>${Number(v.snr || 0).toFixed(2)}</strong></td>
+                          <td class="mono">${Number(v.sigma || 0).toFixed(3)}</td>
+                          <td class="mono">${Number(v.elongation_0 || 0).toFixed(2)} / ${Number(v.elongation_1 || 0).toFixed(2)}</td>
+                          <td>${anom}</td>
+                        </tr>`;
+                    })
+                    .join("")}
+                </tbody>
+              </table>
+            </div>`;
+        } else {
+          bodyHtml = `<pre style="margin:0; max-height:360px; overflow:auto; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:0.82rem;">${escapeHtml(JSON.stringify(st.data, null, 2))}</pre>`;
+        }
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">${escapeHtml(st.title)}</h3>
+                <div class="small muted mono">${escapeHtml(st.function)}</div>
+              </div>
+              <span class="badge badge-blue">${escapeHtml(st.step)}</span>
+            </div>
+            ${bodyHtml}
+          </div>`;
+      })
+      .join("");
+  } catch (err) {
+    container.innerHTML = `<div class="card form-error">Error loading run: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+document.getElementById("phase1RunSelect")?.addEventListener("change", (e) => {
+  loadPhase1RunDetail(e.target.value);
+});
+document.getElementById("phase1ReloadBtn")?.addEventListener("click", () => {
+  loadPhase1Runs();
+});
 
 // ---------- Header Actions ----------
 

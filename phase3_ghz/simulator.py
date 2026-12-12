@@ -43,6 +43,9 @@ ALL_QUBITS: tuple[int, ...] = (0, 1, 2, 3, 4)
 N_QUBITS: int = 5
 DIM: int = 1 << N_QUBITS
 CAL_PULSE_NS: float = 40.0
+DEFAULT_SPOKE_PULSE_NS: float = 12.0
+DEFAULT_PARITY_SPOKE_PULSE_NS: float = 15.0
+DEFAULT_ENTANGLE_ORDER: tuple[int, ...] = (4, 2, 3, 1)
 AMP_MIN: float = 0.005
 AMP_MAX: float = 1.0
 
@@ -90,6 +93,51 @@ DEFAULT_T2_US: dict[int, float] = {
 DEFAULT_ZZ_MHZ: dict[tuple[int, int], float] = {
     (0, 3): 20.09775,
 }
+DEFAULT_ANHARMONICITY_GHZ: dict[int, float] = {
+    0: -0.22042,
+    1: -0.25545,
+    2: -0.21980,
+    3: -0.19910,
+    4: -0.18560,
+}
+DEFAULT_SQUID_D: dict[int, float] = {
+    0: 0.0,
+    1: 0.55,
+    2: 0.51,
+    3: 0.36,
+    4: 0.60,
+}
+DEFAULT_QUBIT_DRAG_NS: dict[int, float] = {
+    0: 0.0,
+    1: 0.0,
+    2: 0.0,
+    3: 0.0,
+    4: 0.0,
+}
+
+
+def fit_short_echo_t2_us(rows: Sequence[Mapping[str, Any]]) -> float | None:
+    """Fit single-exponential `c_echo(t) = exp(-t / T2)` to short-delay echo points (in us)."""
+    ts_list: list[float] = []
+    cs_list: list[float] = []
+    for r in rows:
+        t_ns = r.get("total_idle_ns")
+        c_val = r.get("c_echo")
+        if t_ns is None or c_val is None:
+            continue
+        tf = float(t_ns) * 1e-3
+        cf = float(c_val)
+        if tf > 0.0 and cf > 0.0:
+            ts_list.append(tf)
+            cs_list.append(cf)
+    if not ts_list:
+        return None
+    ts = np.asarray(ts_list, dtype=np.float64)
+    cs = np.asarray(cs_list, dtype=np.float64)
+    grid = np.linspace(0.2, 20.0, 1981)
+    preds = np.exp(-ts[:, None] / grid[None, :])
+    errs = np.sum((preds - cs[:, None]) ** 2, axis=0)
+    return float(grid[int(np.argmin(errs))])
 
 
 def canonical_pair(a: int, b: int) -> tuple[int, int]:
@@ -149,8 +197,9 @@ class ChipModel:
     zz_mhz: dict[tuple[int, int], float] = field(default_factory=lambda: dict(DEFAULT_ZZ_MHZ))
     cz_angle_scale: dict[tuple[int, int], float] = field(default_factory=dict)
     cz_stray_z_rad: dict[tuple[int, int], tuple[float, float]] = field(default_factory=dict)
-    anharmonicity_ghz: dict[int, float] = field(default_factory=lambda: {q: -0.25 for q in ALL_QUBITS})
-    squid_d: dict[int, float] = field(default_factory=lambda: {q: 0.5 for q in ALL_QUBITS})
+    anharmonicity_ghz: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_ANHARMONICITY_GHZ))
+    squid_d: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_SQUID_D))
+    qubit_drag_ns: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_QUBIT_DRAG_NS))
     cal_pulse_ns: float = CAL_PULSE_NS
     q0_readout_p0_given_1: float = 0.174
     q0_readout_p1_given_0: float = 0.0226
@@ -217,6 +266,7 @@ class ChipModel:
         q3_recal_path: str | Path | None = None,
         coherence_summary_path: str | Path | None = None,
         cz_topology_path: str | Path | None = None,
+        quick_confirm_path: str | Path | None = None,
     ) -> ChipModel:
         """Build a ChipModel from saved Phase 1 + Phase 2 JSON summaries, with safe defaults."""
         freqs = dict(DEFAULT_FREQS_GHZ)
@@ -225,6 +275,7 @@ class ChipModel:
         t2_us = dict(DEFAULT_T2_US)
         coupled = set(DEFAULT_COUPLED_PAIRS)
         zz_mhz = dict(DEFAULT_ZZ_MHZ)
+        qubit_drag_ns = dict(DEFAULT_QUBIT_DRAG_NS)
         q0_p0_1 = 0.174
         q0_p1_0 = 0.0226
 
@@ -298,6 +349,22 @@ class ChipModel:
         if topo and isinstance(topo.get("coupled_pairs"), list):
             coupled = {canonical_pair(p[0], p[1]) for p in topo["coupled_pairs"] if len(p) == 2}
 
+        qc = _read(quick_confirm_path)
+        if qc and isinstance(qc.get("analysis"), dict):
+            an = qc["analysis"]
+            # Q0 empirical DRAG optimum (e.g. -2.5 ns lifted 3pi from ~0.80 to 0.952)
+            q0_drag = an.get("q0_drag")
+            if isinstance(q0_drag, dict) and isinstance(q0_drag.get("best"), dict):
+                d_val = q0_drag["best"].get("drag_ns")
+                if d_val is not None and math.isfinite(float(d_val)):
+                    qubit_drag_ns[0] = float(min(max(float(d_val), -5.0), 5.0))
+            # Q1 short-delay echo reveals fast dephasing (~1.4-1.7 us) missed by 10 us long Ramsey
+            echo_short = an.get("q0_q1_echo")
+            if isinstance(echo_short, dict) and isinstance(echo_short.get("1"), list):
+                t2_q1_fit = fit_short_echo_t2_us(echo_short["1"])
+                if t2_q1_fit is not None and 0.2 <= t2_q1_fit < t2_us[1]:
+                    t2_us[1] = t2_q1_fit
+
         return cls(
             freqs_ghz=freqs,
             pi_amps=pi_amps,
@@ -305,6 +372,7 @@ class ChipModel:
             t2_us=t2_us,
             coupled_pairs=coupled,
             zz_mhz=zz_mhz,
+            qubit_drag_ns=qubit_drag_ns,
             q0_readout_p0_given_1=q0_p0_1,
             q0_readout_p1_given_0=q0_p1_0,
         )
@@ -779,73 +847,108 @@ def build_selective_cnot_ghz5_ops(
     spoke_phase2_rad: Mapping[int, float] | None = None,
     q3_freq_q0_1_ghz: float | None = None,
     pulse_ns: float = CAL_PULSE_NS,
+    q0_pulse_ns: float | None = None,
+    spoke_pulse_ns: float | None = None,
+    qubit_drag_ns: Mapping[int, float] | None = None,
+    layout: str = "jit_q1_last",
+    entangle_order: Sequence[int] = DEFAULT_ENTANGLE_ORDER,
     nominal_cz_ns: float = 200.0,
 ) -> list[dict[str, Any]]:
-    """Build the Alien-Aware Selective-CNOT 5-qubit GHZ preparation sequence (~960-1000 ns).
+    """Build the Alien-Aware Selective-CNOT 5-qubit GHZ preparation sequence.
 
-    Steps:
-      1. Prepare Q0 in |+> (Rx(pi/2), 40 ns, while Q3=|0> -> 100% resonant).
-      2. Prepare spokes Q1, Q2, Q4 in |+> (3 x 40 ns Rx(pi/2)).
-      3. Entangle Q0 with spokes via CZ(0,1), CZ(0,2), CZ(0,4) (3 x 200 ns nominal).
-      4. Map spoke phases back to |0> (if Q0=|0>) or |1> (if Q0=|1>) via calibrated
-         pi/2 pulses at phase_rad = spoke_phase2_rad[k] (default pi = pi - phi0 with phi0=0).
-      5. Selective CNOT(0 -> 3) in ONE lifted-Gaussian pi-pulse on Q3 at f_3(|1>_0)
-         of duration `cnot_duration_ns` (default 80 ns) and amplitude `pi_amp_3 * (40 / T_sel)`.
-         ZERO CZ(0,3) gates and ZERO Q0-Q3 ZZ phase scrambling!
+    Layouts:
+      - `"jit_q1_last"` (default, ~744 ns): Just-In-Time sequential entanglement in
+        Smith's-rule coherence order `entangle_order` (default `(4, 2, 3, 1)`):
+          1. Prepare hub Q0 in |+> (`q0_pulse_ns`, default 40 ns, with calibrated `drag` e.g. -2.5 ns).
+          2. Entangle Q4 (`pi/2 -> CZ(0,4) -> pi/2`), then Q2 (`pi/2 -> CZ(0,2) -> pi/2`),
+             then Q3 via 1-pulse selective CNOT(0->3) at f_3(|1>_0), and FINALLY Q1 VERY LAST
+             (`pi/2 -> CZ(0,1) -> pi/2`) using fast `spoke_pulse_ns` (default 12 ns, <0.04% 3-level leakage).
+        This slashes Q1's active time from 912 ns down to ~201 ns (4.5x shorter), eliminating
+        the ~15% Q1 bit-flip error and coherence collapse seen in query #213.
+      - `"batch"` (legacy #213 layout, ~952 ns): Opens all 3 spokes at t=40 ns, runs all 3 CZs,
+        closes all 3 spokes, then applies selective CNOT(0->3). Retained for A/B comparison.
     """
+    if layout not in ("jit_q1_last", "batch"):
+        raise ValueError(f"Unknown ghz5 layout {layout!r}; expected 'jit_q1_last' or 'batch'")
+    order = tuple(int(q) for q in entangle_order)
+    if sorted(order) != [1, 2, 3, 4]:
+        raise ValueError(f"entangle_order must be a permutation of (1, 2, 3, 4), got {entangle_order!r}")
+
     spokes = (1, 2, 4)
     cz_durs = dict(cz_durations_ns or {})
     phases2 = dict(spoke_phase2_rad or {})
+    drag_map = {q: float((qubit_drag_ns or {}).get(q, 0.0)) for q in ALL_QUBITS}
+
+    cal_ns = float(pulse_ns)
+    q0_ns = float(q0_pulse_ns) if q0_pulse_ns is not None else cal_ns
+    if spoke_pulse_ns is not None:
+        sp_ns = float(spoke_pulse_ns)
+    else:
+        sp_ns = DEFAULT_SPOKE_PULSE_NS if layout == "jit_q1_last" else cal_ns
 
     f3_q0_1 = (
         float(q3_freq_q0_1_ghz)
         if q3_freq_q0_1_ghz is not None
         else float(params[3]["freq_ghz"]) + float(zz_03_mhz) * 1e-3
     )
-    sel_amp = clamp_amp(float(params[3]["pi_amp"]) * (float(pulse_ns) / float(cnot_duration_ns)))
+    q0_amp = clamp_amp(float(params[0]["pi2_amp"]) * (cal_ns / q0_ns))
+    sel_amp = clamp_amp(float(params[3]["pi_amp"]) * (cal_ns / float(cnot_duration_ns)))
 
-    ops: list[dict[str, Any]] = []
-    # 1. Q0 -> |+>
-    ops.append(
-        pulse(
-            0,
-            clamp_amp(float(params[0]["pi2_amp"])),
-            float(params[0]["freq_ghz"]),
-            float(pulse_ns),
-            phase_rad=0.0,
-        )
-    )
-    # 2. Spokes Q1, Q2, Q4 -> |+>
-    for k in spokes:
-        ops.append(
-            pulse(
-                k,
-                clamp_amp(float(params[k]["pi2_amp"])),
-                float(params[k]["freq_ghz"]),
-                float(pulse_ns),
-                phase_rad=0.0,
-            )
-        )
-    # 3. Star CZ gates Q0 -> spokes
-    for k in spokes:
+    def _cz_op(k: int) -> dict[str, Any]:
         dur_k = cz_durs.get(k)
         if dur_k is None or math.isclose(float(dur_k), float(nominal_cz_ns), abs_tol=1e-6):
-            ops.append(cz(0, k))
-        else:
-            ops.append(cz(0, k, duration_ns=float(dur_k)))
-    # 4. Calibrated final pi/2 on spokes (default phase_rad = pi maps Q0=|0> -> |0>, Q0=|1> -> |1>)
-    for k in spokes:
-        ph = float(phases2.get(k, math.pi))
-        ops.append(
-            pulse(
-                k,
-                clamp_amp(float(params[k]["pi2_amp"])),
-                float(params[k]["freq_ghz"]),
-                float(pulse_ns),
-                phase_rad=ph,
-            )
+            return cz(0, k)
+        return cz(0, k, duration_ns=float(dur_k))
+
+    def _spoke_pi2(k: int, phase_rad: float) -> dict[str, Any]:
+        amp_k = clamp_amp(float(params[k]["pi2_amp"]) * (cal_ns / sp_ns))
+        return pulse(
+            k,
+            amp_k,
+            float(params[k]["freq_ghz"]),
+            sp_ns,
+            phase_rad=float(phase_rad),
+            drag=drag_map[k],
         )
-    # 5. Single-pulse selective CNOT(0 -> 3) at f_3(|1>_0)
+
+    ops: list[dict[str, Any]] = [
+        pulse(
+            0,
+            q0_amp,
+            float(params[0]["freq_ghz"]),
+            q0_ns,
+            phase_rad=0.0,
+            drag=drag_map[0],
+        )
+    ]
+
+    if layout == "jit_q1_last":
+        for target in order:
+            if target == 3:
+                ops.append(
+                    pulse(
+                        3,
+                        sel_amp,
+                        f3_q0_1,
+                        float(cnot_duration_ns),
+                        phase_rad=0.0,
+                        drag=drag_map[3],
+                    )
+                )
+            else:
+                k = target
+                ops.append(_spoke_pi2(k, 0.0))
+                ops.append(_cz_op(k))
+                ops.append(_spoke_pi2(k, float(phases2.get(k, math.pi))))
+        return ops
+
+    # Legacy "batch" layout
+    for k in spokes:
+        ops.append(_spoke_pi2(k, 0.0))
+    for k in spokes:
+        ops.append(_cz_op(k))
+    for k in spokes:
+        ops.append(_spoke_pi2(k, float(phases2.get(k, math.pi))))
     ops.append(
         pulse(
             3,
@@ -853,6 +956,7 @@ def build_selective_cnot_ghz5_ops(
             f3_q0_1,
             float(cnot_duration_ns),
             phase_rad=0.0,
+            drag=drag_map[3],
         )
     )
     return ops
@@ -905,16 +1009,17 @@ def build_parity_readout_ops(
     phi_rad: float,
     *,
     zz_03_mhz: float = 20.09775,
-    spoke_pulse_ns: float = CAL_PULSE_NS,
+    spoke_pulse_ns: float = DEFAULT_PARITY_SPOKE_PULSE_NS,
     hub_pulse_ns: float = 15.0,
+    cal_pulse_ns: float = CAL_PULSE_NS,
     zz_revival_idle_ns: float | None = None,
 ) -> list[dict[str, Any]]:
     """Append 5-qubit parity tomography pi/2 pulses that survive +20.1 MHz Q0-Q3 static ZZ.
 
     Order & broadband + ZZ-revival trick:
-      1. Rotate spokes Q1, Q2, Q4 first (40 ns pi/2 at phase=phi_rad). During these 120 ns,
-         Q0 and Q3 stay in computational basis states |00> or |11>, so ZZ only adds a
-         constant global phase between |00000> and |11111> (ZERO contrast loss).
+      1. Rotate spokes Q1, Q2, Q4 first using fast `spoke_pulse_ns` (default 15 ns), starting
+         with Q1 so fast-dephasing Q1 exits the equatorial plane in 15 ns and sits in the Z basis
+         for the rest of readout. During these 45 ns, Q0 and Q3 stay in |00>/|11> (no ZZ contrast loss).
       2. Rotate Q0 with a short broadband pi/2 pulse (`hub_pulse_ns`, default 15 ns,
          FWHM ~ 99 MHz >> 20.1 MHz) at the midpoint frequency f_0 + zz_03/2.
       3. Insert a short ZZ-revival `idle(t_wait)` so the Q0=|0> and Q0=|1> branches
@@ -926,12 +1031,13 @@ def build_parity_readout_ops(
     phi = float(phi_rad)
     half_zz_ghz = 0.5 * float(zz_03_mhz) * 1e-3
 
-    # 1. Spokes first (no ZZ interference)
+    # 1. Spokes first — Q1 first with fast 15 ns pulse to protect Q1 coherence
+    spoke_scale = float(cal_pulse_ns) / float(spoke_pulse_ns)
     for k in (1, 2, 4):
         ops.append(
             pulse(
                 k,
-                clamp_amp(float(params[k]["pi2_amp"])),
+                clamp_amp(float(params[k]["pi2_amp"]) * spoke_scale),
                 float(params[k]["freq_ghz"]),
                 float(spoke_pulse_ns),
                 phase_rad=phi,
@@ -939,7 +1045,7 @@ def build_parity_readout_ops(
         )
 
     # 2. Broadband pulse on Q0 at midpoint frequency
-    hub_scale = float(spoke_pulse_ns) / float(hub_pulse_ns)
+    hub_scale = float(cal_pulse_ns) / float(hub_pulse_ns)
     ops.append(
         pulse(
             0,
@@ -1048,11 +1154,17 @@ def optimize_selective_pulse_duration(
     zz_offsets_mhz: Sequence[float] = (-0.25, 0.0, 0.25),
     cz_durations_ns: Mapping[int, float] | None = None,
     spoke_phase2_rad: Mapping[int, float] | None = None,
+    q0_pulse_ns: float | None = None,
+    spoke_pulse_ns: float | None = None,
+    qubit_drag_ns: Mapping[int, float] | None = None,
+    layout: str = "jit_q1_last",
+    entangle_order: Sequence[int] = DEFAULT_ENTANGLE_ORDER,
     include_decoherence: bool = True,
 ) -> dict[str, Any]:
     """Scan selective CNOT(0->3) pulse durations offline, checking robustness to ZZ +- 0.25 MHz."""
     p = params if params is not None else model.params_dict()
     base_zz = model.zz_03_mhz()
+    drag_map = dict(qubit_drag_ns) if qubit_drag_ns is not None else dict(model.qubit_drag_ns)
     rows: list[dict[str, Any]] = []
 
     for dur in durations_ns:
@@ -1063,6 +1175,11 @@ def optimize_selective_pulse_duration(
             cnot_duration_ns=d_f,
             cz_durations_ns=cz_durations_ns,
             spoke_phase2_rad=spoke_phase2_rad,
+            q0_pulse_ns=q0_pulse_ns,
+            spoke_pulse_ns=spoke_pulse_ns,
+            qubit_drag_ns=drag_map,
+            layout=layout,
+            entangle_order=entangle_order,
             nominal_cz_ns=model.nominal_cz_ns,
         )
         # Nominal ZZ evaluation
