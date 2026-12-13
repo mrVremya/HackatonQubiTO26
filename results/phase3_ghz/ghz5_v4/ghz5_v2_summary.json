@@ -1,11 +1,12 @@
 {
   "task_id": "ghz5",
-  "timestamp_utc": "2026-12-13T01:10:01.056942+00:00",
+  "timestamp_utc": "2026-12-13T01:21:12.109535+00:00",
   "mode": "cz01_cpmg_echo",
-  "last_run_spent_q": 1.096,
+  "last_run_spent_q": 5.0,
   "query_numbers": [
     304,
-    309
+    309,
+    310
   ],
   "sources": {
     "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
@@ -73,5 +74,11 @@
       }
     ]
   },
-  "submission": null
+  "submission": {
+    "task_id": "ghz5",
+    "score": 0.725,
+    "best_score": 0.746,
+    "query_number": 310,
+    "file": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v4/task_ghz5_q310.json"
+  }
 }
