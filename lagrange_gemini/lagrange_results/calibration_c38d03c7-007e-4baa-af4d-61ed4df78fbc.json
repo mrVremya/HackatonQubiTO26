@@ -1,0 +1,96 @@
+{
+  "fetched_at": "2026-12-13T08:49:44",
+  "backend": "IQMBackend",
+  "num_qubits": 5,
+  "calibration_set_id": "c38d03c7-007e-4baa-af4d-61ed4df78fbc",
+  "quality_metric_set_created": "2026-12-13 02:52:52.636582+00:00",
+  "index_to_qubit_name": {
+    "0": "QB1",
+    "1": "QB2",
+    "2": "QB3",
+    "3": "QB4",
+    "4": "QB5"
+  },
+  "coupling_map_target": [
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ]
+  ],
+  "qubits": {
+    "QB1": {
+      "t1": 5.301683689879559e-05,
+      "t2_echo": 4.087569659740685e-05,
+      "t2_ramsey": 2.5131029374664444e-05,
+      "prx_fidelity": null,
+      "readout_p1_given_0": 0.0112,
+      "readout_p0_given_1": 0.0308
+    },
+    "QB2": {
+      "t1": 4.9494305885912815e-05,
+      "t2_echo": 2.2471519715696493e-05,
+      "t2_ramsey": 1.0568366607283737e-05,
+      "prx_fidelity": null,
+      "readout_p1_given_0": 0.0286,
+      "readout_p0_given_1": 0.0376
+    },
+    "QB3": {
+      "t1": 3.431361789280285e-05,
+      "t2_echo": 2.572211620325977e-05,
+      "t2_ramsey": 1.258508779185562e-05,
+      "prx_fidelity": null,
+      "readout_p1_given_0": 0.0134,
+      "readout_p0_given_1": 0.021
+    },
+    "QB4": {
+      "t1": 3.701467378012412e-05,
+      "t2_echo": 2.3930148822724804e-05,
+      "t2_ramsey": 1.2719233940278709e-05,
+      "prx_fidelity": null,
+      "readout_p1_given_0": 0.0128,
+      "readout_p0_given_1": 0.0932
+    },
+    "QB5": {
+      "t1": 5.930241536801162e-05,
+      "t2_echo": 2.7315080510053084e-05,
+      "t2_ramsey": 1.326974088019969e-05,
+      "prx_fidelity": null,
+      "readout_p1_given_0": 0.0276,
+      "readout_p0_given_1": 0.0336
+    }
+  },
+  "couplers": {
+    "QB3__QB5": {
+      "cz_fidelity": 0.9941242247476352,
+      "cz_duration": 6.000000000000002e-08
+    },
+    "QB1__QB3": {
+      "cz_fidelity": 0.9901205384882874,
+      "cz_duration": 6.000000000000002e-08
+    },
+    "QB3__QB4": {
+      "cz_fidelity": 0.9954513269608768,
+      "cz_duration": 6.000000000000002e-08
+    },
+    "QB2__QB3": {
+      "cz_fidelity": 0.9874170903165556,
+      "cz_duration": 6.000000000000002e-08
+    }
+  },
+  "durations": {
+    "prx": null,
+    "measure": 3.48e-07
+  }
+}
