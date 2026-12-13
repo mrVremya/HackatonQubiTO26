@@ -522,7 +522,8 @@ class ChipModel:
                         and fit.get("g_mhz") is not None
                     ):
                         g_val = float(fit["g_mhz"])
-                        if math.isfinite(g_val) and g_val > 0.0:
+                        amp_val = float(fit.get("amplitude", 1.0))
+                        if math.isfinite(g_val) and 0.0 < g_val <= 10.0 and amp_val >= 0.50:
                             xy_coupling_mhz[canonical_pair(pair[0], pair[1])] = g_val
             # Refit Q0 d_0 from real step6 flux curve if true f0 was updated, then prefer direct flux_cal
             if flux_data is not None and abs(freqs[0] - old_f0_phase1) > 1e-4:
@@ -1412,6 +1413,137 @@ def build_selective_cnot_ghz5_ops(
             drag=drag_map[3],
         )
     )
+    return ops
+
+
+def build_ghz5_v2_ops(
+    params: Mapping[int, Mapping[str, Any]],
+    *,
+    mode: str = "flux_cz01",
+    zz_03_mhz: float = 20.09775,
+    cnot_duration_ns: float = 80.0,
+    cz_durations_ns: Mapping[int, float] | None = None,
+    spoke_phase2_rad: Mapping[int, float] | None = None,
+    spoke_pulse_ns_map: Mapping[int, float] | None = None,
+    qubit_drag_ns: Mapping[int, float] | None = None,
+    flux_cz01_phi: float | None = None,
+    flux_cz01_idle_ns: float | None = None,
+    q1_pad_idle_ns: float = 0.0,
+    q3_freq_q0_1_ghz: float | None = None,
+    cal_pulse_ns: float = CAL_PULSE_NS,
+    nominal_cz_ns: float = 200.0,
+) -> list[dict[str, Any]]:
+    """Build GHZ5 v2 operations strictly from measured calibrations.
+
+    Modes:
+      - `'cz01_revival'` (Recommended — exploits Q1's ~2.04 MHz / T_rev~491 ns coherence revival!):
+        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]
+        -> Q1 [40 ns pi/2 -> CZ(0,1) -> idle(q1_pad_idle_ns) -> 40 ns pi/2(phase2)].
+        Total Q1 center-to-center wait hits T_rev ~ 490 ns (vis ~ 0.89 vs 0.55 at ~200 ns),
+        and Q1 finishes very last (0 ns post-closing exposure).
+      - `'flux_cz01'` (Alternative — diabatic |11><->|20> flux-CZ(0,1) while Q3=|0>):
+        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q1 [flux-CZ(0,1)] -> Q3 [80 ns CNOT(0->3)].
+      - `'cz01_fallback'` (Unpadded backup):
+        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)] -> Q1 [CZ(0,1), 40 ns Q1 pulses].
+    """
+    if mode not in ("flux_cz01", "cz01_revival", "cz01_fallback"):
+        raise ValueError(
+            f"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_revival', 'flux_cz01', or 'cz01_fallback'"
+        )
+    pad_ns = float(q1_pad_idle_ns)
+    if not math.isfinite(pad_ns) or pad_ns < 0.0:
+        raise ValueError(f"q1_pad_idle_ns must be >= 0, got {q1_pad_idle_ns}")
+
+    cz_durs = dict(cz_durations_ns or {})
+    phases2 = dict(spoke_phase2_rad or {})
+    drag_map = {q: float((qubit_drag_ns or {}).get(q, 0.0)) for q in ALL_QUBITS}
+    sp_ns = {1: 40.0, 2: 12.0, 4: 12.0}
+    if spoke_pulse_ns_map:
+        for k, v in spoke_pulse_ns_map.items():
+            sp_ns[int(k)] = float(v)
+
+    f3_q0_1 = (
+        float(q3_freq_q0_1_ghz)
+        if q3_freq_q0_1_ghz is not None
+        else float(params[3]["freq_ghz"]) + float(zz_03_mhz) * 1e-3
+    )
+    sel_amp = clamp_amp(float(params[3]["pi_amp"]) * (float(cal_pulse_ns) / float(cnot_duration_ns)))
+
+    def _spoke_pi2(k: int, phase_rad: float) -> dict[str, Any]:
+        dur = float(sp_ns[k])
+        amp_k = clamp_amp(float(params[k]["pi2_amp"]) * (float(cal_pulse_ns) / dur))
+        return pulse(
+            k,
+            amp_k,
+            float(params[k]["freq_ghz"]),
+            dur,
+            phase_rad=float(phase_rad),
+            drag=drag_map[k],
+        )
+
+    def _cz_op(k: int) -> dict[str, Any]:
+        dur_k = cz_durs.get(k)
+        if dur_k is None or math.isclose(float(dur_k), float(nominal_cz_ns), abs_tol=1e-6):
+            return cz(0, k)
+        return cz(0, k, duration_ns=float(dur_k))
+
+    ops: list[dict[str, Any]] = [
+        pulse(
+            0,
+            clamp_amp(float(params[0]["pi2_amp"])),
+            float(params[0]["freq_ghz"]),
+            float(cal_pulse_ns),
+            phase_rad=0.0,
+            drag=drag_map[0],
+        )
+    ]
+
+    # 1 & 2. Entangle Q4 and Q2 cleanly via calibrated CZ(0,4) and CZ(0,2)
+    for k in (4, 2):
+        ops.append(_spoke_pi2(k, 0.0))
+        ops.append(_cz_op(k))
+        ops.append(_spoke_pi2(k, float(phases2.get(k, math.pi))))
+
+    if mode == "flux_cz01":
+        if flux_cz01_phi is None or not math.isfinite(float(flux_cz01_phi)) or abs(float(flux_cz01_phi)) > 0.5:
+            raise ValueError(f"Valid flux_cz01_phi in [-0.5, 0.5] required for mode='flux_cz01', got {flux_cz01_phi}")
+        if flux_cz01_idle_ns is None or not math.isfinite(float(flux_cz01_idle_ns)) or float(flux_cz01_idle_ns) <= 0.0:
+            raise ValueError(f"Valid flux_cz01_idle_ns > 0 required for mode='flux_cz01', got {flux_cz01_idle_ns}")
+        # 3. Entangle Q1 via |11><->|20> flux-CZ(0,1) WHILE Q3 IS STILL IN |0>!
+        ops.append(_spoke_pi2(1, 0.0))
+        ops.append(set_flux(0, round(float(flux_cz01_phi), 6)))
+        ops.append(idle(round(float(flux_cz01_idle_ns), 3)))
+        ops.append(set_flux(0, 0.0))
+        ops.append(_spoke_pi2(1, float(phases2.get(1, math.pi))))
+        # 4. Selective 80 ns CNOT(0->3) LAST!
+        ops.append(
+            pulse(
+                3,
+                sel_amp,
+                f3_q0_1,
+                float(cnot_duration_ns),
+                phase_rad=0.0,
+                drag=drag_map[3],
+            )
+        )
+        return ops
+
+    # cz01_revival / cz01_fallback mode: Q3 CNOT first, then Q1 via CZ(0,1) (+ optional revival idle pad) very last
+    ops.append(
+        pulse(
+            3,
+            sel_amp,
+            f3_q0_1,
+            float(cnot_duration_ns),
+            phase_rad=0.0,
+            drag=drag_map[3],
+        )
+    )
+    ops.append(_spoke_pi2(1, 0.0))
+    ops.append(_cz_op(1))
+    if pad_ns > 0.0:
+        ops.append(idle(round(pad_ns, 3)))
+    ops.append(_spoke_pi2(1, float(phases2.get(1, math.pi))))
     return ops
 
 

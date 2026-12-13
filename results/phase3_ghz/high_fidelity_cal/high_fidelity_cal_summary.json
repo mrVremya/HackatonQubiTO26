@@ -1,9 +1,11 @@
 {
   "suite": "high_fidelity_cal",
-  "timestamp_utc": "2026-12-12T23:35:00.262408+00:00",
+  "timestamp_utc": "2026-12-13T00:12:40.433346+00:00",
   "completed_tasks": [
+    "cz01_revival_cal",
     "cz31_cal",
     "cz_jit_cal",
+    "flux_cz01_cal",
     "q0_amp",
     "q0_flux_cal",
     "q0_freq",
@@ -12,9 +14,9 @@
     "w5_exchange"
   ],
   "last_run_tasks": [
-    "w5_exchange"
+    "cz01_revival_cal"
   ],
-  "last_run_spent_q": 0.781,
+  "last_run_spent_q": 1.276,
   "shots": 100,
   "query_numbers": [
     214,
@@ -69,7 +71,20 @@
     268,
     269,
     270,
-    271
+    271,
+    274,
+    275,
+    276,
+    277,
+    278,
+    279,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    286
   ],
   "sources": {
     "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
@@ -841,6 +856,139 @@
       "query_numbers": [
         267,
         268
+      ]
+    },
+    "flux_cz01_cal": {
+      "dip": {
+        "mode": "dip",
+        "idle_ns": 48.0,
+        "best_flux": 0.0781,
+        "min_p1_q1": 0.4994,
+        "dip_depth": 0.3108,
+        "dip_found": true,
+        "verdict": "FLUX_CZ_DIP_FOUND: Strong |11>->|20> dip at phi=0.07810 (P1(Q1)=0.499, depth=0.311). Proceed to `--task flux_cz01_cal --flux-cz-mode phase`!",
+        "rows": [
+          {
+            "phi": 0.0717,
+            "query_number": 274,
+            "p1_q0": 1.0227,
+            "p1_q1": 0.8103,
+            "p1_q1_hard": 0.81
+          },
+          {
+            "phi": 0.0749,
+            "query_number": 275,
+            "p1_q0": 1.0226,
+            "p1_q1": 0.5859,
+            "p1_q1_hard": 0.6
+          },
+          {
+            "phi": 0.0781,
+            "query_number": 276,
+            "p1_q0": 1.067,
+            "p1_q1": 0.4994,
+            "p1_q1_hard": 0.49
+          },
+          {
+            "phi": 0.0813,
+            "query_number": 277,
+            "p1_q0": 1.0463,
+            "p1_q1": 0.5905,
+            "p1_q1_hard": 0.61
+          },
+          {
+            "phi": 0.0845,
+            "query_number": 278,
+            "p1_q0": 0.9546,
+            "p1_q1": 0.7351,
+            "p1_q1_hard": 0.73
+          }
+        ],
+        "query_numbers": [
+          274,
+          275,
+          276,
+          277,
+          278
+        ]
+      },
+      "phase": {
+        "mode": "phase",
+        "phi_cz": 0.0785,
+        "used_idle_ns": 196.0,
+        "q1_pulse_ns": 40.0,
+        "q1_drag_ns": 0.0,
+        "q0_control_diagnostics": {
+          "p1_when_ctrl0_x": -0.0284,
+          "p1_when_ctrl0_y": 0.017,
+          "p1_when_ctrl1_x": 0.9656,
+          "p1_when_ctrl1_y": 0.9884
+        },
+        "r_ctrl0": 0.5882,
+        "phi0_rad": -0.0649,
+        "r_ctrl1": 0.5713,
+        "phi1_rad": -1.12133,
+        "theta_01_rad": 1.05644,
+        "theta_err_rad": -2.08516,
+        "postselected_q0_1": {
+          "n_shots_x": 91,
+          "n_shots_y": 90,
+          "r": 0.5478,
+          "theta_01_rad": 0.99987,
+          "theta_err_rad": -2.14172
+        },
+        "phase2_comp_rad": -3.0767,
+        "healthy": false,
+        "verdict": "FLUX_CZ01_CHECK: r0=0.588, r1=0.548, theta_01=1.056 rad (err=-2.085). Inspect Q0 return population & refine phi_cz/idle_ns before submit.",
+        "query_numbers": [
+          279,
+          280,
+          281,
+          282
+        ]
+      }
+    },
+    "cz01_revival_cal": {
+      "edge": [
+        0,
+        1
+      ],
+      "used_cz01_duration_ns": 169.02,
+      "pad_idle_ns": 281.0,
+      "total_q1_idle_ns": 450.02,
+      "t_center_to_center_ns": 490.02,
+      "q1_pulse_ns": 40.0,
+      "q1_drag_ns": 0.0,
+      "q0_control_diagnostics": {
+        "p1_when_ctrl0_x": -0.0489,
+        "p1_when_ctrl0_y": -0.0141,
+        "p1_when_ctrl1_x": 0.905,
+        "p1_when_ctrl1_y": 0.9429
+      },
+      "r_ctrl0": 0.767,
+      "phi0_rad": -0.09501,
+      "r_ctrl1": 0.8006,
+      "phi1_rad": -3.10602,
+      "theta_01_rad": 3.011,
+      "theta_err_rad": -0.13059,
+      "postselected_q0_1": {
+        "n_shots_x": 87,
+        "n_shots_y": 92,
+        "r": 0.7898,
+        "theta_01_rad": 3.02696,
+        "theta_err_rad": -0.11463
+      },
+      "recalibrate_duration": true,
+      "recommended_cz01_duration_ns": 175.42,
+      "recommended_pad_idle_ns": 274.6,
+      "phase2_comp_rad": -3.04658,
+      "revival_confirmed": true,
+      "verdict": "Q1_REVIVAL_CONFIRMED: Q1 visibility jumped to r0=0.767, r1=0.790 (vs ~0.55 at 200 ns!) with theta_01=3.027 rad! Use `--mode cz01_revival` in step4_ghz5_v2!",
+      "query_numbers": [
+        283,
+        284,
+        285,
+        286
       ]
     }
   }

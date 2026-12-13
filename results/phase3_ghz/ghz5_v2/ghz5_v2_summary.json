@@ -1,0 +1,83 @@
+{
+  "task_id": "ghz5",
+  "timestamp_utc": "2026-12-13T00:17:42.812183+00:00",
+  "mode": "cz01_revival",
+  "last_run_spent_q": 5.0,
+  "query_numbers": [
+    287,
+    288
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "populations": {
+    "shots": 150,
+    "query_number": 287,
+    "p00000": 0.48667,
+    "p11111": 0.32,
+    "ghz_population": 0.80667,
+    "ghz_population_se": 0.03224,
+    "p_q1_flip_errors": 0.09333,
+    "top_states": [
+      {
+        "bitstring": "00000",
+        "prob": 0.48667,
+        "count": 73,
+        "is_ghz_basis": true
+      },
+      {
+        "bitstring": "11111",
+        "prob": 0.32,
+        "count": 48,
+        "is_ghz_basis": true
+      },
+      {
+        "bitstring": "01111",
+        "prob": 0.06,
+        "count": 9,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "10111",
+        "prob": 0.04667,
+        "count": 7,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "01000",
+        "prob": 0.04667,
+        "count": 7,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "10000",
+        "prob": 0.01333,
+        "count": 2,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "01011",
+        "prob": 0.00667,
+        "count": 1,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "11101",
+        "prob": 0.00667,
+        "count": 1,
+        "is_ghz_basis": false
+      }
+    ]
+  },
+  "submission": {
+    "task_id": "ghz5",
+    "score": 0.644,
+    "best_score": 0.644,
+    "query_number": 288,
+    "file": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v2/task_ghz5_q288.json"
+  }
+}
