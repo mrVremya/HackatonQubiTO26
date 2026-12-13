@@ -1,0 +1,734 @@
+{
+  "suite": "step6_t1_flux_scan",
+  "timestamp_utc": "2026-12-13T02:19:25.752283+00:00",
+  "completed_groups": [
+    "q0",
+    "q3",
+    "spokes"
+  ],
+  "last_run_spent_q": 4.96,
+  "shots": 100,
+  "idle_ns": 10000.0,
+  "fluxes": [
+    0.12,
+    0.25,
+    0.35,
+    0.45,
+    0.5
+  ],
+  "query_numbers": [
+    311,
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    318,
+    319,
+    320,
+    321,
+    322,
+    323,
+    324,
+    325
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "groups": {
+    "spokes": {
+      "group": "spokes",
+      "target_qubits": [
+        1,
+        2,
+        4
+      ],
+      "idle_ns": 10000.0,
+      "qubits": {
+        "1": {
+          "qubit": 1,
+          "baseline_t1_us": 68.94,
+          "baseline_t1_err_us": 17.83,
+          "p1_expected_at_idle": 0.865,
+          "ro_p10_mitigation": 0.0363,
+          "n_points": 5,
+          "n_tls_dips": 0,
+          "min_p1_mit": 0.843,
+          "min_p1_phi": 0.25,
+          "rows": [
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 5.03896,
+              "query_number": 311,
+              "p1_raw": 0.8706,
+              "p1_se": 0.0445,
+              "p1_hard": 0.85,
+              "p1_mit": 0.9034,
+              "p1_mit_se": 0.0462,
+              "p1_expected_from_t1_0": 0.865,
+              "drop_vs_t1_0": -0.0384,
+              "z_drop": -0.83,
+              "t1_eff_us": 98.4,
+              "spectator_p1": {
+                "0": 0.0396,
+                "3": -0.006
+              },
+              "max_coupled_neighbor_p1": 0.0396,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.25,
+              "pred_freq_ghz": 4.62189,
+              "query_number": 312,
+              "p1_raw": 0.8124,
+              "p1_se": 0.0415,
+              "p1_hard": 0.82,
+              "p1_mit": 0.843,
+              "p1_mit_se": 0.0431,
+              "p1_expected_from_t1_0": 0.865,
+              "drop_vs_t1_0": 0.022,
+              "z_drop": 0.51,
+              "t1_eff_us": 58.54,
+              "spectator_p1": {
+                "0": -0.0121,
+                "3": 0.0018
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.35,
+              "pred_freq_ghz": 4.18456,
+              "query_number": 313,
+              "p1_raw": 0.85,
+              "p1_se": 0.0427,
+              "p1_hard": 0.83,
+              "p1_mit": 0.882,
+              "p1_mit_se": 0.0443,
+              "p1_expected_from_t1_0": 0.865,
+              "drop_vs_t1_0": -0.017,
+              "z_drop": -0.38,
+              "t1_eff_us": 79.65,
+              "spectator_p1": {
+                "0": 0.0056,
+                "3": 0.0064
+              },
+              "max_coupled_neighbor_p1": 0.0056,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.45,
+              "pred_freq_ghz": 3.83179,
+              "query_number": 314,
+              "p1_raw": 0.8792,
+              "p1_se": 0.0395,
+              "p1_hard": 0.86,
+              "p1_mit": 0.9123,
+              "p1_mit_se": 0.041,
+              "p1_expected_from_t1_0": 0.865,
+              "drop_vs_t1_0": -0.0474,
+              "z_drop": -1.16,
+              "t1_eff_us": 109.0,
+              "spectator_p1": {
+                "0": 0.0139,
+                "3": -0.0065
+              },
+              "max_coupled_neighbor_p1": 0.0139,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.5,
+              "pred_freq_ghz": 3.77665,
+              "query_number": 315,
+              "p1_raw": 0.8202,
+              "p1_se": 0.0394,
+              "p1_hard": 0.84,
+              "p1_mit": 0.8511,
+              "p1_mit_se": 0.0409,
+              "p1_expected_from_t1_0": 0.865,
+              "drop_vs_t1_0": 0.0139,
+              "z_drop": 0.34,
+              "t1_eff_us": 62.0,
+              "spectator_p1": {
+                "0": -0.0354,
+                "3": -0.0012
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            }
+          ]
+        },
+        "2": {
+          "qubit": 2,
+          "baseline_t1_us": 55.05,
+          "baseline_t1_err_us": 9.76,
+          "p1_expected_at_idle": 0.8339,
+          "ro_p10_mitigation": 0.0088,
+          "n_points": 5,
+          "n_tls_dips": 0,
+          "min_p1_mit": 0.8124,
+          "min_p1_phi": 0.45,
+          "rows": [
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 4.92332,
+              "query_number": 311,
+              "p1_raw": 0.8381,
+              "p1_se": 0.0408,
+              "p1_hard": 0.85,
+              "p1_mit": 0.8456,
+              "p1_mit_se": 0.0412,
+              "p1_expected_from_t1_0": 0.8339,
+              "drop_vs_t1_0": -0.0117,
+              "z_drop": -0.28,
+              "t1_eff_us": 59.62,
+              "spectator_p1": {
+                "0": 0.0396,
+                "3": -0.006
+              },
+              "max_coupled_neighbor_p1": 0.0396,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.25,
+              "pred_freq_ghz": 4.48347,
+              "query_number": 312,
+              "p1_raw": 0.8548,
+              "p1_se": 0.0434,
+              "p1_hard": 0.82,
+              "p1_mit": 0.8624,
+              "p1_mit_se": 0.0438,
+              "p1_expected_from_t1_0": 0.8339,
+              "drop_vs_t1_0": -0.0285,
+              "z_drop": -0.65,
+              "t1_eff_us": 67.53,
+              "spectator_p1": {
+                "0": -0.0121,
+                "3": 0.0018
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.35,
+              "pred_freq_ghz": 4.00871,
+              "query_number": 313,
+              "p1_raw": 0.8497,
+              "p1_se": 0.0439,
+              "p1_hard": 0.8,
+              "p1_mit": 0.8572,
+              "p1_mit_se": 0.0442,
+              "p1_expected_from_t1_0": 0.8339,
+              "drop_vs_t1_0": -0.0233,
+              "z_drop": -0.53,
+              "t1_eff_us": 64.9,
+              "spectator_p1": {
+                "0": 0.0056,
+                "3": 0.0064
+              },
+              "max_coupled_neighbor_p1": 0.0056,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.45,
+              "pred_freq_ghz": 3.60885,
+              "query_number": 314,
+              "p1_raw": 0.8052,
+              "p1_se": 0.0454,
+              "p1_hard": 0.8,
+              "p1_mit": 0.8124,
+              "p1_mit_se": 0.0458,
+              "p1_expected_from_t1_0": 0.8339,
+              "drop_vs_t1_0": 0.0215,
+              "z_drop": 0.47,
+              "t1_eff_us": 48.12,
+              "spectator_p1": {
+                "0": 0.0139,
+                "3": -0.0065
+              },
+              "max_coupled_neighbor_p1": 0.0139,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.5,
+              "pred_freq_ghz": 3.54432,
+              "query_number": 315,
+              "p1_raw": 0.818,
+              "p1_se": 0.0451,
+              "p1_hard": 0.81,
+              "p1_mit": 0.8253,
+              "p1_mit_se": 0.0455,
+              "p1_expected_from_t1_0": 0.8339,
+              "drop_vs_t1_0": 0.0086,
+              "z_drop": 0.19,
+              "t1_eff_us": 52.08,
+              "spectator_p1": {
+                "0": -0.0354,
+                "3": -0.0012
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            }
+          ]
+        },
+        "4": {
+          "qubit": 4,
+          "baseline_t1_us": 86.36,
+          "baseline_t1_err_us": 16.75,
+          "p1_expected_at_idle": 0.8907,
+          "ro_p10_mitigation": 0.0162,
+          "n_points": 5,
+          "n_tls_dips": 0,
+          "min_p1_mit": 0.8464,
+          "min_p1_phi": 0.45,
+          "rows": [
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 4.81569,
+              "query_number": 311,
+              "p1_raw": 0.8941,
+              "p1_se": 0.038,
+              "p1_hard": 0.86,
+              "p1_mit": 0.9089,
+              "p1_mit_se": 0.0386,
+              "p1_expected_from_t1_0": 0.8907,
+              "drop_vs_t1_0": -0.0182,
+              "z_drop": -0.47,
+              "t1_eff_us": 104.65,
+              "spectator_p1": {
+                "0": 0.0396,
+                "3": -0.006
+              },
+              "max_coupled_neighbor_p1": 0.0396,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.25,
+              "pred_freq_ghz": 4.46101,
+              "query_number": 312,
+              "p1_raw": 0.9436,
+              "p1_se": 0.0338,
+              "p1_hard": 0.9,
+              "p1_mit": 0.9592,
+              "p1_mit_se": 0.0343,
+              "p1_expected_from_t1_0": 0.8907,
+              "drop_vs_t1_0": -0.0685,
+              "z_drop": -2.0,
+              "t1_eff_us": 239.88,
+              "spectator_p1": {
+                "0": -0.0121,
+                "3": 0.0018
+              },
+              "max_coupled_neighbor_p1": 0.0018,
+              "max_coupled_neighbor_q": 3,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.35,
+              "pred_freq_ghz": 4.10082,
+              "query_number": 313,
+              "p1_raw": 0.9256,
+              "p1_se": 0.0378,
+              "p1_hard": 0.89,
+              "p1_mit": 0.9409,
+              "p1_mit_se": 0.0384,
+              "p1_expected_from_t1_0": 0.8907,
+              "drop_vs_t1_0": -0.0502,
+              "z_drop": -1.31,
+              "t1_eff_us": 164.01,
+              "spectator_p1": {
+                "0": 0.0056,
+                "3": 0.0064
+              },
+              "max_coupled_neighbor_p1": 0.0064,
+              "max_coupled_neighbor_q": 3,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.45,
+              "pred_freq_ghz": 3.82261,
+              "query_number": 314,
+              "p1_raw": 0.8327,
+              "p1_se": 0.0396,
+              "p1_hard": 0.85,
+              "p1_mit": 0.8464,
+              "p1_mit_se": 0.0402,
+              "p1_expected_from_t1_0": 0.8907,
+              "drop_vs_t1_0": 0.0443,
+              "z_drop": 1.1,
+              "t1_eff_us": 59.96,
+              "spectator_p1": {
+                "0": 0.0139,
+                "3": -0.0065
+              },
+              "max_coupled_neighbor_p1": 0.0139,
+              "max_coupled_neighbor_q": 0,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.5,
+              "pred_freq_ghz": 3.78038,
+              "query_number": 315,
+              "p1_raw": 0.8685,
+              "p1_se": 0.039,
+              "p1_hard": 0.88,
+              "p1_mit": 0.8828,
+              "p1_mit_se": 0.0396,
+              "p1_expected_from_t1_0": 0.8907,
+              "drop_vs_t1_0": 0.0079,
+              "z_drop": 0.2,
+              "t1_eff_us": 80.19,
+              "spectator_p1": {
+                "0": -0.0354,
+                "3": -0.0012
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            }
+          ]
+        }
+      },
+      "anomalies": [],
+      "verdict": "T1_FLUX_FLAT (spokes): no significant dark TLS / Purcell dips (Z >= 3.0, drop >= 0.15) across 5 flux points at idle=10000 ns.",
+      "query_numbers": [
+        311,
+        312,
+        313,
+        314,
+        315
+      ]
+    },
+    "q0": {
+      "group": "q0",
+      "target_qubits": [
+        0
+      ],
+      "idle_ns": 10000.0,
+      "qubits": {
+        "0": {
+          "qubit": 0,
+          "baseline_t1_us": 53.88,
+          "baseline_t1_err_us": 8.61,
+          "p1_expected_at_idle": 0.8306,
+          "ro_p10_mitigation": 0.0864,
+          "n_points": 5,
+          "n_tls_dips": 0,
+          "min_p1_mit": 0.78,
+          "min_p1_phi": 0.35,
+          "rows": [
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 5.28643,
+              "query_number": 316,
+              "p1_raw": 0.8016,
+              "p1_se": 0.0516,
+              "p1_hard": 0.75,
+              "p1_mit": 0.8774,
+              "p1_mit_se": 0.0565,
+              "p1_expected_from_t1_0": 0.8306,
+              "drop_vs_t1_0": -0.0468,
+              "z_drop": -0.83,
+              "t1_eff_us": 76.43,
+              "spectator_p1": {
+                "1": -0.0022,
+                "2": -0.0087,
+                "3": 0.0027,
+                "4": 0.015
+              },
+              "max_coupled_neighbor_p1": 0.015,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.25,
+              "pred_freq_ghz": 4.72036,
+              "query_number": 317,
+              "p1_raw": 0.846,
+              "p1_se": 0.0498,
+              "p1_hard": 0.8,
+              "p1_mit": 0.9261,
+              "p1_mit_se": 0.0545,
+              "p1_expected_from_t1_0": 0.8306,
+              "drop_vs_t1_0": -0.0955,
+              "z_drop": -1.75,
+              "t1_eff_us": 130.18,
+              "spectator_p1": {
+                "1": 0.0112,
+                "2": -0.0041,
+                "3": 0.0152,
+                "4": 0.0054
+              },
+              "max_coupled_neighbor_p1": 0.0112,
+              "max_coupled_neighbor_q": 1,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.35,
+              "pred_freq_ghz": 4.05703,
+              "query_number": 318,
+              "p1_raw": 0.7126,
+              "p1_se": 0.0507,
+              "p1_hard": 0.7,
+              "p1_mit": 0.78,
+              "p1_mit_se": 0.0555,
+              "p1_expected_from_t1_0": 0.8306,
+              "drop_vs_t1_0": 0.0506,
+              "z_drop": 0.91,
+              "t1_eff_us": 40.25,
+              "spectator_p1": {
+                "1": 0.0099,
+                "2": 0.0015,
+                "3": 0.0226,
+                "4": -0.0126
+              },
+              "max_coupled_neighbor_p1": 0.0099,
+              "max_coupled_neighbor_q": 1,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.45,
+              "pred_freq_ghz": 3.40759,
+              "query_number": 319,
+              "p1_raw": 0.8361,
+              "p1_se": 0.0541,
+              "p1_hard": 0.76,
+              "p1_mit": 0.9151,
+              "p1_mit_se": 0.0592,
+              "p1_expected_from_t1_0": 0.8306,
+              "drop_vs_t1_0": -0.0845,
+              "z_drop": -1.43,
+              "t1_eff_us": 112.76,
+              "spectator_p1": {
+                "1": 0.006,
+                "2": -0.0127,
+                "3": 0.0076,
+                "4": 0.0096
+              },
+              "max_coupled_neighbor_p1": 0.0096,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.5,
+              "pred_freq_ghz": 3.2878,
+              "query_number": 320,
+              "p1_raw": 0.7993,
+              "p1_se": 0.0537,
+              "p1_hard": 0.72,
+              "p1_mit": 0.8749,
+              "p1_mit_se": 0.0588,
+              "p1_expected_from_t1_0": 0.8306,
+              "drop_vs_t1_0": -0.0443,
+              "z_drop": -0.75,
+              "t1_eff_us": 74.83,
+              "spectator_p1": {
+                "1": 0.0462,
+                "2": -0.0151,
+                "3": -0.0062,
+                "4": 0.0283
+              },
+              "max_coupled_neighbor_p1": 0.0462,
+              "max_coupled_neighbor_q": 1,
+              "status": "NORMAL"
+            }
+          ]
+        }
+      },
+      "anomalies": [],
+      "verdict": "T1_FLUX_FLAT (q0): no significant dark TLS / Purcell dips (Z >= 3.0, drop >= 0.15) across 5 flux points at idle=10000 ns.",
+      "query_numbers": [
+        316,
+        317,
+        318,
+        319,
+        320
+      ]
+    },
+    "q3": {
+      "group": "q3",
+      "target_qubits": [
+        3
+      ],
+      "idle_ns": 10000.0,
+      "qubits": {
+        "3": {
+          "qubit": 3,
+          "baseline_t1_us": 40.24,
+          "baseline_t1_err_us": 5.85,
+          "p1_expected_at_idle": 0.7799,
+          "ro_p10_mitigation": 0.0051,
+          "n_points": 5,
+          "n_tls_dips": 1,
+          "min_p1_mit": 0.0512,
+          "min_p1_phi": 0.12,
+          "rows": [
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 5.13836,
+              "query_number": 321,
+              "p1_raw": 0.0509,
+              "p1_se": 0.0261,
+              "p1_hard": 0.04,
+              "p1_mit": 0.0512,
+              "p1_mit_se": 0.0263,
+              "p1_expected_from_t1_0": 0.7799,
+              "drop_vs_t1_0": 0.7287,
+              "z_drop": 27.75,
+              "t1_eff_us": 3.36,
+              "spectator_p1": {
+                "0": 0.019,
+                "1": -0.021,
+                "2": 0.0028,
+                "4": 0.0227
+              },
+              "max_coupled_neighbor_p1": 0.0227,
+              "max_coupled_neighbor_q": 4,
+              "status": "TLS_OR_EXTRA_DECAY_DIP"
+            },
+            {
+              "phi": 0.25,
+              "pred_freq_ghz": 4.57031,
+              "query_number": 322,
+              "p1_raw": 0.6911,
+              "p1_se": 0.0479,
+              "p1_hard": 0.72,
+              "p1_mit": 0.6946,
+              "p1_mit_se": 0.0482,
+              "p1_expected_from_t1_0": 0.7799,
+              "drop_vs_t1_0": 0.0853,
+              "z_drop": 1.77,
+              "t1_eff_us": 27.44,
+              "spectator_p1": {
+                "0": 0.0108,
+                "1": 0.0312,
+                "2": 0.0348,
+                "4": 0.0256
+              },
+              "max_coupled_neighbor_p1": 0.0256,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.35,
+              "pred_freq_ghz": 3.89245,
+              "query_number": 323,
+              "p1_raw": 0.7752,
+              "p1_se": 0.0442,
+              "p1_hard": 0.77,
+              "p1_mit": 0.7792,
+              "p1_mit_se": 0.0444,
+              "p1_expected_from_t1_0": 0.7799,
+              "drop_vs_t1_0": 0.0007,
+              "z_drop": 0.02,
+              "t1_eff_us": 40.09,
+              "spectator_p1": {
+                "0": 0.0455,
+                "1": -0.0318,
+                "2": -0.0317,
+                "4": 0.0258
+              },
+              "max_coupled_neighbor_p1": 0.0258,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.45,
+              "pred_freq_ghz": 3.20111,
+              "query_number": 324,
+              "p1_raw": 0.77,
+              "p1_se": 0.0455,
+              "p1_hard": 0.77,
+              "p1_mit": 0.7739,
+              "p1_mit_se": 0.0457,
+              "p1_expected_from_t1_0": 0.7799,
+              "drop_vs_t1_0": 0.006,
+              "z_drop": 0.13,
+              "t1_eff_us": 39.02,
+              "spectator_p1": {
+                "0": -0.0179,
+                "1": 0.0367,
+                "2": 0.0038,
+                "4": 0.027
+              },
+              "max_coupled_neighbor_p1": 0.027,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.5,
+              "pred_freq_ghz": 3.06788,
+              "query_number": 325,
+              "p1_raw": 0.8266,
+              "p1_se": 0.0391,
+              "p1_hard": 0.85,
+              "p1_mit": 0.8308,
+              "p1_mit_se": 0.0393,
+              "p1_expected_from_t1_0": 0.7799,
+              "drop_vs_t1_0": -0.0509,
+              "z_drop": -1.29,
+              "t1_eff_us": 53.95,
+              "spectator_p1": {
+                "0": 0.0332,
+                "1": 0.011,
+                "2": 0.0256,
+                "4": 0.0447
+              },
+              "max_coupled_neighbor_p1": 0.0447,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            }
+          ]
+        }
+      },
+      "anomalies": [
+        {
+          "qubit": 3,
+          "phi": 0.12,
+          "pred_freq_ghz": 5.13836,
+          "p1_mit": 0.0512,
+          "p1_expected": 0.7799,
+          "z_drop": 27.75,
+          "t1_eff_us": 3.36,
+          "query_number": 321
+        }
+      ],
+      "verdict": "ANOMALY_DETECTED (1 flux hotspot(s)): Q3@phi=0.12 (f~5.138 GHz, P1_mit=0.051 vs 0.780, Z=27.8s, T1_eff=3.36 us)",
+      "query_numbers": [
+        321,
+        322,
+        323,
+        324,
+        325
+      ]
+    }
+  },
+  "all_anomalies": [
+    {
+      "qubit": 3,
+      "phi": 0.12,
+      "pred_freq_ghz": 5.13836,
+      "p1_mit": 0.0512,
+      "p1_expected": 0.7799,
+      "z_drop": 27.75,
+      "t1_eff_us": 3.36,
+      "query_number": 321
+    }
+  ]
+}
