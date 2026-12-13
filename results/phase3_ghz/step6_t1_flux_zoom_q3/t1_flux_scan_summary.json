@@ -1,0 +1,248 @@
+{
+  "suite": "step6_t1_flux_scan",
+  "timestamp_utc": "2026-12-13T02:29:56.525409+00:00",
+  "completed_groups": [
+    "q3"
+  ],
+  "last_run_spent_q": 2.592,
+  "shots": 100,
+  "idle_ns": 2000.0,
+  "fluxes": [
+    -0.12,
+    0.1,
+    0.11,
+    0.12,
+    0.13,
+    0.14
+  ],
+  "query_numbers": [
+    326,
+    327,
+    328,
+    329,
+    330,
+    331
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "groups": {
+    "q3": {
+      "group": "q3",
+      "target_qubits": [
+        3
+      ],
+      "idle_ns": 2000.0,
+      "qubits": {
+        "3": {
+          "qubit": 3,
+          "baseline_t1_us": 40.24,
+          "baseline_t1_err_us": 5.85,
+          "p1_expected_at_idle": 0.9515,
+          "ro_p10_mitigation": 0.0051,
+          "n_points": 6,
+          "n_tls_dips": 2,
+          "min_p1_mit": 0.4761,
+          "min_p1_phi": -0.12,
+          "rows": [
+            {
+              "phi": -0.12,
+              "pred_freq_ghz": 5.13836,
+              "query_number": 326,
+              "p1_raw": 0.4737,
+              "p1_se": 0.0524,
+              "p1_hard": 0.52,
+              "p1_mit": 0.4761,
+              "p1_mit_se": 0.0527,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.4754,
+              "z_drop": 9.02,
+              "t1_eff_us": 2.7,
+              "spectator_p1": {
+                "0": -0.0223,
+                "1": 0.0008,
+                "2": 0.0387,
+                "4": 0.0137
+              },
+              "max_coupled_neighbor_p1": 0.0137,
+              "max_coupled_neighbor_q": 4,
+              "status": "TLS_OR_EXTRA_DECAY_DIP"
+            },
+            {
+              "phi": 0.1,
+              "pred_freq_ghz": 5.1907,
+              "query_number": 327,
+              "p1_raw": 0.9309,
+              "p1_se": 0.0321,
+              "p1_hard": 0.93,
+              "p1_mit": 0.9356,
+              "p1_mit_se": 0.0323,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.0159,
+              "z_drop": 0.49,
+              "t1_eff_us": 30.06,
+              "spectator_p1": {
+                "0": -0.0452,
+                "1": -0.0262,
+                "2": -0.0002,
+                "4": -0.0197
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.11,
+              "pred_freq_ghz": 5.16572,
+              "query_number": 328,
+              "p1_raw": 0.8622,
+              "p1_se": 0.0358,
+              "p1_hard": 0.9,
+              "p1_mit": 0.8666,
+              "p1_mit_se": 0.036,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.0849,
+              "z_drop": 2.36,
+              "t1_eff_us": 13.97,
+              "spectator_p1": {
+                "0": -0.0072,
+                "1": -0.0152,
+                "2": -0.0079,
+                "4": 0.0249
+              },
+              "max_coupled_neighbor_p1": 0.0249,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.12,
+              "pred_freq_ghz": 5.13836,
+              "query_number": 329,
+              "p1_raw": 0.66,
+              "p1_se": 0.0515,
+              "p1_hard": 0.63,
+              "p1_mit": 0.6633,
+              "p1_mit_se": 0.0518,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.2882,
+              "z_drop": 5.57,
+              "t1_eff_us": 4.87,
+              "spectator_p1": {
+                "0": -0.0412,
+                "1": -0.0065,
+                "2": -0.0499,
+                "4": 0.0203
+              },
+              "max_coupled_neighbor_p1": 0.0203,
+              "max_coupled_neighbor_q": 4,
+              "status": "TLS_OR_EXTRA_DECAY_DIP"
+            },
+            {
+              "phi": 0.13,
+              "pred_freq_ghz": 5.10865,
+              "query_number": 330,
+              "p1_raw": 0.9139,
+              "p1_se": 0.0307,
+              "p1_hard": 0.94,
+              "p1_mit": 0.9186,
+              "p1_mit_se": 0.0309,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.0329,
+              "z_drop": 1.07,
+              "t1_eff_us": 23.55,
+              "spectator_p1": {
+                "0": -0.008,
+                "1": 0.0144,
+                "2": 0.0151,
+                "4": -0.001
+              },
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.14,
+              "pred_freq_ghz": 5.07656,
+              "query_number": 331,
+              "p1_raw": 0.9123,
+              "p1_se": 0.0322,
+              "p1_hard": 0.92,
+              "p1_mit": 0.917,
+              "p1_mit_se": 0.0323,
+              "p1_expected_from_t1_0": 0.9515,
+              "drop_vs_t1_0": 0.0345,
+              "z_drop": 1.07,
+              "t1_eff_us": 23.08,
+              "spectator_p1": {
+                "0": -0.0218,
+                "1": -0.0176,
+                "2": 0.0161,
+                "4": 0.0152
+              },
+              "max_coupled_neighbor_p1": 0.0152,
+              "max_coupled_neighbor_q": 4,
+              "status": "NORMAL"
+            }
+          ]
+        }
+      },
+      "anomalies": [
+        {
+          "qubit": 3,
+          "phi": -0.12,
+          "pred_freq_ghz": 5.13836,
+          "p1_mit": 0.4761,
+          "p1_expected": 0.9515,
+          "z_drop": 9.02,
+          "t1_eff_us": 2.7,
+          "query_number": 326
+        },
+        {
+          "qubit": 3,
+          "phi": 0.12,
+          "pred_freq_ghz": 5.13836,
+          "p1_mit": 0.6633,
+          "p1_expected": 0.9515,
+          "z_drop": 5.57,
+          "t1_eff_us": 4.87,
+          "query_number": 329
+        }
+      ],
+      "verdict": "ANOMALY_DETECTED (2 flux hotspot(s)): Q3@phi=-0.12 (f~5.138 GHz, P1_mit=0.476 vs 0.952, Z=9.0s, T1_eff=2.7 us), Q3@phi=0.12 (f~5.138 GHz, P1_mit=0.663 vs 0.952, Z=5.6s, T1_eff=4.87 us)",
+      "query_numbers": [
+        326,
+        327,
+        328,
+        329,
+        330,
+        331
+      ]
+    }
+  },
+  "all_anomalies": [
+    {
+      "qubit": 3,
+      "phi": -0.12,
+      "pred_freq_ghz": 5.13836,
+      "p1_mit": 0.4761,
+      "p1_expected": 0.9515,
+      "z_drop": 9.02,
+      "t1_eff_us": 2.7,
+      "query_number": 326
+    },
+    {
+      "qubit": 3,
+      "phi": 0.12,
+      "pred_freq_ghz": 5.13836,
+      "p1_mit": 0.6633,
+      "p1_expected": 0.9515,
+      "z_drop": 5.57,
+      "t1_eff_us": 4.87,
+      "query_number": 329
+    }
+  ]
+}

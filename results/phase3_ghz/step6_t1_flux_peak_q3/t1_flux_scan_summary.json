@@ -1,0 +1,135 @@
+{
+  "suite": "step6_t1_flux_scan",
+  "timestamp_utc": "2026-12-13T02:37:05.733565+00:00",
+  "completed_groups": [
+    "q3"
+  ],
+  "last_run_spent_q": 0.636,
+  "shots": 100,
+  "idle_ns": 1000.0,
+  "fluxes": [
+    0.114,
+    0.117,
+    0.123
+  ],
+  "query_numbers": [
+    332,
+    333,
+    334
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "groups": {
+    "q3": {
+      "group": "q3",
+      "target_qubits": [
+        3
+      ],
+      "idle_ns": 1000.0,
+      "qubits": {
+        "3": {
+          "qubit": 3,
+          "baseline_t1_us": 40.24,
+          "baseline_t1_err_us": 5.85,
+          "p1_expected_at_idle": 0.9755,
+          "ro_p10_mitigation": 0.0051,
+          "n_points": 3,
+          "n_tls_dips": 1,
+          "min_p1_mit": 0.7628,
+          "min_p1_phi": 0.117,
+          "rows": [
+            {
+              "phi": 0.114,
+              "pred_freq_ghz": 5.15506,
+              "query_number": 332,
+              "p1_raw": 0.9666,
+              "p1_se": 0.028,
+              "p1_hard": 0.94,
+              "p1_mit": 0.9716,
+              "p1_mit_se": 0.0282,
+              "p1_expected_from_t1_0": 0.9755,
+              "drop_vs_t1_0": 0.0039,
+              "z_drop": 0.14,
+              "t1_eff_us": 34.65,
+              "spectator_p1": {},
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            },
+            {
+              "phi": 0.117,
+              "pred_freq_ghz": 5.14682,
+              "query_number": 333,
+              "p1_raw": 0.7589,
+              "p1_se": 0.0457,
+              "p1_hard": 0.75,
+              "p1_mit": 0.7628,
+              "p1_mit_se": 0.0459,
+              "p1_expected_from_t1_0": 0.9755,
+              "drop_vs_t1_0": 0.2127,
+              "z_drop": 4.63,
+              "t1_eff_us": 3.69,
+              "spectator_p1": {},
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "TLS_OR_EXTRA_DECAY_DIP"
+            },
+            {
+              "phi": 0.123,
+              "pred_freq_ghz": 5.1297,
+              "query_number": 334,
+              "p1_raw": 0.9253,
+              "p1_se": 0.0286,
+              "p1_hard": 0.93,
+              "p1_mit": 0.93,
+              "p1_mit_se": 0.0287,
+              "p1_expected_from_t1_0": 0.9755,
+              "drop_vs_t1_0": 0.0454,
+              "z_drop": 1.58,
+              "t1_eff_us": 13.79,
+              "spectator_p1": {},
+              "max_coupled_neighbor_p1": 0.0,
+              "max_coupled_neighbor_q": null,
+              "status": "NORMAL"
+            }
+          ]
+        }
+      },
+      "anomalies": [
+        {
+          "qubit": 3,
+          "phi": 0.117,
+          "pred_freq_ghz": 5.14682,
+          "p1_mit": 0.7628,
+          "p1_expected": 0.9755,
+          "z_drop": 4.63,
+          "t1_eff_us": 3.69,
+          "query_number": 333
+        }
+      ],
+      "verdict": "ANOMALY_DETECTED (1 flux hotspot(s)): Q3@phi=0.117 (f~5.147 GHz, P1_mit=0.763 vs 0.976, Z=4.6s, T1_eff=3.69 us)",
+      "query_numbers": [
+        332,
+        333,
+        334
+      ]
+    }
+  },
+  "all_anomalies": [
+    {
+      "qubit": 3,
+      "phi": 0.117,
+      "pred_freq_ghz": 5.14682,
+      "p1_mit": 0.7628,
+      "p1_expected": 0.9755,
+      "z_drop": 4.63,
+      "t1_eff_us": 3.69,
+      "query_number": 333
+    }
+  ]
+}

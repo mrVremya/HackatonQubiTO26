@@ -201,6 +201,7 @@ def build_t1_flux_group(
     q0_pi_amp: float,
     fluxes: Sequence[float],
     idle_ns: float = DEFAULT_IDLE_NS,
+    measure_target_only: bool = False,
 ) -> dict[str, Any]:
     """Build sweep specs for one isolated T1(phi) group (`spokes`, `q0`, or `q3`)."""
     if group_name not in GROUP_QUBITS:
@@ -246,7 +247,7 @@ def build_t1_flux_group(
             {
                 "x": round(phi, 6),
                 "ops": ops,
-                "measure": list(ALL_QUBITS),  # Read all 5 qubits to spot spectator swaps!
+                "measure": list(target_qubits) if measure_target_only else list(ALL_QUBITS),
                 "point_meta": {
                     "task": "t1_flux_scan",
                     "group": group_name,
@@ -440,6 +441,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--cal-summary", type=Path, default=DEFAULT_CAL_SUMMARY)
     ap.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     ap.add_argument("--shots", type=int, default=100, help="Shots per query (default: 100, min 100).")
+    ap.add_argument(
+        "--measure-target-only",
+        action="store_true",
+        help="Measure only the group's target qubit(s) instead of all 5 qubits (cuts cost in half for zoom scans).",
+    )
     ap.add_argument("--dry-run", "--dry", dest="dry_run", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--max-q", type=float, default=DEFAULT_MAX_Q)
@@ -501,11 +507,13 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             q0_pi_amp=float(q0_pi),
             fluxes=fluxes,
             idle_ns=float(args.idle_ns),
+            measure_target_only=bool(args.measure_target_only),
         )
         all_groups[gname] = g
         tqs = GROUP_QUBITS[gname]
+        meas_list = list(tqs) if args.measure_target_only else list(ALL_QUBITS)
         extra_banner.append(
-            f"group={gname:6s} : {len(fluxes)} queries, target={list(tqs)}, measure=[0,1,2,3,4]"
+            f"group={gname:6s} : {len(fluxes)} queries, target={list(tqs)}, measure={meas_list}"
         )
         for w in find_near_crossings(tqs, fluxes):
             extra_banner.append(f"  [WARN] {w}")

@@ -92,7 +92,7 @@
         "qubits": [1],
         "type": "dephasing",
         "condition": "Q1 Ramsey superposition evolution over 180-2000 ns (and Hahn Echo at 500-55000 ns) at flux 0, independent of whether CZ(0,1), uncoupled CZ(3,1), or flux-CZ is applied.",
-        "description": "Q1 exhibits strong non-Markovian coherence oscillations (revivals) with frequency f_rev ~ 2.04 MHz (period T_rev ~ 491 ns) and anti-refocusing under Hahn Echo. Ramsey visibility dips sharply to r = 0.50-0.59 near half-period t_cc ~ 195-240 ns (cz_jit_cal q#232-235, cz31_cal q#236-239, flux_cz01 q#279-282) and again at ~720 ns (r = 0.584, q#198-201), but revives strongly to r = 0.77-1.00 near full periods t_cc ~ 490-540 ns (q#227-230, q#283-286, q#289-292) and 2040 ns (r = 0.889), and remains 0.494 at 55 us (q#90-95). Meanwhile Hahn Echo anti-refocuses at 500 ns (c_echo = 0.472, q#244) and goes negative at 10 us (c_echo = -0.280, q#96). Exploiting this revival window in our 789.8 ns interleaved GHZ5 circuit raised Q1 in-context visibility to r1 = 1.006 and lifted ghz5 F' from 0.333 to 0.746.",
+        "description": "Q1 exhibits strong non-Markovian coherence oscillations (revivals) with frequency f_rev ~ 2.04 MHz (period T_rev ~ 491 ns) and anti-refocusing under Hahn Echo. Ramsey visibility dips sharply to r = 0.50-0.59 near half-period t_cc ~ 195-240 ns (cz_jit_cal q#232-235, cz31_cal q#236-239, flux_cz01 q#279-282) and again at ~720 ns (r = 0.584, q#198-201), but revives strongly to r = 0.77-1.00 near full periods t_cc ~ 490-540 ns (q#227-230, q#283-286, q#289-292) and 2040 ns (r = 0.889), and remains 0.494 at 55 us (q#90-95). Meanwhile Hahn Echo anti-refocuses at 500 ns (c_echo = 0.472, q#244), produces an anomalous non-zero quadrature s_Y = +0.44 to +0.46 at tau_half = 170 ns independent of flux aggressor (q#335, q#336, q#343), and goes negative at 10 us (c_echo = -0.280, q#96). Exploiting this revival window in our 789.8 ns interleaved GHZ5 circuit raised Q1 in-context visibility to r1 = 1.006 and lifted ghz5 F' from 0.333 to 0.746.",
         "parameters": {
           "revival_freq_mhz": {
             "value": 2.04,
@@ -108,25 +108,31 @@
           198, 199, 200, 201,
           227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239,
           240, 241, 242, 243, 244,
-          279, 280, 281, 282, 283, 284, 285, 286, 289, 290, 291, 292
+          279, 280, 281, 282, 283, 284, 285, 286, 289, 290, 291, 292,
+          335, 336, 343
         ]
       },
       {
         "qubits": [0],
         "type": "dephasing",
-        "condition": "Q0 free Ramsey and Hahn Echo evolution over 0.8-55 us at flux 0.",
-        "description": "Q0 exhibits strong non-Markovian / low-frequency dephasing that refocuses completely under short Hahn Echo (T = 800 ns: Ramsey vis = 0.915 +/- 0.092 -> Hahn Echo c_echo = 1.028 +/- 0.057, q#297-299) and remains high at 2 us (c_echo = 0.899, q#191), before inverting to negative echo contrast at 10 us (c_echo = -0.213 in q#96 and -0.208 in q#193) and reviving positive at 25-55 us (c_echo = +0.123, +0.116; Ramsey vis revives from 0.038 at 25 us to 0.323 at 55 us, q#90-98). This points to coherent low-frequency / fluctuator noise coupled to Q0 with characteristic inversion timescale ~10 us.",
+        "condition": "Q0 free Ramsey and Hahn Echo evolution over 0.8-55 us at flux 0, and high-flux Ramsey at phi = +0.25 (idle = 2 us).",
+        "description": "Q0 exhibits strong non-Markovian / low-frequency and flux-dependent dephasing. At flux 0, dephasing refocuses completely under short Hahn Echo (T = 800 ns: Ramsey vis = 0.915 +/- 0.092 -> Hahn Echo c_echo = 1.028 +/- 0.057, q#297-299) and stays high at 2 us (c_echo = 0.899, q#191), before inverting to negative echo contrast at 10 us (c_echo = -0.213 in q#96 and -0.208 in q#193) and reviving positive at 25-55 us (Ramsey vis revives from 0.038 at 25 us to 0.323 at 55 us, q#90-98). Furthermore, tuning Q0 to high flux phi = +0.25 (idle = 2 us, q#345-346) slashes Q0 Ramsey visibility from 0.881 (phi = +0.10) to 0.431 +/- 0.111 (T2_eff = 2.38 us), whereas Q2, Q3, and Q4 retain 0.92-1.03 visibility at phi = +0.25.",
         "parameters": {
           "echo_inversion_time_us": {
             "value": 10.0,
             "uncertainty": 2.0
+          },
+          "t2_at_flux_0p25_us": {
+            "value": 2.38,
+            "uncertainty": 0.7
           }
         },
         "evidence": [
           90, 91, 92, 93, 94, 95, 96, 97, 98,
           191, 192, 193,
           214, 215, 216, 217, 218, 219, 220, 221,
-          297, 298, 299
+          297, 298, 299,
+          345, 346
         ]
       },
       {
@@ -146,6 +152,31 @@
           283, 284, 285, 286,
           289, 290, 291, 292,
           305, 306, 307, 308
+        ]
+      },
+      {
+        "qubits": [3],
+        "type": "extra_decay",
+        "condition": "Whenever Q3 is flux-tuned near |phi| ~ 0.117-0.120 (0->1 transition frequency f_3 ~ 5.142 GHz), symmetric for both +phi and -phi.",
+        "description": "Sharp frequency-resonant extra energy relaxation (dark TLS / lossy resonant mode) coupled to Q3 near f_TLS = 5.1424 +/- 0.005 GHz (|phi| ~ 0.118). While Q3 has baseline T1 = 40.2 +/- 5.8 us at phi = 0 and remains 27-54 us across phi = 0.25-0.50 (q#322-325), tuning Q3 to phi = +0.12 for 10 us collapses P1 from 0.780 to 0.051 +/- 0.026 (Z = 27.8 sigma, T1_eff = 3.36 us, q#321) with 95% of shots decaying directly to |0>, zero |2> leakage, and all 4 spectators at P1 ~ 0.00. A symmetric zoom at idle = 2 us confirms identical dips at both phi = -0.12 (P1 = 0.476, Z = 9.0 sigma, T1_eff = 2.7 us, q#326) and phi = +0.12 (P1 = 0.663, Z = 5.6 sigma, T1_eff = 4.9 us, q#329), with normal T1 at phi = 0.10, 0.13, 0.14 (q#327, 330, 331). A 1 us peak lock (q#332-334) pins the narrow resonance at phi = +0.117 (P1 = 0.763, Z = 4.6 sigma, T1_eff = 3.7 us) flanked by normal phi = 0.114 (34.6 us) and shoulder phi = 0.123 (13.8 us). Joint 14-point Lorentzian fit Gamma_1(f) = Gamma_10 + Gamma_pk / (1 + ((f - f_TLS)/(FWHM/2))^2) yields chi2 = 17.36 (11 dof): f_TLS = 5.1424 +/- 0.005 GHz, FWHM = 7.6 +/- 3.8 MHz, T1_min = 1.72 +/- 0.94 us (23x lifetime collapse).",
+        "parameters": {
+          "frequency_ghz": {
+            "value": 5.1424,
+            "uncertainty": 0.005
+          },
+          "linewidth_mhz": {
+            "value": 7.6,
+            "uncertainty": 3.8
+          },
+          "t1_min_us": {
+            "value": 1.72,
+            "uncertainty": 0.94
+          }
+        },
+        "evidence": [
+          321, 322, 323, 324, 325,
+          326, 327, 328, 329, 330, 331,
+          332, 333, 334
         ]
       }
     ]

@@ -18,6 +18,7 @@ Exported, secret-redacted transcripts of the coordinator conversations, subagent
 | Follow-up 2 (`00982dd2`) | True `Q0 = 5.458341 GHz`, `cz31_cal` disproving `(1,3)`, `Q1` decisive test (`#214–#244`) | [00982dd2_conversation.md](00982dd2_conversation.md) |
 | Follow-up 3 (`6ecaa3e9`) | `W5`-first strategy, `0 Q` `Q3→Q0` crosstalk debunk, `simulator.py` `XY` & Step 3 code prep | *Run `python conversations/export_conversations.py` locally to export `6ecaa3e9_conversation.md`* |
 | Follow-up 4 (`e7cdc824`) | Live `q0_flux_cal`, `q3_flux_cal`, all 5 `w5_exchange` edges & **`w5 F' = 0.917` (`#245–#273`)** | [e7cdc824_conversation.md](e7cdc824_conversation.md) |
+| Follow-up 5 (`b1103838`) | Flux alien-effect campaign (`#311–#348`): **`Q3` dark TLS (`5.1424 GHz`, `T1_min = 1.72 µs`)**, Step 7 flux probes & 10-claim Discovery Report | [b1103838_conversation.md](b1103838_conversation.md) |
 
 ## Subagent Conversations (coder / independent verifier pairs)
 

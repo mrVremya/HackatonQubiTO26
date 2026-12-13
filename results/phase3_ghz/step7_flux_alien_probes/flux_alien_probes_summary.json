@@ -1,0 +1,389 @@
+{
+  "suite": "step7_flux_alien_probes",
+  "timestamp_utc": "2026-12-13T02:42:58.101393+00:00",
+  "completed_probes": [
+    "crosstalk",
+    "dephasing",
+    "symmetry"
+  ],
+  "last_run_spent_q": 4.556,
+  "shots": 100,
+  "query_numbers": [
+    335,
+    336,
+    337,
+    338,
+    339,
+    340,
+    341,
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "probes": {
+    "crosstalk": {
+      "probe": "crosstalk",
+      "phi_spec": 0.15,
+      "phi_agg": 0.4,
+      "tau_ns": 10.0,
+      "s_y_matrix": [
+        [
+          null,
+          0.4451,
+          -0.1776,
+          0.0232,
+          -0.1342
+        ],
+        [
+          -0.1532,
+          null,
+          0.1404,
+          -0.1517,
+          0.0834
+        ],
+        [
+          0.146,
+          -0.0468,
+          null,
+          0.0075,
+          -0.0463
+        ],
+        [
+          -0.0125,
+          0.4592,
+          -0.0601,
+          null,
+          -0.1531
+        ],
+        [
+          0.0519,
+          -0.1413,
+          0.0264,
+          0.0471,
+          null
+        ]
+      ],
+      "z_score_matrix": [
+        [
+          null,
+          4.23,
+          1.55,
+          0.2,
+          1.22
+        ],
+        [
+          1.24,
+          null,
+          1.24,
+          1.58,
+          0.74
+        ],
+        [
+          1.1,
+          0.41,
+          null,
+          0.07,
+          0.42
+        ],
+        [
+          0.1,
+          4.64,
+          0.58,
+          null,
+          1.31
+        ],
+        [
+          0.42,
+          1.31,
+          0.25,
+          0.43,
+          null
+        ]
+      ],
+      "m_est_matrix": [
+        [
+          null,
+          0.00341,
+          -0.00126,
+          0.00013,
+          -0.00116
+        ],
+        [
+          -0.00086,
+          null,
+          0.00099,
+          -0.00085,
+          0.00072
+        ],
+        [
+          0.00082,
+          -0.00035,
+          null,
+          4e-05,
+          -0.0004
+        ],
+        [
+          -7e-05,
+          0.00353,
+          -0.00042,
+          null,
+          -0.00132
+        ],
+        [
+          0.00029,
+          -0.00105,
+          0.00019,
+          0.00026,
+          null
+        ]
+      ],
+      "detected_pairs": [
+        {
+          "aggressor": 0,
+          "spectator": 1,
+          "query_number": 335,
+          "s_y": 0.4451,
+          "s_y_se": 0.1052,
+          "z_score": 4.23,
+          "m_est": 0.00341,
+          "m_se": 0.00087,
+          "est_df_at_phi_agg_mhz": 3.67
+        },
+        {
+          "aggressor": 3,
+          "spectator": 1,
+          "query_number": 336,
+          "s_y": 0.4592,
+          "s_y_se": 0.0989,
+          "z_score": 4.64,
+          "m_est": 0.00353,
+          "m_se": 0.00082,
+          "est_df_at_phi_agg_mhz": 3.8
+        }
+      ],
+      "verdict": "FLUX_CROSSTALK_DETECTED (2 pair(s) >= 3.5s): Q0->Q1 (sY=+0.445, Z=4.2, M~+0.0034), Q3->Q1 (sY=+0.459, Z=4.6, M~+0.0035)",
+      "query_numbers": [
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342
+      ]
+    },
+    "symmetry": {
+      "probe": "symmetry",
+      "phi_sym": 0.25,
+      "tau_ns": 10.0,
+      "qubits": {
+        "0": {
+          "qubit": 0,
+          "query_number": 343,
+          "s_y": 0.0277,
+          "s_y_se": 0.1228,
+          "z_score": 0.23,
+          "est_phi0": 3.8e-05,
+          "est_phi0_se": 0.000169,
+          "est_df_asym_mhz": 0.44,
+          "asymmetric": false
+        },
+        "1": {
+          "qubit": 1,
+          "query_number": 343,
+          "s_y": 0.4444,
+          "s_y_se": 0.109,
+          "z_score": 4.08,
+          "est_phi0": 0.000898,
+          "est_phi0_se": 0.000212,
+          "est_df_asym_mhz": 7.33,
+          "asymmetric": true
+        },
+        "2": {
+          "qubit": 2,
+          "query_number": 343,
+          "s_y": -0.1183,
+          "s_y_se": 0.1106,
+          "z_score": 1.07,
+          "est_phi0": -0.000217,
+          "est_phi0_se": 0.000202,
+          "est_df_asym_mhz": -1.89,
+          "asymmetric": false
+        },
+        "4": {
+          "qubit": 4,
+          "query_number": 343,
+          "s_y": 0.0756,
+          "s_y_se": 0.1087,
+          "z_score": 0.7,
+          "est_phi0": 0.000176,
+          "est_phi0_se": 0.000253,
+          "est_df_asym_mhz": 1.2,
+          "asymmetric": false
+        },
+        "3": {
+          "qubit": 3,
+          "query_number": 344,
+          "s_y": 0.0175,
+          "s_y_se": 0.0999,
+          "z_score": 0.17,
+          "est_phi0": 2.4e-05,
+          "est_phi0_se": 0.000136,
+          "est_df_asym_mhz": 0.28,
+          "asymmetric": false
+        }
+      },
+      "anomalies": [
+        {
+          "qubit": 1,
+          "query_number": 343,
+          "s_y": 0.4444,
+          "s_y_se": 0.109,
+          "z_score": 4.08,
+          "est_phi0": 0.000898,
+          "est_phi0_se": 0.000212,
+          "est_df_asym_mhz": 7.33,
+          "asymmetric": true
+        }
+      ],
+      "verdict": "FLUX_ASYMMETRY_DETECTED (1 qubit(s)): Q1 (sY=+0.444, Z=4.1, phi0~+0.00090)",
+      "query_numbers": [
+        343,
+        344
+      ]
+    },
+    "dephasing": {
+      "probe": "dephasing",
+      "phi_deph": 0.25,
+      "idle_ns": 2000.0,
+      "qubits": {
+        "0": {
+          "qubit": 0,
+          "pred_freq_ghz": 4.72036,
+          "s_x": -0.4111,
+          "s_y": 0.1293,
+          "visibility": 0.431,
+          "visibility_debiased": 0.415,
+          "visibility_se": 0.1114,
+          "est_t2_at_flux_us": 2.38,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": true
+        },
+        "1": {
+          "qubit": 1,
+          "pred_freq_ghz": 4.62189,
+          "s_x": -0.3411,
+          "s_y": 0.39,
+          "visibility": 0.5181,
+          "visibility_debiased": 0.5063,
+          "visibility_se": 0.1099,
+          "est_t2_at_flux_us": 3.04,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": true
+        },
+        "2": {
+          "qubit": 2,
+          "pred_freq_ghz": 4.48347,
+          "s_x": 0.3071,
+          "s_y": -0.9011,
+          "visibility": 0.952,
+          "visibility_debiased": 0.948,
+          "visibility_se": 0.0695,
+          "est_t2_at_flux_us": 40.64,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": false
+        },
+        "3": {
+          "qubit": 3,
+          "pred_freq_ghz": 4.57031,
+          "s_x": -0.8969,
+          "s_y": -0.2234,
+          "visibility": 0.9243,
+          "visibility_debiased": 0.9201,
+          "visibility_se": 0.0659,
+          "est_t2_at_flux_us": 25.4,
+          "queries": [
+            347,
+            348
+          ],
+          "strong_flux_dephasing": false
+        },
+        "4": {
+          "qubit": 4,
+          "pred_freq_ghz": 4.46101,
+          "s_x": 0.901,
+          "s_y": -0.4969,
+          "visibility": 1.029,
+          "visibility_debiased": 1.0251,
+          "visibility_se": 0.0832,
+          "est_t2_at_flux_us": null,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": false
+        }
+      },
+      "anomalies": [
+        {
+          "qubit": 0,
+          "pred_freq_ghz": 4.72036,
+          "s_x": -0.4111,
+          "s_y": 0.1293,
+          "visibility": 0.431,
+          "visibility_debiased": 0.415,
+          "visibility_se": 0.1114,
+          "est_t2_at_flux_us": 2.38,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": true
+        },
+        {
+          "qubit": 1,
+          "pred_freq_ghz": 4.62189,
+          "s_x": -0.3411,
+          "s_y": 0.39,
+          "visibility": 0.5181,
+          "visibility_debiased": 0.5063,
+          "visibility_se": 0.1099,
+          "est_t2_at_flux_us": 3.04,
+          "queries": [
+            345,
+            346
+          ],
+          "strong_flux_dephasing": true
+        }
+      ],
+      "verdict": "HIGH_FLUX_DEPHASING_DETECTED (2 qubit(s) vis < 0.55): Q0 (vis=0.431+/-0.111, T2_eff=2.38 us), Q1 (vis=0.518+/-0.110, T2_eff=3.04 us)",
+      "query_numbers": [
+        345,
+        346,
+        347,
+        348
+      ]
+    }
+  }
+}
