@@ -19,16 +19,26 @@ Distilled from Phase 1–3 engineering, physics verification audits, and Artifac
 - **EM `|1>` Separation Guard:** When using 2-component EM to separate a partially excited `|0> + |1>` cloud, verify component 0 still matches `|0>` (`w0_sum >= 5.0`, `sigma0_em < 1.5 * sigma0`, `c0_em_shift < 1.2 * sigma0`) so EM cannot falsely lock onto a distant `|2>` leakage cluster.
 - **Refined Rabi Bounds:** Off-resonant Rabi oscillates faster ($\Omega_{\text{eff}} > \Omega$), causing coarse Step 2 to underestimate `pi_amp`; use `[0.60, 1.65] * init_pi_amp` (clamped to `[0.01, 1.50]`).
 - **Q0/Q3 Sequential Isolation:** Never drive Q0 into `|1>` before Q3's $\pi$-pulse or leave both in `|1>` during `T1`, `ef` ($1\to 2$) spectroscopy, or coherence sweeps—split into Q0/Q3-isolated groups (`[0,1,2,4]` vs `[3]`).
-- **Leakage-Aware DRAG & Short-Delay Coherence:** Select DRAG by minimizing 2D IQ distance to `|1>` / `|2>` leakage (never maximize linear `p1_proj`, which rewards `|2>` projection > 1). Always include short delays (`0.5–2 us`) in Ramsey/Echo sweeps—a `10 us` minimum delay missed Q1's `~1.4 us` decay and produced a bogus `500 us` fit.
-- **Digital Twin & Summary Merging:** Keep `phase3_ghz/simulator.py` synchronized with the latest chip discoveries (`T2(Q1)`, `Q0` DRAG, calibrated `CZ` angles) before trusting `digital_twin_predicted`. Merge summary JSONs across substeps (`--substeps cz` + `cnot`, `--verify-pop` + `--verify-parity` + `--submit`) so later runs never overwrite earlier metrics with `null`.
+- **Leakage-Aware DRAG & Short-Delay Coherence:** Select DRAG by minimizing 2D IQ distance to `|1>` / `|2>` leakage (never maximize linear `p1_proj`, which rewards `|2>` projection > 1). Always include short delays (`0.2–2 us`) in Ramsey/Echo sweeps—a `10 us` minimum delay misses non-Markovian revivals (`Q1` `491 ns` revival period).
+- **Digital Twin & Summary Merging:** Keep `phase3_ghz/simulator.py` synchronized with `high_fidelity_cal_summary.json` (true `Q0` freq/amp, SQUID `d_0`/`d_3`, `XY` `g_ab`, and calibrated `CZ` angles). Merge summary JSONs across substeps (`--substeps cz` + `cnot`, `--verify-pop` + `--verify-parity` + `--submit`) so later runs never overwrite earlier metrics with `null`.
+- **Verify Hypotheses Before Spending 5 Q:** Use targeted `~1–2 Q` diagnostics (`step5_diagnostics.py`) to falsify hypotheses (e.g., `(2,3)` coupling, `(Q0,Q1)` anti-parallel DFS) before submitting tasks or discovery claims.
 
-## 3. Artifact X-5 Chip Findings
-- **Double-Hub Topology (`7` Coupled Pairs):** `[0,1], [0,2], [0,3], [0,4], [1,3], [2,3], [3,4]`; `Q1, Q2, Q4` are mutually uncoupled spokes.
-- **Q0–Q3 Strong Static $ZZ$ (`+20.10 ± 0.20 MHz`):** `f_3(|0>_0) = 5.309746 GHz`, `f_3(|1>_0) = 5.329844 GHz` (all other 6 pairs `< 0.09 MHz`). Replace slow `CZ(0,3)` with a frequency-selective `CNOT(0->3)` (`120 ns`, `93.8%` contrast), and use `15 ns` broadband pulses + `~32.5 ns` $ZZ$-revival wait on `(Q0, Q3)` for parity tomography.
-- **Q3 → Q0 Flux Crosstalk:** `set_flux(3, +0.25)` shifts `Q0` by `-6.28 ± 0.42 MHz`.
-- **Q0 DRAG & Readout Error:** `Q0` needs `drag = -2.5 ns` (lifts `3pi` excitation from `~80%` to `95.2%`) and has `~17.4%` `|1> -> |0>` readout assignment error (does not penalize `submit_task`, only local verification unless mitigated).
-- **Q1 Fast Dephasing (`T2 ~ 1.3–1.5 us`):** `Q1` dephases ~30× faster than other qubits (`c_echo = 0.27` at `2 us`). In `ghz5`, entangle `Q1` **last** (after `CZ(0,2)`, `CZ(0,4)`, and `CNOT(0->3)`) to cut `Q1`'s active superposition time from `912 ns` to `257 ns`.
-- **Calibrated `CZ` Durations & Lifetimes:** `CZ(0,1) = 177.39 ns`, `CZ(0,2) = 174.35 ns`, `CZ(0,4) = 200.0 ns`; $T_1 \in [40.2, 86.4]\,\mu\text{s}$ across Q0–Q4.
+## 3. Artifact X-5 Chip Findings (Verified Across 310 Queries)
+- **Exact 5-Edge Topology (`coupled_pairs`):** `[[0,1], [0,2], [0,3], [0,4], [3,4]]`. Pairs `(1,3)` (`#236–239`) and `(2,3)` (`#295–296`, `Q0=|0>`) were explicitly disproved (earlier Phase 2 Step 1 hits were `Q0=|1>` `ZZ` artifacts).
+- **Calibrated Qubit Parameters (flux 0, isolated):**
+  - `Q0`: `f = 5.458341 ± 0.000049 GHz`, `pi_amp = 0.4004 ± 0.0111` (`drag = 0.0`, flat `93.8%` `1π–5π`), `T1 = 53.9 ± 8.6 µs`, `T2* = 7.4 ± 2.5 µs`, `α0 = -212.9 MHz`, `d0 = 0.3811 ± 0.0006`.
+  - `Q1`: `f = 5.171586 ± 0.000020 GHz`, `pi_amp = 0.4105`, `T1 = 68.9 ± 17.8 µs`, non-Markovian `T2` (omit from `estimates`), `α1 = -255.5 MHz`, `d1 = 0.55`.
+  - `Q2`: `f = 5.061387 ± 0.000020 GHz`, `pi_amp = 0.4278`, `T1 = 55.1 ± 9.8 µs`, `T2* = 11.6 ± 7.4 µs`, `α2 = -219.8 MHz`, `d2 = 0.51`.
+  - `Q3`: `f = 5.309746 ± 0.000050 GHz`, `pi_amp = 0.3727`, `T1 = 40.2 ± 5.8 µs`, `T2* = 54.5 ± 25.1 µs`, `α3 = -199.1 MHz`, `d3 = 0.3517 ± 0.0060`.
+  - `Q4`: `f = 4.930193 ± 0.000015 GHz`, `pi_amp = 0.1365`, `T1 = 86.4 ± 16.8 µs`, `T2* = 34.7 ± 20.5 µs`, `α4 = -185.6 MHz`, `d4 = 0.60`.
+- **Transverse `XY` Couplings (`g_ab`):** `(0,4) = 1.910 MHz`, `(0,1) = 1.840 MHz`, `(0,2) = 1.720 MHz`, `(3,4) = 1.582 MHz`; **`(0,3): g_03 = 0.0 ± 0.3 MHz`** (pure longitudinal `ZZ` coupler!).
+- **4 Confirmed Alien Laws (Submitted in Discovery Report, `0 Q`, `14` estimates / `9` claims):**
+  1. **`(Q0, Q3)` Symmetric Pure Static `ZZ` (`+20.10 ± 0.25 MHz`, `g_03 ≈ 0`):** `f_3(|1>_0) = 5.329844 GHz` (`+20.10 MHz`) and `f_0(|1>_3) = 5.478270 GHz` (`+19.93 MHz`); all other coupled pairs `< 0.09 MHz`. Enables `70–80 ns` selective `CNOT(0->3)` (`98%` flip).
+  2. **`Q1` Non-Markovian Coherence Revival (`f_rev = 2.04 ± 0.15 MHz`, `T_rev = 491 ± 35 ns`):** Ramsey visibility dips to `0.50–0.59` at `~200–250 ns` (`T_rev/2`) regardless of `CZ`/`flux-CZ`, revives to `0.77–1.00` at `490–540 ns` (`1×T_rev`) and `2040 ns` (`4×T_rev`), while Hahn Echo anti-refocuses at `500 ns` (`0.472`) and inverts at `10 µs` (`-0.280`).
+  3. **`Q0` Non-Markovian Low-Frequency Dephasing:** Hahn Echo refocuses completely at `800 ns` (`1.028` vs Ramsey `0.915`), stays high at `2 µs` (`0.899`), inverts negative at `10 ± 2 µs` (`-0.213`), and revives at `25–55 µs` (`vis = 0.323` at `55 µs`).
+  4. **Native `CZ(0, 1)` `+14.5% ± 1.6%` Over-Rotation (`> 9σ`):** Reaches $\pi$ at `T_π = 174.9 ± 5.0 ns` (vs nominal `200 ns`) across 5 independent calibrations, despite idle `ZZ(0,1) ≈ 0`; `CZ(0,4) = 200.0 ns`, `CZ(0,2) = 191.9 ns`.
+- **Disproved Mirages (Do NOT Claim):** `Q0` `17%` readout error, `Q0` `drag = -2.5 ns`, `ZZ(0->3) ≠ ZZ(3->0)` asymmetry, `Q3 -> Q0` flux crosstalk (`+0.36 ± 0.42 MHz` = 0 once `Q0` was on resonance), `(1,3)` & `(2,3)` coupling, `Q0/Q4` `T1` thermal offset, and `(Q0,Q1)` anti-parallel DFS (`#300–303`).
+- **Best Live Submissions (`Q = 148.94`, `eff = 80.11%`, `#1` Live = `319.36`):** `w5 F' = 0.917` (`#273`, `300.96 ns` zero-`CZ` `branch_q4_q3`), `ghz5 F' = 0.746` (`#294`, `789.8 ns` interleaved `Q1`-revival v3; `v4` CPMG-2 got `0.725`).
 
 ## 4. Code & Dashboard Conventions
 - Keep `phase1/` and `tests/` pure Python stdlib + NumPy (no `scipy` or `matplotlib` imports).

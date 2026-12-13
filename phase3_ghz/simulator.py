@@ -158,6 +158,19 @@ DEFAULT_QUBIT_DRAG_NS: dict[int, float] = {
     3: 0.0,
     4: 0.0,
 }
+DEFAULT_XY_COUPLING_MHZ: dict[tuple[int, int], float] = {
+    (0, 1): 1.840,
+    (0, 2): 1.720,
+    (0, 4): 1.910,
+    (3, 4): 1.582,
+}
+# Verified Artifact X-5 non-Markovian AC frequency modulation modes:
+#   Q0: 120 kHz @ 40 kHz (800 ns Echo refocus -> 10 us negative Echo inversion -0.21)
+#   Q1: 1.05 MHz @ 2.04 MHz (491 ns coherence revival & 500 ns Echo anti-refocusing) + 120 kHz @ 40 kHz
+DEFAULT_NON_MARKOVIAN_AC_MOD: dict[int, list[tuple[float, float]]] = {
+    0: [(0.120, 0.040)],
+    1: [(1.050, 2.040), (0.120, 0.040)],
+}
 
 
 def fit_short_echo_t2_us(rows: Sequence[Mapping[str, Any]]) -> float | None:
@@ -294,6 +307,7 @@ class ChipModel:
     anharmonicity_ghz: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_ANHARMONICITY_GHZ))
     squid_d: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_SQUID_D))
     qubit_drag_ns: dict[int, float] = field(default_factory=lambda: dict(DEFAULT_QUBIT_DRAG_NS))
+    ac_freq_mod_mhz: dict[int, list[tuple[float, float]]] = field(default_factory=dict)
     cal_pulse_ns: float = CAL_PULSE_NS
     q0_readout_p0_given_1: float = 0.174
     q0_readout_p1_given_0: float = 0.0226
@@ -369,6 +383,8 @@ class ChipModel:
         high_fidelity_cal_path: str | Path | None = None,
         flux_summary_path: str | Path | None = None,
         leakage_summary_path: str | Path | None = None,
+        step5_diagnostics_path: str | Path | None = None,
+        include_non_markovian: bool = False,
     ) -> ChipModel:
         """Build a ChipModel strictly from saved measured Phase 1–3 JSON summaries."""
         freqs = dict(DEFAULT_FREQS_GHZ)
@@ -378,9 +394,15 @@ class ChipModel:
         coupled = set(DEFAULT_COUPLED_PAIRS)
         zz_mhz = dict(DEFAULT_ZZ_MHZ)
         xy_coupling_mhz: dict[tuple[int, int], float] = {}
+        cz_angle_scale: dict[tuple[int, int], float] = {}
         anharmonicity_ghz = dict(DEFAULT_ANHARMONICITY_GHZ)
         squid_d = dict(DEFAULT_SQUID_D)
         qubit_drag_ns = dict(DEFAULT_QUBIT_DRAG_NS)
+        ac_freq_mod_mhz: dict[int, list[tuple[float, float]]] = (
+            {q: list(modes) for q, modes in DEFAULT_NON_MARKOVIAN_AC_MOD.items()}
+            if include_non_markovian
+            else {}
+        )
         q0_p0_1 = 0.174
         q0_p1_0 = 0.0226
         old_f0_phase1 = float(DEFAULT_FREQS_GHZ[0])
@@ -521,10 +543,48 @@ class ChipModel:
                         and isinstance(fit, dict)
                         and fit.get("g_mhz") is not None
                     ):
+                        cpair = canonical_pair(pair[0], pair[1])
                         g_val = float(fit["g_mhz"])
                         amp_val = float(fit.get("amplitude", 1.0))
                         if math.isfinite(g_val) and 0.0 < g_val <= 10.0 and amp_val >= 0.50:
-                            xy_coupling_mhz[canonical_pair(pair[0], pair[1])] = g_val
+                            xy_coupling_mhz[cpair] = g_val
+                        elif isinstance(fit.get("top_candidates"), list):
+                            # Pick fundamental non-aliased candidate (<= 10 MHz) when top fit hit a +20 MHz alias
+                            for cand in fit["top_candidates"]:
+                                if not isinstance(cand, dict) or cand.get("g_mhz") is None:
+                                    continue
+                                cg = float(cand["g_mhz"])
+                                ca = float(cand.get("amplitude", 0.0))
+                                if math.isfinite(cg) and 0.0 < cg <= 10.0 and ca >= 0.50:
+                                    xy_coupling_mhz[cpair] = cg
+                                    break
+                # Fill calibrated joint-fit fundamental g_01 / g_34 if off-resonant single sweep aliased
+                for cpair, g_def in DEFAULT_XY_COUPLING_MHZ.items():
+                    if cpair not in xy_coupling_mhz and cpair in coupled:
+                        xy_coupling_mhz[cpair] = g_def
+            # Auto-load calibrated CZ(0,1) & CZ(0,2) angle scales from high_fidelity_cal
+            cz_jit = tasks_d.get("cz_jit_cal")
+            if isinstance(cz_jit, dict):
+                rec_durs = cz_jit.get("recommended_cz_durations_ns")
+                if isinstance(rec_durs, dict):
+                    for k_str in ("2", "4"):
+                        if k_str in rec_durs and rec_durs[k_str] is not None:
+                            d_k = float(rec_durs[k_str])
+                            if 50.0 <= d_k <= 400.0 and not math.isclose(d_k, 200.0, abs_tol=1e-3):
+                                cz_angle_scale[(0, int(k_str))] = 200.0 / d_k
+            cz01_durs: list[float] = []
+            for key_cz01, field_dur in (
+                ("cz01_revival_cal", "recommended_cz01_duration_ns"),
+                ("cz01_interleaved_cal", "recommended_cz01_duration_ns"),
+                ("cz01_cpmg_cal", "recommended_cz01_duration_ns"),
+            ):
+                blk = tasks_d.get(key_cz01)
+                if isinstance(blk, dict) and blk.get(field_dur) is not None:
+                    dv = float(blk[field_dur])
+                    if 100.0 <= dv <= 300.0:
+                        cz01_durs.append(dv)
+            if cz01_durs:
+                cz_angle_scale[(0, 1)] = 200.0 / float(np.mean(cz01_durs))
             # Refit Q0 d_0 from real step6 flux curve if true f0 was updated, then prefer direct flux_cal
             if flux_data is not None and abs(freqs[0] - old_f0_phase1) > 1e-4:
                 d0_refit = refit_q0_squid_d_from_measured(
@@ -550,6 +610,19 @@ class ChipModel:
             if isinstance(q3fc, dict) and q3fc.get("d_3") is not None:
                 squid_d[3] = float(q3fc["d_3"])
 
+        s5_data = _read(step5_diagnostics_path)
+        if s5_data and isinstance(s5_data.get("tasks"), dict):
+            cz23 = s5_data["tasks"].get("cz23_check")
+            if isinstance(cz23, dict) and cz23.get("coupled") is False:
+                coupled.discard((2, 3))
+
+        # Avoid double-counting non-Markovian dephasing as Markovian T2 decay when AC
+        # frequency modulation is enabled on Q0/Q1 (short Ramsey/echo fits of ~7.4 us on
+        # Q0 and ~1.7 us on Q1 are produced physically by the AC modes themselves).
+        if include_non_markovian:
+            t2_us[0] = max(float(t2_us[0]), float(DEFAULT_T2_US[0]))
+            t2_us[1] = max(float(t2_us[1]), float(DEFAULT_T2_US[1]))
+
         return cls(
             freqs_ghz=freqs,
             pi_amps=pi_amps,
@@ -558,9 +631,11 @@ class ChipModel:
             coupled_pairs=coupled,
             zz_mhz=zz_mhz,
             xy_coupling_mhz=xy_coupling_mhz,
+            cz_angle_scale=cz_angle_scale,
             anharmonicity_ghz=anharmonicity_ghz,
             squid_d=squid_d,
             qubit_drag_ns=qubit_drag_ns,
+            ac_freq_mod_mhz=ac_freq_mod_mhz,
             q0_readout_p0_given_1=q0_p0_1,
             q0_readout_p1_given_0=q0_p1_0,
         )
@@ -966,6 +1041,173 @@ def _evolve_cz(
     return rho, T
 
 
+def _ac_phase_integral_rad(
+    t0_ns: float, t1_ns: float, amp_mhz: float, freq_mhz: float, phi0: float
+) -> float:
+    """Exact integral int_{t0}^{t1} 2*pi*(amp_mhz*1e-3)*cos(2*pi*(freq_mhz*1e-3)*t + phi0) dt."""
+    if freq_mhz <= 1e-12:
+        return 2.0 * math.pi * (amp_mhz * 1e-3) * math.cos(phi0) * (t1_ns - t0_ns)
+    w = 2.0 * math.pi * (freq_mhz * 1e-3)
+    return (amp_mhz / freq_mhz) * (math.sin(w * t1_ns + phi0) - math.sin(w * t0_ns + phi0))
+
+
+def _van_der_corput(n: int, base: int) -> float:
+    """Deterministic low-discrepancy Van der Corput radical-inverse sequence in [0, 1)."""
+    val = 0.0
+    denom = 1.0
+    while n > 0:
+        denom *= base
+        val += (n % base) / denom
+        n //= base
+    return val
+
+
+def _simulate_single_shot_ac(
+    ops: Sequence[Mapping[str, Any]],
+    mdl: ChipModel,
+    mode_list: Sequence[tuple[int, float, float]],
+    phis: Sequence[float],
+    *,
+    dt_ns: float,
+    max_decohere_chunk_ns: float,
+) -> tuple[np.ndarray, float, dict[int, float]]:
+    """Simulate one deterministic phase realization of AC frequency modulation + Lindblad noise."""
+    rho = np.zeros((DIM, DIM), dtype=np.complex128)
+    rho[0, 0] = 1.0 + 0.0j
+    fluxes: dict[int, float] = {q: 0.0 for q in ALL_QUBITS}
+    t_ns = 0.0
+    has_xy = bool(mdl.xy_coupling_mhz)
+
+    def _evolve_free_ac(rho_in: np.ndarray, t0: float, dur: float) -> np.ndarray:
+        if dur <= 0.0:
+            return rho_in
+        n_chunks = max(1, int(math.ceil(dur / 25.0)))
+        sub = dur / n_chunks
+        cur_t = t0
+        e_diag = _diagonal_energies_rad_ns(mdl, fluxes)
+        for _ in range(n_chunks):
+            rho_in = _apply_decoherence_all(rho_in, mdl, 0.5 * sub)
+            if has_xy:
+                t_mid = cur_t + 0.5 * sub
+                h_cf, f_ref_rad = _build_common_frame_hamiltonian(mdl, fluxes)
+                for (qm, a_m, f_m), ph in zip(mode_list, phis):
+                    df_rad = (
+                        2.0
+                        * math.pi
+                        * (a_m * 1e-3)
+                        * math.cos(2.0 * math.pi * (f_m * 1e-3) * t_mid + ph)
+                    )
+                    h_cf = h_cf + np.diag(df_rad * _QUBIT_BITS[qm])
+                w, V = np.linalg.eigh(h_cf)
+                u_cf = (V * np.exp(-1j * w * sub)) @ V.conj().T
+                u_ref0 = np.exp(-1j * f_ref_rad * cur_t)
+                u_ref1 = np.exp(+1j * f_ref_rad * (cur_t + sub))
+                u_rot = (u_ref1[:, None] * u_cf) * u_ref0[None, :]
+                rho_in = (u_rot @ rho_in) @ u_rot.conj().T
+            else:
+                phases = e_diag * sub
+                for (qm, a_m, f_m), ph in zip(mode_list, phis):
+                    phases = phases + _ac_phase_integral_rad(cur_t, cur_t + sub, a_m, f_m, ph) * _QUBIT_BITS[qm]
+                if np.any(phases != 0.0):
+                    rho_in = _apply_diagonal_unitary(rho_in, phases)
+            rho_in = _apply_decoherence_all(rho_in, mdl, 0.5 * sub)
+            cur_t += sub
+        return rho_in
+
+    for op in ops:
+        kind = str(op["op"])
+        if kind == "set_flux":
+            fluxes[int(op["qubit"])] = float(op["flux"])
+        elif kind == "idle":
+            dur = float(op["duration_ns"])
+            rho = _evolve_free_ac(rho, t_ns, dur)
+            t_ns += dur
+        elif kind == "cz":
+            a, b = int(op["qubits"][0]), int(op["qubits"][1])
+            dur = float(op.get("duration_ns") if op.get("duration_ns") is not None else mdl.nominal_cz_ns)
+            pair = canonical_pair(a, b)
+            rho = _evolve_free_ac(rho, t_ns, 0.5 * dur)
+            phases = np.zeros(DIM, dtype=np.float64)
+            if pair in mdl.coupled_pairs:
+                scale = float(mdl.cz_angle_scale.get(pair, 1.0))
+                theta = math.pi * (dur / float(mdl.nominal_cz_ns)) * scale
+                phases -= theta * (_QUBIT_BITS[a] * _QUBIT_BITS[b])
+            if pair in mdl.cz_stray_z_rad:
+                pa, pb = mdl.cz_stray_z_rad[pair]
+                q_lo, q_hi = pair
+                if abs(pa) > 0.0:
+                    phases += pa * _QUBIT_BITS[q_lo]
+                if abs(pb) > 0.0:
+                    phases += pb * _QUBIT_BITS[q_hi]
+            if np.any(phases != 0.0):
+                rho = _apply_diagonal_unitary(rho, phases)
+            rho = _evolve_free_ac(rho, t_ns + 0.5 * dur, 0.5 * dur)
+            t_ns += dur
+        elif kind == "pulse":
+            q = int(op["qubit"])
+            amp = float(op["amplitude"])
+            f_d = float(op["frequency_ghz"])
+            dur = float(op["duration_ns"])
+            phase_rad = float(op.get("phase_rad", 0.0))
+            drag = float(op.get("drag", 0.0))
+            if dur > 0.0:
+                e_diag = _diagonal_energies_rad_ns(mdl, fluxes)
+                t_mid = t_ns + 0.5 * dur
+                for (qm, a_m, f_m), ph in zip(mode_list, phis):
+                    df_rad = (
+                        2.0
+                        * math.pi
+                        * (a_m * 1e-3)
+                        * math.cos(2.0 * math.pi * (f_m * 1e-3) * t_mid + ph)
+                    )
+                    e_diag = e_diag + df_rad * _QUBIT_BITS[qm]
+                idx0, idx1 = _QUBIT_PAIRS_01[q]
+                e0, e1 = e_diag[idx0], e_diag[idx1]
+                k_q = mdl.drive_strength_ghz(q)
+                dw_d = 2.0 * math.pi * (float(mdl.freqs_ghz[q]) - f_d)
+                e1_drive = e1 + dw_d
+
+                n_chunks = max(1, int(math.ceil(dur / max_decohere_chunk_ns)))
+                chunk_dur = dur / n_chunks
+                steps_per_chunk = max(4, int(math.ceil(chunk_dur / max(dt_ns, 0.05))))
+                sub_dt = chunk_dur / steps_per_chunk
+                total_steps = n_chunks * steps_per_chunk
+                all_taus = (np.arange(total_steps, dtype=np.float64) + 0.5) * sub_dt
+                g_all, dg_all = lifted_gaussian_envelope(all_taus, dur)
+                g_area = float(np.sum(g_all) * sub_dt)
+                if g_area > 1e-15:
+                    corr = (_LIFTED_GAUSS_C_G * dur) / g_area
+                    g_all = g_all * corr
+                    dg_all = dg_all * corr
+                omega_10_all = math.pi * k_q * amp * (g_all + 1j * drag * dg_all) * np.exp(1j * phase_rad)
+                for c_idx in range(n_chunks):
+                    t_c0 = t_ns + c_idx * chunk_dur
+                    t_c1 = t_c0 + chunk_dur
+                    rho = _apply_decoherence_all(rho, mdl, 0.5 * chunk_dur)
+                    u00 = np.ones(16, dtype=np.complex128)
+                    u01 = np.zeros(16, dtype=np.complex128)
+                    u10 = np.zeros(16, dtype=np.complex128)
+                    u11 = np.ones(16, dtype=np.complex128)
+                    s0 = c_idx * steps_per_chunk
+                    for s_idx in range(s0, s0 + steps_per_chunk):
+                        u00, u01, u10, u11 = _compose_2x2_slice(
+                            u00, u01, u10, u11, e0, e1_drive, complex(omega_10_all[s_idx]), sub_dt
+                        )
+                    if abs(dw_d) > 0.0:
+                        vs = np.exp(-1j * dw_d * t_c0)
+                        ve = np.exp(1j * dw_d * t_c1)
+                        u01 = u01 * vs
+                        u10 = ve * u10
+                        u11 = (ve * vs) * u11
+                    rho = _apply_2x2_block_unitary(rho, idx0, idx1, u00, u01, u10, u11)
+                    rho = _apply_decoherence_all(rho, mdl, 0.5 * chunk_dur)
+                t_ns += dur
+        else:
+            raise ValueError(f"Unknown operation kind: {kind!r}")
+
+    return rho, float(t_ns), dict(fluxes)
+
+
 def simulate_ops(
     ops: Sequence[Mapping[str, Any]],
     model: ChipModel | None = None,
@@ -973,8 +1215,13 @@ def simulate_ops(
     dt_ns: float = 0.5,
     max_decohere_chunk_ns: float = 10.0,
     include_decoherence: bool = True,
+    ac_phase_samples: int = 16,
 ) -> dict[str, Any]:
     """Simulate a sequence of qhack_client operations starting from |00000> at flux 0.
+
+    When `include_decoherence=True` and `model.ac_freq_mod_mhz` is non-empty, averages
+    exact shot-by-shot unitary+Lindblad evolution over `ac_phase_samples` stratified
+    phases of the non-Markovian AC frequency modulation modes.
 
     Returns:
         {
@@ -984,6 +1231,39 @@ def simulate_ops(
         }
     """
     mdl = model if model is not None else ChipModel()
+    if include_decoherence and mdl.ac_freq_mod_mhz:
+        mode_list: list[tuple[int, float, float]] = []
+        for q, modes in sorted(mdl.ac_freq_mod_mhz.items()):
+            for amp_mhz, freq_mhz in modes:
+                if abs(float(amp_mhz)) > 0.0:
+                    mode_list.append((int(q), float(amp_mhz), float(freq_mhz)))
+        if mode_list:
+            n_samp = max(1, int(ac_phase_samples))
+            primes = (2, 3, 5, 7, 11, 13, 17, 19)
+            rho_avg = np.zeros((DIM, DIM), dtype=np.complex128)
+            total_dur = 0.0
+            final_fluxes: dict[int, float] = {q: 0.0 for q in ALL_QUBITS}
+            for k in range(n_samp):
+                phis = [
+                    2.0 * math.pi * _van_der_corput(k + 1, primes[i % len(primes)])
+                    for i in range(len(mode_list))
+                ]
+                rho_k, total_dur, final_fluxes = _simulate_single_shot_ac(
+                    ops,
+                    mdl,
+                    mode_list,
+                    phis,
+                    dt_ns=dt_ns,
+                    max_decohere_chunk_ns=max_decohere_chunk_ns,
+                )
+                rho_avg += rho_k
+            rho_avg /= float(n_samp)
+            return {
+                "rho": rho_avg,
+                "total_duration_ns": float(total_dur),
+                "final_fluxes": final_fluxes,
+            }
+
     rho = np.zeros((DIM, DIM), dtype=np.complex128)
     rho[0, 0] = 1.0 + 0.0j
     fluxes: dict[int, float] = {q: 0.0 for q in ALL_QUBITS}

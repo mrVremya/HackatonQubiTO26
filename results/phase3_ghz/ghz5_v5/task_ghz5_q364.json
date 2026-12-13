@@ -1,0 +1,116 @@
+{
+  "task_id": "ghz5",
+  "score": 0.726,
+  "best_score": 0.746,
+  "query_number": 364,
+  "cost": 5.0,
+  "query_cost_total": 175.682,
+  "mode": "sqrt_iswap04_echo",
+  "timing": {
+    "mode": "sqrt_iswap04_echo",
+    "total_duration_ns": 647.06,
+    "q0_echo_before_ns": 303.31,
+    "q0_echo_after_ns": 280.0,
+    "q0_unechoed_delta_ns": 23.31,
+    "q1_t_cc_ns": 529.56,
+    "q2_active_ns": 521.56,
+    "n_operations": 12,
+    "max_pulse_amp": 0.53474
+  },
+  "operations": [
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.5338957846192006,
+      "frequency_ghz": 5.4583410491781015,
+      "duration_ns": 30.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.210832
+    },
+    {
+      "op": "idle",
+      "duration_ns": 67.5
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.41049560538577873,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 20.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.5347442593137856,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 16.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        2
+      ],
+      "duration_ns": 202.56
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.5347442593137856,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 16.0,
+      "phase_rad": -0.10313,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.5338957846192006,
+      "frequency_ghz": 5.4583410491781015,
+      "duration_ns": 30.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 3,
+      "amplitude": 0.21295775115025842,
+      "frequency_ghz": 5.329843849284907,
+      "duration_ns": 70.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        1
+      ],
+      "duration_ns": 175.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.41049560538577873,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 20.0,
+      "phase_rad": 2.75474,
+      "drag": 0.0
+    }
+  ],
+  "timestamp_utc": "2026-12-13T05:41:52.836959+00:00"
+}

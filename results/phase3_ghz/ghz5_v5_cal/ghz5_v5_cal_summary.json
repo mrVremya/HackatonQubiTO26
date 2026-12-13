@@ -1,0 +1,225 @@
+{
+  "suite": "ghz5_v5_cal",
+  "timestamp_utc": "2026-12-13T05:34:12.409415+00:00",
+  "completed_tasks": [
+    "cz01_v5_peak_cal",
+    "cz02_20ns_cal",
+    "q0_drag30_check",
+    "sqrt_iswap04_cal"
+  ],
+  "last_run_tasks": [
+    "cz01_v5_peak_cal"
+  ],
+  "last_run_spent_q": 2.19,
+  "shots": 100,
+  "query_numbers": [
+    349,
+    350,
+    351,
+    352,
+    353,
+    354,
+    355,
+    356,
+    357,
+    358,
+    359,
+    360,
+    361,
+    362
+  ],
+  "sources": {
+    "summary_path": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/ggabbo/Documents/Universita\u0300/Quantum/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "tasks": {
+    "q0_drag30_check": {
+      "q0_pulse_ns": 30.0,
+      "pulse_count": 5,
+      "rows": [
+        {
+          "drag_ns": 0.0,
+          "query_number": 349,
+          "p1": 0.9577,
+          "p1_se": 0.0318,
+          "p1_hard": 0.92
+        },
+        {
+          "drag_ns": 0.3738,
+          "query_number": 350,
+          "p1": 0.8843,
+          "p1_se": 0.0394,
+          "p1_hard": 0.86
+        },
+        {
+          "drag_ns": -0.3738,
+          "query_number": 351,
+          "p1": 0.9247,
+          "p1_se": 0.0401,
+          "p1_hard": 0.86
+        }
+      ],
+      "best_p1": 0.9577,
+      "recommended_q0_pulse_ns": 30.0,
+      "recommended_q0_drag_ns": 0.0,
+      "pulse_clean": true,
+      "verdict": "Q0_30NS_CLEAN: 5x X(Q0, 30ns, drag=+0.0000ns) reached p1=0.958 (drag=0 gave 0.958). Proceed to `--tasks sqrt_iswap04_cal`!",
+      "query_numbers": [
+        349,
+        350,
+        351
+      ]
+    },
+    "sqrt_iswap04_cal": {
+      "edge": [
+        0,
+        4
+      ],
+      "phi_04": 0.210832,
+      "q0_pulse_ns": 30.0,
+      "q0_drag_ns": 0.0,
+      "rows": [
+        {
+          "idle_ns": 62.0,
+          "query_number": 352,
+          "p1_q0": 0.5781,
+          "p1_q4": 0.4013,
+          "p_sum": 0.9794,
+          "diff_q4_minus_q0": -0.1768
+        },
+        {
+          "idle_ns": 66.0,
+          "query_number": 353,
+          "p1_q0": 0.4948,
+          "p1_q4": 0.4822,
+          "p_sum": 0.977,
+          "diff_q4_minus_q0": -0.0126
+        },
+        {
+          "idle_ns": 70.0,
+          "query_number": 354,
+          "p1_q0": 0.5172,
+          "p1_q4": 0.4917,
+          "p_sum": 1.0089,
+          "diff_q4_minus_q0": -0.0255
+        }
+      ],
+      "g_04_mhz": 1.7911,
+      "t_50_sin_ns": 68.681,
+      "t_50_lin_ns": 69.789,
+      "recommended_t_50_ns": 69.789,
+      "mean_pop_sum": 0.9884,
+      "healthy": true,
+      "fit": {
+        "g_mhz": 1.82,
+        "t_iswap_ns": 137.36,
+        "rmse": 0.02202,
+        "amplitude_fixed": 0.9884
+      },
+      "verdict": "SQRT_ISWAP04_LOCKED: Exact 50/50 split at t_50 = 69.79 ns (g_04 = 1.791 MHz, mean P_sum = 0.988). Proceed to `--tasks cz02_20ns_cal`!",
+      "query_numbers": [
+        352,
+        353,
+        354
+      ]
+    },
+    "cz02_20ns_cal": {
+      "edge": [
+        0,
+        2
+      ],
+      "used_cz02_duration_ns": 191.85,
+      "q2_pulse_ns": 16.0,
+      "q2_drag_ns": 0.0,
+      "q0_control_diagnostics": {
+        "p1_when_ctrl0_x": -0.0045,
+        "p1_when_ctrl0_y": -0.0227,
+        "p1_when_ctrl1_x": 0.8814,
+        "p1_when_ctrl1_y": 0.8615
+      },
+      "r_ctrl0": 1.0431,
+      "phi0_rad": 0.10313,
+      "r_ctrl1": 1.04,
+      "phi1_rad": -2.89843,
+      "theta_02_rad": 3.00156,
+      "theta_err_rad": -0.14004,
+      "postselected_q0_1": {
+        "n_shots_x": 86,
+        "n_shots_y": 84,
+        "r": 1.0677,
+        "theta_02_rad": 2.97545,
+        "theta_err_rad": -0.16615
+      },
+      "recalibrate_duration": true,
+      "recommended_cz02_duration_ns": 202.56,
+      "phase2_comp_parallel_rad": 3.03846,
+      "phase2_comp_antiparallel_rad": -0.10313,
+      "healthy": true,
+      "verdict": "CZ02_CALIBRATED: r0=1.043, r1_ps=1.068, theta_02=2.975 rad -> dur=202.56 ns, ph2_par=+3.0385, ph2_anti=-0.1031. Proceed to `--tasks cz01_v5_peak_cal`!",
+      "query_numbers": [
+        355,
+        356,
+        357,
+        358
+      ]
+    },
+    "cz01_v5_peak_cal": {
+      "edge": [
+        0,
+        1
+      ],
+      "used_cz01_duration_ns": 175.0,
+      "q1_pulse_ns": 20.0,
+      "q1_drag_ns": 0.0,
+      "extra_pad_idle_ns": 0.0,
+      "t_center_to_center_ns": 529.56,
+      "in_context_branch_diagnostics": {
+        "q0": {
+          "p1_branch0_x": -0.0502,
+          "p1_branch0_y": 0.0383,
+          "p1_branch1_x": 0.9267,
+          "p1_branch1_y": 0.938
+        },
+        "q2": {
+          "p1_branch0_x": 0.0038,
+          "p1_branch0_y": 0.0432,
+          "p1_branch1_x": 0.993,
+          "p1_branch1_y": 0.9894
+        },
+        "q3": {
+          "p1_branch0_x": 0.0207,
+          "p1_branch0_y": 0.065,
+          "p1_branch1_x": 0.9879,
+          "p1_branch1_y": 0.9994
+        }
+      },
+      "r_ctrl0": 0.6989,
+      "phi0_rad": 0.38685,
+      "r_ctrl1": 0.9103,
+      "phi1_rad": -2.75401,
+      "theta_01_rad": 3.14086,
+      "theta_err_rad": -0.00074,
+      "postselected_q0_1": {
+        "n_shots_x": 89,
+        "n_shots_y": 91,
+        "r": 0.97,
+        "theta_01_rad": 3.14936,
+        "theta_err_rad": 0.00777
+      },
+      "recalibrate_duration": false,
+      "recommended_cz01_duration_ns": 175.0,
+      "phase2_comp_rad": 2.75474,
+      "healthy": false,
+      "verdict": "GHZ5_V5_Q1_CHECK: r0=0.699, r1_ps=0.970, Q0_b1=0.932, Q2_b1=0.991, Q3_b1=0.994. Inspect before running verify-pop!",
+      "query_numbers": [
+        359,
+        360,
+        361,
+        362
+      ]
+    }
+  }
+}

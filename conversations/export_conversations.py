@@ -22,6 +22,8 @@ FOLLOWUPS = [
     ("6ecaa3e9-7d1b-43ce-b5ba-3c7d1b0cb1dc", "W5 Strategy, Simulator & Calibration Prep Conversation", "6ecaa3e9_conversation.md"),
     ("e7cdc824-4e24-4fd0-906c-9495145f45ef", "W5 Live Calibration & 0.917 Submission Conversation", "e7cdc824_conversation.md"),
     ("b1103838-e63a-4094-a1d3-aa7de064e6a2", "Flux Alien-Effect Discovery (Q3 TLS & High-Flux Probes) Conversation", "b1103838_conversation.md"),
+    ("c8ce4e7c-910e-4855-a2ca-7d2fb2e0bfc1", "GHZ5 Review, v5 Pipeline Design & Strategy Conversation", "c8ce4e7c_conversation.md"),
+    ("5ce5c26e-279e-4911-b1aa-ae10a39413ac", "GHZ5 v5 Live Calibration (#349-#364) & Discovery Update Conversation", "5ce5c26e_conversation.md"),
 ]
 AGENTS = [
     ("50b49b12-bafb-48b5-84fc-dc0d0df7f9a1", "phase1-coder", "Phase 1 Coding Engineer"),

@@ -28,13 +28,22 @@ from phase3_ghz import high_fidelity_cal as hfc
 from phase3_ghz import step4_ghz5_v2_verify_and_submit as s4ghz
 from phase3_ghz import step5_diagnostics as s5diag
 from phase3_ghz import submit_discovery_report as sdisc
-from phase3_ghz.simulator import ChipModel, build_ghz5_v2_ops, ghz5_fidelity, simulate_ops
+from phase3_ghz.simulator import (
+    ChipModel,
+    build_ghz5_v2_ops,
+    ghz5_fidelity,
+    qubit_marginal_p1,
+    simulate_ops,
+    w5_fidelity,
+)
+from qhack_client import idle, pulse
 from tests.test_high_fidelity_cal import TwinMockDevice, ZeroCostMockDevice
 
 PHASE1_SUMMARY = REPO_ROOT / "results/phase1/run_01/phase1_summary.json"
 ZZ_SUMMARY = REPO_ROOT / "results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json"
 Q3_RECAL = REPO_ROOT / "results/phase2/run_01/step2_q3_recal/q3_recal_summary.json"
 HFC_SUMMARY = REPO_ROOT / "results/phase3_ghz/high_fidelity_cal/high_fidelity_cal_summary.json"
+STEP5_SUMMARY = REPO_ROOT / "results/phase3_ghz/step5_diagnostics/step5_diagnostics_summary.json"
 
 
 class GHZ5SubmitMockDevice(TwinMockDevice):
@@ -474,6 +483,107 @@ class TestGHZ5V2Pipeline(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             rc = sdisc.main(["--dry-run"])
         self.assertEqual(rc, 0)
+
+    def test_non_markovian_twin_loaders_and_hardware_replay(self) -> None:
+        """Verify 5-edge topology, 4 XY couplings, CZ(0,1)/(0,2) scales, and non-Markovian physics."""
+        m = ChipModel.from_measured_results(
+            summary_path=PHASE1_SUMMARY,
+            zz_summary_path=ZZ_SUMMARY,
+            q3_recal_path=Q3_RECAL,
+            high_fidelity_cal_path=HFC_SUMMARY,
+            step5_diagnostics_path=STEP5_SUMMARY,
+            include_non_markovian=True,
+        )
+        # 1. Exact 5-edge topology (disproved (1,3) and (2,3) excluded)
+        self.assertEqual(m.coupled_pairs, {(0, 1), (0, 2), (0, 3), (0, 4), (3, 4)})
+        # 2. All 4 XY couplings loaded in physical 1-3 MHz range
+        for pair in ((0, 1), (0, 2), (0, 4), (3, 4)):
+            self.assertIn(pair, m.xy_coupling_mhz)
+            self.assertGreater(m.xy_coupling_mhz[pair], 1.0)
+            self.assertLess(m.xy_coupling_mhz[pair], 3.0)
+        # 3. Native CZ(0,1) +14.5% over-rotation and CZ(0,2) +4.2% loaded
+        self.assertGreater(m.cz_angle_scale.get((0, 1), 1.0), 1.10)
+        self.assertGreater(m.cz_angle_scale.get((0, 2), 1.0), 1.02)
+        self.assertIn(0, m.ac_freq_mod_mhz)
+        self.assertIn(1, m.ac_freq_mod_mhz)
+
+        # 4. Q1 non-Markovian revival: R(490ns) > R(200ns) and Echo(500ns) anti-refocuses
+        p = m.params_dict()
+        r200 = 2.0 * qubit_marginal_p1(
+            simulate_ops(
+                [pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0), idle(200.0), pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0)],
+                m,
+                include_decoherence=True,
+                ac_phase_samples=8,
+            )["rho"],
+            1,
+        ) - 1.0
+        r490 = 2.0 * qubit_marginal_p1(
+            simulate_ops(
+                [pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0), idle(450.0), pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0)],
+                m,
+                include_decoherence=True,
+                ac_phase_samples=8,
+            )["rho"],
+            1,
+        ) - 1.0
+        e500 = 1.0 - 2.0 * qubit_marginal_p1(
+            simulate_ops(
+                [pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0), idle(210.0), pulse(1, p[1]["pi_amp"], p[1]["freq_ghz"], 40.0), idle(210.0), pulse(1, p[1]["pi2_amp"], p[1]["freq_ghz"], 40.0)],
+                m,
+                include_decoherence=True,
+                ac_phase_samples=8,
+            )["rho"],
+            1,
+        )
+        self.assertGreater(r490 - r200, 0.15)
+        self.assertLess(e500, 0.45)
+
+        # 5. Q0 low-frequency modulation: Echo refocuses at 800 ns and inverts negative at 10 us
+        e0_800 = 1.0 - 2.0 * qubit_marginal_p1(
+            simulate_ops(
+                [pulse(0, p[0]["pi2_amp"], p[0]["freq_ghz"], 40.0), idle(380.0), pulse(0, p[0]["pi_amp"], p[0]["freq_ghz"], 40.0), idle(380.0), pulse(0, p[0]["pi2_amp"], p[0]["freq_ghz"], 40.0)],
+                m,
+                include_decoherence=True,
+                ac_phase_samples=8,
+            )["rho"],
+            0,
+        )
+        e0_10k = 1.0 - 2.0 * qubit_marginal_p1(
+            simulate_ops(
+                [pulse(0, p[0]["pi2_amp"], p[0]["freq_ghz"], 40.0), idle(5000.0), pulse(0, p[0]["pi_amp"], p[0]["freq_ghz"], 40.0), idle(5000.0), pulse(0, p[0]["pi2_amp"], p[0]["freq_ghz"], 40.0)],
+                m,
+                include_decoherence=True,
+                ac_phase_samples=8,
+            )["rho"],
+            0,
+        )
+        self.assertGreater(e0_800, 0.90)
+        self.assertLess(e0_10k, -0.10)
+
+        # 6. Saved live submissions: W5 #273 > 0.95 and GHZ5 ordering v3 > v2 > v1
+        w5_path = REPO_ROOT / "results/phase3_ghz/w5_run_01/task_w5_q273.json"
+        if w5_path.exists():
+            w5_ops = json.loads(w5_path.read_text(encoding="utf-8"))["operations"]
+            wf = w5_fidelity(simulate_ops(w5_ops, m, include_decoherence=True, ac_phase_samples=8)["rho"])
+            self.assertGreater(wf["fidelity"], 0.95)
+            self.assertGreater(wf["p_one_hot"], 0.98)
+
+        ghz_paths = [
+            REPO_ROOT / "results/phase3_ghz/run_01/step2_ghz5/task_ghz5_q213.json",
+            REPO_ROOT / "results/phase3_ghz/ghz5_v2/task_ghz5_q288.json",
+            REPO_ROOT / "results/phase3_ghz/ghz5_v3/task_ghz5_q294.json",
+        ]
+        if all(gp.exists() for gp in ghz_paths):
+            f_v1, f_v2, f_v3 = [
+                ghz5_fidelity(
+                    simulate_ops(json.loads(gp.read_text(encoding="utf-8"))["operations"], m, include_decoherence=True, ac_phase_samples=8)["rho"]
+                )["fidelity"]
+                for gp in ghz_paths
+            ]
+            self.assertLess(f_v1, 0.72)
+            self.assertGreater(f_v2, f_v1 + 0.10)
+            self.assertGreater(f_v3, f_v2 + 0.03)
 
 
 if __name__ == "__main__":

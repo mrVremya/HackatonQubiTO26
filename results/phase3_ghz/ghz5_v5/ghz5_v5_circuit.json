@@ -1,0 +1,141 @@
+{
+  "task_id": "ghz5",
+  "timestamp_utc": "2026-12-13T05:41:34.524240+00:00",
+  "mode": "sqrt_iswap04_echo",
+  "timing": {
+    "mode": "sqrt_iswap04_echo",
+    "total_duration_ns": 647.06,
+    "q0_echo_before_ns": 303.31,
+    "q0_echo_after_ns": 280.0,
+    "q0_unechoed_delta_ns": 23.31,
+    "q1_t_cc_ns": 529.56,
+    "q2_active_ns": 521.56,
+    "n_operations": 12,
+    "max_pulse_amp": 0.53474
+  },
+  "param_sources": {
+    "q0_freq": "high_fidelity_cal_summary.json:q0_freq",
+    "q0_amp": "high_fidelity_cal_summary.json:q0_amp",
+    "q0_pulse": "v5_cal:q0_drag30_check",
+    "sqrt_iswap04": "v5_cal:sqrt_iswap04_cal",
+    "sqrt_iswap01": "W5_measured (#245-#257)",
+    "cz02": "v5_cal:cz02_20ns_cal",
+    "cz01": "v5_cal:cz01_v5_peak_cal"
+  },
+  "parameters": {
+    "q0_freq_ghz": 5.4583410491781015,
+    "q0_pi_amp": 0.4004218384644005,
+    "q0_pulse_ns": 30.0,
+    "q0_drag_ns": 0.0,
+    "phi_04": 0.210832,
+    "t50_04_ns": 67.5,
+    "phi_01": 0.15502,
+    "t50_01_ns": 67.935,
+    "cz02_duration_ns": 202.56,
+    "q2_pulse_ns": 16.0,
+    "q2_drag_ns": 0.0,
+    "q2_phase2_par_rad": 3.03846,
+    "cz01_duration_ns": 175.0,
+    "q1_pulse_ns": 20.0,
+    "q1_drag_ns": 0.0,
+    "q1_phase2_rad": 2.75474,
+    "cnot_duration_ns": 70.0,
+    "f3_q0_1_ghz": 5.329843849284907,
+    "extra_pad_idle_ns": 0.0
+  },
+  "operations": [
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.5338957846192006,
+      "frequency_ghz": 5.4583410491781015,
+      "duration_ns": 30.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.210832
+    },
+    {
+      "op": "idle",
+      "duration_ns": 67.5
+    },
+    {
+      "op": "set_flux",
+      "qubit": 0,
+      "flux": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.41049560538577873,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 20.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.5347442593137856,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 16.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        2
+      ],
+      "duration_ns": 202.56
+    },
+    {
+      "op": "pulse",
+      "qubit": 2,
+      "amplitude": 0.5347442593137856,
+      "frequency_ghz": 5.0613868071819,
+      "duration_ns": 16.0,
+      "phase_rad": -0.10313,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 0,
+      "amplitude": 0.5338957846192006,
+      "frequency_ghz": 5.4583410491781015,
+      "duration_ns": 30.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 3,
+      "amplitude": 0.21295775115025842,
+      "frequency_ghz": 5.329843849284907,
+      "duration_ns": 70.0,
+      "phase_rad": 0.0,
+      "drag": 0.0
+    },
+    {
+      "op": "cz",
+      "qubits": [
+        0,
+        1
+      ],
+      "duration_ns": 175.0
+    },
+    {
+      "op": "pulse",
+      "qubit": 1,
+      "amplitude": 0.41049560538577873,
+      "frequency_ghz": 5.171585692992726,
+      "duration_ns": 20.0,
+      "phase_rad": 2.75474,
+      "drag": 0.0
+    }
+  ]
+}
