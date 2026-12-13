@@ -237,7 +237,7 @@ def main() -> None:
                 "Lagrange\nCustom + MEM\n(Mitigated Z)",
                 "Alien X-5\nv3 Best\n(Raw Z)",
                 "Alien X-5\nv3 + MEM\n(Mitigated Z)",
-                "Alien X-5\nServer F'\n(True Quantum)",
+                "Alien X-5\nServer F'\n(Norm. Quantum)",
             ],
             [lag_ghz_base, lag_ghz_raw, lag_ghz_mem, alien_ghz_f_raw, alien_ghz_f_mem, alien_ghz_f_true],
             ["#94a3b8", "#10b981", "#7c3aed", "#f59e0b", "#ea580c", "#0f766e"],
@@ -252,7 +252,7 @@ def main() -> None:
                 "Lagrange\nCustom + MEM\n(Mitigated Z)",
                 "Alien X-5\nZero-CZ Best\n(Raw Z)",
                 "Alien X-5\n+ MEM\n(Mitigated Z)",
-                "Alien X-5\nServer F'\n(True Quantum)",
+                "Alien X-5\nServer F'\n(Norm. Quantum)",
             ],
             [lag_w5_base, lag_w5_raw, lag_w5_mem, alien_w5_f_raw, alien_w5_f_mem, alien_w5_f_true],
             ["#94a3b8", "#10b981", "#7c3aed", "#f59e0b", "#ea580c", "#0f766e"],
@@ -290,7 +290,7 @@ def main() -> None:
         ax.set_xticks(x)
         ax.set_xticklabels(labels, fontsize=8.5)
         ax.set_ylim(0.0, 1.15)
-        ax.set_ylabel("Fidelity (Z-basis $F_{cl}$  /  Hatched = True Quantum $F'$)", fontsize=9.5, fontweight="bold")
+        ax.set_ylabel("Fidelity (Z-basis $F_{cl}$  /  Hatched = Norm. Quantum $F'$)", fontsize=9.5, fontweight="bold")
         ax.set_title(title, fontsize=11.5, fontweight="bold", pad=10, color="#0f172a")
         ax.grid(axis="y", linestyle=":", alpha=0.6, zorder=0)
         ax.spines["top"].set_visible(False)
@@ -361,12 +361,24 @@ def main() -> None:
     ax_w.legend(loc="upper right", fontsize=8.0, frameon=True, facecolor="#f8fafc")
 
     fig.suptitle(
-        "GHZ5 & W5 Benchmark: Lagrange IQM Spark vs. Artifact X-5 (Alien Chip) — Raw, MEM, and True Quantum Fidelity",
+        "GHZ5 & W5 Benchmark: Lagrange IQM Spark vs. Artifact X-5 (Alien Chip) — Raw, MEM, and Normalized Quantum Fidelity",
         fontsize=13.0,
         fontweight="bold",
         y=0.985,
     )
-    plt.tight_layout(rect=[0, 0, 1, 0.955])
+    fig.text(
+        0.5,
+        0.952,
+        "Note: MEM (Measurement Error Mitigation) is classical readout post-processing used ONLY as a diagnostic to separate readout error from gate/decoherence error.\n"
+        "It does NOT improve the physical quantum state fidelity, and we do NOT use it as a strategy to increase entangled-state fidelity.",
+        ha="center",
+        va="top",
+        fontsize=9.2,
+        fontweight="bold",
+        color="#7f1d1d",
+        bbox={"facecolor": "#fef2f2", "edgecolor": "#fca5a5", "boxstyle": "round,pad=0.35", "linewidth": 1.1},
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.905])
     out_png = OUT_DIR / "alien_vs_lagrange_comparison.png"
     fig.savefig(out_png, dpi=180, bbox_inches="tight")
     plt.close(fig)
