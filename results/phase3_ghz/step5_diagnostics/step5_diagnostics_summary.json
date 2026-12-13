@@ -1,0 +1,95 @@
+{
+  "suite": "step5_diagnostics",
+  "timestamp_utc": "2026-12-13T00:52:34.145189+00:00",
+  "completed_tasks": [
+    "cz23_check",
+    "q01_dfs_bell",
+    "q0_echo_800"
+  ],
+  "last_run_spent_q": 2.635,
+  "shots": 100,
+  "query_numbers": [
+    295,
+    296,
+    297,
+    298,
+    299,
+    300,
+    301,
+    302,
+    303
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "tasks": {
+    "cz23_check": {
+      "edge": [
+        2,
+        3
+      ],
+      "q2_p1_ctrl0": 1.0882,
+      "q2_p1_ctrl1": 1.0225,
+      "q3_p1_ctrl0": 0.0077,
+      "q3_p1_ctrl1": 1.0303,
+      "delta_p1": 0.0657,
+      "delta_se": 0.0295,
+      "z_score": 2.22,
+      "coupled": false,
+      "verdict": "PAIR_2_3_NOT_COUPLED: CZ(3,2) gave delta=+0.066 +/- 0.030 (Z=2.2 sigma) with Q3 P1=1.030. Confirms coupled_pairs = [[0,1],[0,2],[0,3],[0,4],[3,4]]!",
+      "query_numbers": [
+        295,
+        296
+      ]
+    },
+    "q0_echo_800": {
+      "total_idle_ns": 800.0,
+      "ramsey_s_x": 0.8527,
+      "ramsey_s_y": -0.331,
+      "ramsey_vis": 0.9147,
+      "ramsey_vis_se": 0.0924,
+      "echo_p1": -0.0141,
+      "c_echo": 1.0283,
+      "c_echo_se": 0.0569,
+      "echo_gain": 0.1136,
+      "echo_helps": true,
+      "verdict": "Q0_ECHO_HELPS: Echo (1.028) beats Ramsey (0.915) by +0.114 at 800 ns -> add midpoint X(Q0) echo to GHZ5 v4!",
+      "query_numbers": [
+        297,
+        298,
+        299
+      ]
+    },
+    "q01_dfs_bell": {
+      "parallel": {
+        "xx": -0.36,
+        "xy": -0.02,
+        "coherence_raw": 0.3606,
+        "coherence_se": 0.0938,
+        "coherence_q0_mitigated": 0.4488
+      },
+      "antiparallel": {
+        "xx": 0.22,
+        "xy": -0.04,
+        "coherence_raw": 0.2236,
+        "coherence_se": 0.0981,
+        "coherence_q0_mitigated": 0.2783
+      },
+      "diff_anti_minus_par": -0.1369,
+      "diff_se": 0.1357,
+      "z_score": -1.01,
+      "dfs_wins": false,
+      "verdict": "DFS_COMPARISON: C(|01>+|10>)=0.224 vs C(|00>+|11>)=0.361 (diff=-0.137 +/- 0.136, Z=-1.01).",
+      "query_numbers": [
+        300,
+        301,
+        302,
+        303
+      ]
+    }
+  }
+}

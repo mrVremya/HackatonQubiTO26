@@ -26,6 +26,8 @@ from dashboard.parser import parse_uploaded_bytes
 from phase2.common import load_calibrated_params
 from phase3_ghz import high_fidelity_cal as hfc
 from phase3_ghz import step4_ghz5_v2_verify_and_submit as s4ghz
+from phase3_ghz import step5_diagnostics as s5diag
+from phase3_ghz import submit_discovery_report as sdisc
 from phase3_ghz.simulator import ChipModel, build_ghz5_v2_ops, ghz5_fidelity, simulate_ops
 from tests.test_high_fidelity_cal import TwinMockDevice, ZeroCostMockDevice
 
@@ -373,6 +375,105 @@ class TestGHZ5V2Pipeline(unittest.TestCase):
             )
             fid_id = ghz5_fidelity(simulate_ops(ops_ideal, m, dt_ns=1.0, include_decoherence=False)["rho"])
             self.assertGreater(fid_id["fidelity"], 0.99)
+
+    def test_step5_diagnostics_dry_run_and_synthetic_live(self) -> None:
+        zdev = ZeroCostMockDevice(return_none_time=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            # 1. 0-Q dry-run for all 3 diagnostics
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_dry = s5diag.main(["--output-dir", tmp, "--dry-run"], dev=zdev)
+            self.assertEqual(rc_dry, 0)
+            self.assertEqual(zdev.run_calls, 0)
+
+            # 2. Synthetic live run on twin where (2,3) is NOT coupled
+            m = ChipModel()
+            m.freqs_ghz[0] = 5.458341
+            m.pi_amps[0] = 0.400422
+            m.coupled_pairs.discard((2, 3))
+            m.t2_us[1] = 20.0
+            dev = GHZ5SubmitMockDevice(m, self.clfs)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_live = s5diag.main(["--output-dir", tmp, "--yes"], dev=dev)
+            self.assertEqual(rc_live, 0)
+            summ = json.loads((tmp_p / "step5_diagnostics_summary.json").read_text(encoding="utf-8"))
+            self.assertFalse(summ["tasks"]["cz23_check"]["coupled"])
+            self.assertGreater(summ["tasks"]["q0_echo_800"]["ramsey_vis"], 0.70)
+            self.assertGreater(summ["tasks"]["q01_dfs_bell"]["parallel"]["coherence_raw"], 0.50)
+            self.assertGreater(summ["tasks"]["q01_dfs_bell"]["antiparallel"]["coherence_raw"], 0.50)
+
+    def test_cz01_cpmg_echo_and_discovery_validator(self) -> None:
+        m = ChipModel()
+        m.freqs_ghz[0] = 5.458341
+        m.pi_amps[0] = 0.400422
+        m.t2_us[1] = 20.0
+        ops = build_ghz5_v2_ops(
+            m.params_dict(),
+            mode="cz01_cpmg_echo",
+            q0_pulse_ns=20.0,
+            q0_echo_pulse_ns=20.0,
+            cz_durations_ns={4: 200.0, 2: 200.0, 1: 200.0},
+            spoke_phase2_rad={4: math.pi, 2: math.pi, 1: math.pi},
+        )
+        self.assertEqual(len(ops), 13)
+        # Both X_echo(Q0) pulses MUST precede Q3's selective CNOT so Q3=|0> (zero ZZ)!
+        q0_idxs = [i for i, o in enumerate(ops) if o.get("op") == "pulse" and o.get("qubit") == 0]
+        q3_idx = [i for i, o in enumerate(ops) if o.get("op") == "pulse" and o.get("qubit") == 3][0]
+        self.assertEqual(len(q0_idxs), 3)
+        self.assertLess(max(q0_idxs), q3_idx, "All Q0 pulses must run while Q3=|0>!")
+        self.assertEqual(ops[-1]["qubit"], 1)  # Q1 closes very last
+
+        fid_id = ghz5_fidelity(simulate_ops(ops, m, dt_ns=1.0, include_decoherence=False)["rho"])
+        self.assertGreater(fid_id["fidelity"], 0.999)
+
+        # Verify cz01_cpmg_cal (0-Q dry-run + synthetic live -> auto-loaded into step4 --mode cz01_cpmg_echo!)
+        zdev = ZeroCostMockDevice(return_none_time=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            cal_copy = tmp_p / hfc.DEFAULT_CAL_SUMMARY_NAME
+            cal_copy.write_text(HFC_SUMMARY.read_text(encoding="utf-8"), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_dry = hfc.main(["--task", "cz01_cpmg_cal", "--output-dir", tmp, "--dry-run"], dev=zdev)
+            self.assertEqual(rc_dry, 0)
+            self.assertEqual(zdev.run_calls, 0)
+
+            dev = GHZ5SubmitMockDevice(m, self.clfs)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_live = hfc.main(
+                    ["--task", "cz01_cpmg_cal", "--cz01-duration-ns", "200.0", "--output-dir", tmp, "--yes"],
+                    dev=dev,
+                )
+            self.assertEqual(rc_live, 0)
+            cal_upd = json.loads(cal_copy.read_text(encoding="utf-8"))
+            cp = cal_upd["tasks"]["cz01_cpmg_cal"]
+            self.assertTrue(cp["revival_confirmed"])
+            self.assertTrue(cp["q1_phase2_already_flipped"])
+            # phase2_comp_rad on clean twin with flipped Q0 should be near 0.0 (not pi)!
+            self.assertLess(abs(cp["phase2_comp_rad"]), 0.4)
+
+            out_dir = tmp_p / "ghz5_v4"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_sim = s4ghz.main(
+                    [
+                        "--cal-summary",
+                        str(cal_copy),
+                        "--mode",
+                        "cz01_cpmg_echo",
+                        "--output-dir",
+                        str(out_dir),
+                        "--sim-only",
+                    ]
+                )
+            self.assertEqual(rc_sim, 0)
+            circ = json.loads((out_dir / "ghz5_v2_circuit.json").read_text(encoding="utf-8"))
+            self.assertEqual(circ["n_operations"], 13)
+            self.assertEqual(circ["operations"][4]["qubit"], 0)   # X_echo #1 BEFORE Q1 opens!
+            self.assertEqual(circ["operations"][5]["qubit"], 1)   # Q1 opens right after X_echo #1!
+
+        # Discovery validator dry-run (0 Q)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = sdisc.main(["--dry-run"])
+        self.assertEqual(rc, 0)
 
 
 if __name__ == "__main__":

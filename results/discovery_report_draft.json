@@ -70,7 +70,7 @@
         "qubits": [0, 3],
         "type": "frequency_shift",
         "condition": "Whenever Q0 and Q3 are both in |1> at flux 0 (exciting Q0 shifts Q3's 0->1 transition, and exciting Q3 shifts Q0's 0->1 transition symmetrically); transverse XY exchange at resonance (phi=0.1115) is absent (g_03 ~ 0).",
-        "description": "Strong symmetric static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3 from 5.309746 +/- 0.000043 GHz to 5.329844 +/- 0.000197 GHz (+20.10 +/- 0.20 MHz, q#47-66). Symmetrically, exciting Q3 to |1> shifts Q0 from its isolated flux-0 frequency 5.458341 +/- 0.000049 GHz (q#214-221) to 5.478270 +/- 0.000610 GHz (q#125-132), a shift of +19.93 +/- 0.61 MHz. Tuning Q0 into 0->1 resonance with Q3 (phi=0.111482, q#258-260) yields <3% population transfer over 10-95 ns (g_03 ~ 0, pure longitudinal coupler), whereas all other coupled pairs show strong transverse XY exchange (g_01=1.840, g_02=1.720, g_04=1.910, g_34=1.582 MHz) and |zeta| < 0.09 MHz.",
+        "description": "Strong symmetric static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3 from 5.309746 +/- 0.000043 GHz to 5.329844 +/- 0.000197 GHz (+20.10 +/- 0.20 MHz, q#47-66). Symmetrically, exciting Q3 to |1> shifts Q0 from its isolated flux-0 frequency 5.458341 +/- 0.000049 GHz (q#214-221) to 5.478270 +/- 0.000610 GHz (q#125-132), a shift of +19.93 +/- 0.61 MHz. Tuning Q0 into 0->1 resonance with Q3 (phi=0.111482, q#258-260) yields <3% population transfer over 10-95 ns (g_03 ~ 0, pure longitudinal coupler), whereas all other coupled pairs show strong transverse XY exchange (g_01=1.840, g_02=1.720, g_04=1.910, g_34=1.582 MHz) and |zeta| < 0.09 MHz. Uncoupled pairs (1,3) and (2,3) were explicitly ruled out with Q0=|0> (q#236-239, q#295-296).",
         "parameters": {
           "zz_shift_mhz": {
             "value": 20.1,
@@ -85,12 +85,12 @@
           47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
           125, 126, 127, 128, 129, 130, 131, 132,
           214, 215, 216, 217, 218, 219, 220, 221,
-          258, 259, 260
+          258, 259, 260, 295, 296
         ]
       },
       {
         "qubits": [1],
-        "type": "non_markovian_dephasing",
+        "type": "dephasing",
         "condition": "Q1 Ramsey superposition evolution over 180-2000 ns (and Hahn Echo at 500-55000 ns) at flux 0, independent of whether CZ(0,1), uncoupled CZ(3,1), or flux-CZ is applied.",
         "description": "Q1 exhibits strong non-Markovian coherence oscillations (revivals) with frequency f_rev ~ 2.04 MHz (period T_rev ~ 491 ns) and anti-refocusing under Hahn Echo. Ramsey visibility dips sharply to r = 0.50-0.59 near half-period t_cc ~ 195-240 ns (cz_jit_cal q#232-235, cz31_cal q#236-239, flux_cz01 q#279-282) and again at ~720 ns (r = 0.584, q#198-201), but revives strongly to r = 0.77-1.00 near full periods t_cc ~ 490-540 ns (q#227-230, q#283-286, q#289-292) and 2040 ns (r = 0.889), and remains 0.494 at 55 us (q#90-95). Meanwhile Hahn Echo anti-refocuses at 500 ns (c_echo = 0.472, q#244) and goes negative at 10 us (c_echo = -0.280, q#96). Exploiting this revival window in our 789.8 ns interleaved GHZ5 circuit raised Q1 in-context visibility to r1 = 1.006 and lifted ghz5 F' from 0.333 to 0.746.",
         "parameters": {
@@ -112,15 +112,11 @@
         ]
       },
       {
-        "qubits": [0, 1],
-        "type": "correlated_dephasing",
-        "condition": "Simultaneous superposition/echo evolution of Q0 and Q1 (idle >= 150 ns), observed across 18 independent Ramsey and Hahn Echo runs.",
-        "description": "Q0 and Q1 share correlated non-Markovian dephasing noise. Across all 18 simultaneous Ramsey/Echo experiments (idle >= 150 ns), (Q0, Q1) is the only non-ZZ pair exhibiting statistically significant shot-by-shot correlation (rms|r| = 0.148 vs 0.100 null, chi2 = 38.8 for 18 dof, Z = +3.47 sigma; all 8 other non-ZZ pairs have |Z| <= 1.1). Furthermore, Q0 and Q1 are the only two qubits whose Hahn Echo goes negative at 10 us (Q0: -0.213, Q1: -0.280), revives positive at 25 us (+0.123, +0.184) and 55 us (+0.116, +0.110), and whose Ramsey visibility revives at 55 us (0.323, 0.494). This correlated Z-noise cancels in the anti-parallel W5 subspace (w5 F' = 0.917) while adding in the parallel GHZ5 subspace.",
+        "qubits": [0],
+        "type": "dephasing",
+        "condition": "Q0 free Ramsey and Hahn Echo evolution over 0.8-55 us at flux 0.",
+        "description": "Q0 exhibits strong non-Markovian / low-frequency dephasing that refocuses completely under short Hahn Echo (T = 800 ns: Ramsey vis = 0.915 +/- 0.092 -> Hahn Echo c_echo = 1.028 +/- 0.057, q#297-299) and remains high at 2 us (c_echo = 0.899, q#191), before inverting to negative echo contrast at 10 us (c_echo = -0.213 in q#96 and -0.208 in q#193) and reviving positive at 25-55 us (c_echo = +0.123, +0.116; Ramsey vis revives from 0.038 at 25 us to 0.323 at 55 us, q#90-98). This points to coherent low-frequency / fluctuator noise coupled to Q0 with characteristic inversion timescale ~10 us.",
         "parameters": {
-          "shot_corr_rms": {
-            "value": 0.148,
-            "uncertainty": 0.024
-          },
           "echo_inversion_time_us": {
             "value": 10.0,
             "uncertainty": 2.0
@@ -130,7 +126,7 @@
           90, 91, 92, 93, 94, 95, 96, 97, 98,
           191, 192, 193,
           214, 215, 216, 217, 218, 219, 220, 221,
-          227, 228, 229, 230, 231
+          297, 298, 299
         ]
       }
     ]

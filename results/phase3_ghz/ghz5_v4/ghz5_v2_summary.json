@@ -1,0 +1,77 @@
+{
+  "task_id": "ghz5",
+  "timestamp_utc": "2026-12-13T01:10:01.056942+00:00",
+  "mode": "cz01_cpmg_echo",
+  "last_run_spent_q": 1.096,
+  "query_numbers": [
+    304,
+    309
+  ],
+  "sources": {
+    "summary_path": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/phase1_summary.json",
+    "q3_freq_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase1/run_01/q0_q3_zz/q0_q3_zz_summary.json",
+    "q3_amp_source": "/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase2/run_01/step2_q3_recal/q3_recal_summary.json",
+    "q3_zz_override_applied": true,
+    "q3_recal_override_applied": true
+  },
+  "populations": {
+    "shots": 150,
+    "query_number": 309,
+    "p00000": 0.44,
+    "p11111": 0.38667,
+    "ghz_population": 0.82667,
+    "ghz_population_se": 0.03091,
+    "p_q1_flip_errors": 0.04667,
+    "top_states": [
+      {
+        "bitstring": "00000",
+        "prob": 0.44,
+        "count": 66,
+        "is_ghz_basis": true
+      },
+      {
+        "bitstring": "11111",
+        "prob": 0.38667,
+        "count": 58,
+        "is_ghz_basis": true
+      },
+      {
+        "bitstring": "01111",
+        "prob": 0.07333,
+        "count": 11,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "01000",
+        "prob": 0.02667,
+        "count": 4,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "10111",
+        "prob": 0.02,
+        "count": 3,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "10000",
+        "prob": 0.02,
+        "count": 3,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "11011",
+        "prob": 0.01333,
+        "count": 2,
+        "is_ghz_basis": false
+      },
+      {
+        "bitstring": "11110",
+        "prob": 0.00667,
+        "count": 1,
+        "is_ghz_basis": false
+      }
+    ]
+  },
+  "submission": null
+}

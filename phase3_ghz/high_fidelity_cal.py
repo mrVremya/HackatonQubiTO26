@@ -101,6 +101,7 @@ ALL_TASKS: tuple[str, ...] = (
     "cz31_cal",
     "cz01_revival_cal",
     "cz01_interleaved_cal",
+    "cz01_cpmg_cal",
     "flux_cz01_cal",
     "flux_xtalk",
     "w5_exchange",
@@ -151,6 +152,11 @@ TASK_DESCRIPTIONS: dict[str, tuple[str, str, str]] = {
         "In-context 795 ns interleaved GHZ5 Q1 cal: Q1 wraps Q2+Q3+CZ(0,1) (t_cc ~ 511 ns, 0 idle)",
         "q0_freq + q0_amp + cz_jit_cal",
         "~1.35 Q (4 queries)",
+    ),
+    "cz01_cpmg_cal": (
+        "In-context CPMG-2 Q0-Echo GHZ5 v4 Q1 cal: X_echo1 -> Q1 wraps Q2+CZ(0,1)+X_echo2+Q3(70ns) (t_cc ~ 516 ns)",
+        "q0_freq + q0_amp + cz_jit_cal",
+        "~1.55 Q (4 queries)",
     ),
     "flux_cz01_cal": (
         "Diabatic |11><->|20> flux-CZ(0,1) calibration (mode='dip' ~1.35 Q, mode='phase' ~1.32 Q; bypasses CZ(0,1))",
@@ -222,6 +228,7 @@ DEFAULT_MAX_Q_BY_TASK: dict[str, float] = {
     "cz31_cal": 2.5,
     "cz01_revival_cal": 2.5,
     "cz01_interleaved_cal": 2.5,
+    "cz01_cpmg_cal": 2.5,
     "flux_cz01_cal": 3.0,
     "flux_xtalk": 2.0,
     "w5_exchange": 5.0,
@@ -1365,6 +1372,104 @@ def build_cz01_interleaved_cal_groups(
     return groups
 
 
+def build_cz01_cpmg_cal_groups(
+    qparams: Mapping[int, Mapping[str, Any]],
+    *,
+    q0_freq_ghz: float,
+    q0_pi_amp: float,
+    q0_drag_ns: float = 0.0,
+    q0_echo_pulse_ns: float = 20.0,
+    cz01_duration_ns: float = 169.94,
+    cz02_duration_ns: float = 191.85,
+    q2_phase2_rad: float = 2.96353,
+    q2_pulse_ns: float = 12.0,
+    q2_drag_ns: float = 0.3621,
+    cnot_duration_ns: float = 70.0,
+    f3_q0_1_ghz: float | None = None,
+    extra_pad_idle_ns: float = 0.0,
+    q1_pulse_ns: float = DEFAULT_CZ01_REVIVAL_Q1_PULSE_NS,
+    q1_drag_ns: float = 0.0,
+) -> dict[str, dict[str, Any]]:
+    """Build 4-query in-context Q1 cal for CPMG-2 GHZ5 v4: X_echo1 -> Q1 wraps Q2(ph2+pi)+CZ(0,1)+X_echo2+Q3(70ns)."""
+    dur1 = float(cz01_duration_ns)
+    dur2 = float(cz02_duration_ns)
+    pad = float(extra_pad_idle_ns)
+    echo_ns = float(q0_echo_pulse_ns)
+    f0 = float(q0_freq_ghz)
+    pi0 = clamp_amp(q0_pi_amp)
+    pi0_echo = clamp_amp(float(q0_pi_amp) * (PULSE_NS / echo_ns))
+    f1 = float(qparams[1]["freq_ghz"])
+    pi2_1 = clamp_amp(float(qparams[1]["pi2_amp"]) * (PULSE_NS / float(q1_pulse_ns)))
+    f2 = float(qparams[2]["freq_ghz"])
+    pi2_2 = clamp_amp(float(qparams[2]["pi2_amp"]) * (PULSE_NS / float(q2_pulse_ns)))
+    f3_1 = (
+        float(f3_q0_1_ghz)
+        if f3_q0_1_ghz is not None
+        else float(qparams[3]["freq_ghz"]) + DEFAULT_ZZ_03_MHZ * 1e-3
+    )
+    sel3_amp = clamp_amp(float(qparams[3]["pi_amp"]) * (PULSE_NS / float(cnot_duration_ns)))
+    cz2_op = cz(0, 2) if math.isclose(dur2, 200.0, abs_tol=1e-6) else cz(0, 2, duration_ns=round(dur2, 3))
+    cz1_op = cz(0, 1) if math.isclose(dur1, 200.0, abs_tol=1e-6) else cz(0, 1, duration_ns=round(dur1, 3))
+    q2_ph2_flip = wrap_pi(float(q2_phase2_rad) + math.pi)
+    cpmg_overhead = 2.0 * float(q2_pulse_ns) + dur2 + echo_ns + float(cnot_duration_ns)
+
+    groups: dict[str, dict[str, Any]] = {}
+    for axis_lbl, ph2 in (("x", 0.0), ("y", 0.5 * math.pi)):
+        specs_ax: list[dict[str, Any]] = []
+        for ctrl_state in (0, 1):
+            ops: list[dict[str, Any]] = []
+            if ctrl_state == 1:
+                ops.append(pulse(0, pi0, f0, PULSE_NS, phase_rad=0.0, drag=float(q0_drag_ns)))
+            # X_echo #1 BEFORE Q1 opens!
+            ops.append(pulse(0, pi0_echo, f0, echo_ns, phase_rad=0.0, drag=float(q0_drag_ns)))
+            ops.append(pulse(1, pi2_1, f1, float(q1_pulse_ns), phase_rad=0.0, drag=float(q1_drag_ns)))
+            ops.append(pulse(2, pi2_2, f2, float(q2_pulse_ns), phase_rad=0.0, drag=float(q2_drag_ns)))
+            ops.append(dict(cz2_op))
+            ops.append(pulse(2, pi2_2, f2, float(q2_pulse_ns), phase_rad=q2_ph2_flip, drag=float(q2_drag_ns)))
+            ops.append(dict(cz1_op))
+            # X_echo #2 unflips Q0 (Q3 still |0>!)
+            ops.append(pulse(0, pi0_echo, f0, echo_ns, phase_rad=0.0, drag=float(q0_drag_ns)))
+            ops.append(pulse(3, sel3_amp, f3_1, float(cnot_duration_ns), phase_rad=0.0, drag=0.0))
+            if pad > 0.0:
+                ops.append(idle(round(pad, 3)))
+            ops.append(pulse(1, pi2_1, f1, float(q1_pulse_ns), phase_rad=ph2, drag=float(q1_drag_ns)))
+            specs_ax.append(
+                {
+                    "x": float(ctrl_state),
+                    "ops": ops,
+                    "measure": [0, 1],
+                    "point_meta": {
+                        "task": "cz01_cpmg_cal",
+                        "axis": axis_lbl.upper(),
+                        "ctrl_state": ctrl_state,
+                        "cz01_duration_ns": round(dur1, 3),
+                        "cnot_duration_ns": float(cnot_duration_ns),
+                    },
+                }
+            )
+        tot_idle = cpmg_overhead + dur1 + pad
+        groups[f"cz01_cpmg_{axis_lbl}"] = {
+            "filename": f"cz01_cpmg_{axis_lbl}.json",
+            "axis_name": "x",
+            "axis_values": [0.0, 1.0],
+            "specs": specs_ax,
+            "metadata": {
+                "task": "cz01_cpmg_cal",
+                "axis": axis_lbl.upper(),
+                "cz01_duration_ns": round(dur1, 3),
+                "cnot_duration_ns": float(cnot_duration_ns),
+                "q0_echo_pulse_ns": echo_ns,
+                "cpmg_overhead_ns": round(cpmg_overhead, 3),
+                "extra_pad_idle_ns": round(pad, 3),
+                "total_q1_idle_ns": round(tot_idle, 3),
+                "t_center_to_center_ns": round(tot_idle + float(q1_pulse_ns), 3),
+                "q1_pulse_ns": float(q1_pulse_ns),
+                "q1_drag_ns": float(q1_drag_ns),
+            },
+        }
+    return groups
+
+
 def build_flux_xtalk_groups(
     *,
     q0_freq_ghz: float,
@@ -2255,8 +2360,9 @@ def analyze_cz01_revival_cal(
     q1_pulse_ns: float,
     q1_drag_ns: float,
     recal_threshold_rad: float = DEFAULT_CZ_RECAL_THRESHOLD_RAD,
+    ctrl_flipped: bool = False,
 ) -> dict[str, Any]:
-    """Analyze Q1 coherence revival & CZ(0,1) conditional phase across CZ(0,1) + padded idle."""
+    """Analyze Q1 coherence revival & CZ(0,1) conditional phase across CZ(0,1) + padded/interleaved wait."""
     pt_x0, pt_x1 = pts_x[0], pts_x[1]
     pt_y0, pt_y1 = pts_y[0], pts_y[1]
 
@@ -2275,7 +2381,8 @@ def analyze_cz01_revival_cal(
     z1, r1, _ = _complex_z(cx1["p1"], cx1["p1_se"], cy1["p1"], cy1["p1_se"])
     phi0 = float(math.atan2(z0.imag, z0.real))
     phi1 = float(math.atan2(z1.imag, z1.real))
-    theta_err = wrap_pi((phi0 - phi1) - math.pi)
+    dphi = (phi1 - phi0) if ctrl_flipped else (phi0 - phi1)
+    theta_err = wrap_pi(dphi - math.pi)
     theta_01 = float(math.pi + theta_err)
 
     px1_ps, _, nx_ps = _postselected_p1(pt_x1, 1, 0, qparams)
@@ -2283,7 +2390,8 @@ def analyze_cz01_revival_cal(
     if px1_ps is not None and py1_ps is not None:
         z1_ps, r1_ps, _ = _complex_z(px1_ps, 0.05, py1_ps, 0.05)
         phi1_ps = float(math.atan2(z1_ps.imag, z1_ps.real))
-        theta_err_ps = wrap_pi((phi0 - phi1_ps) - math.pi)
+        dphi_ps = (phi1_ps - phi0) if ctrl_flipped else (phi0 - phi1_ps)
+        theta_err_ps = wrap_pi(dphi_ps - math.pi)
         theta_01_ps = float(math.pi + theta_err_ps)
     else:
         r1_ps, theta_err_ps, theta_01_ps = None, None, None
@@ -3159,6 +3267,74 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
                 f"+pad={args.cz01_interleaved_pad_ns:.1f}ns -> t_cc={t_cc:.1f} ns"
             )
 
+        if "cz01_cpmg_cal" in tasks:
+            q0_f, q0_pi, _, _ = resolve_q0_prereq(
+                existing_summary,
+                cli_freq=args.q0_freq,
+                cli_pi_amp=args.q0_pi_amp,
+                require_freq=True,
+                require_amp=True,
+                task_name="cz01_cpmg_cal",
+            )
+            cz_jit_saved = existing_summary.get("tasks", {}).get("cz_jit_cal", {})
+            il_saved = existing_summary.get("tasks", {}).get("cz01_interleaved_cal", {})
+            rec_d = cz_jit_saved.get("recommended_cz_durations_ns", {}) if isinstance(cz_jit_saved, dict) else {}
+            rec_p = cz_jit_saved.get("recommended_spoke_phase2_rad", {}) if isinstance(cz_jit_saved, dict) else {}
+            sp_dr = cz_jit_saved.get("spoke_drags_ns", {}) if isinstance(cz_jit_saved, dict) else {}
+            cz01_dur = args.cz01_duration_ns
+            if cz01_dur is None:
+                if isinstance(il_saved, dict) and il_saved.get("recommended_cz01_duration_ns") is not None:
+                    cz01_dur = float(il_saved["recommended_cz01_duration_ns"])
+                else:
+                    cz01_dur = float(rec_d.get("1", 169.94))
+            else:
+                cz01_dur = float(cz01_dur)
+            cz02_dur = float(rec_d.get("2", 191.85))
+            q2_ph2 = float(rec_p.get("2", 2.96353))
+            q2_pns = float(cz_jit_saved.get("spoke_pulse_ns", 12.0)) if isinstance(cz_jit_saved, dict) else 12.0
+            q2_dr = float(sp_dr.get("2", 0.3621))
+            f3_1_opt = None
+            zp = resolve_path(args.zz_summary)
+            if zp.exists():
+                zdata = load_json(zp)
+                if isinstance(zdata.get("fit_q0_1"), dict) and "freq_ghz" in zdata["fit_q0_1"]:
+                    f3_1_opt = float(zdata["fit_q0_1"]["freq_ghz"])
+            cnot_ns = 70.0
+            echo_ns = 20.0
+            g = build_cz01_cpmg_cal_groups(
+                qparams,
+                q0_freq_ghz=float(q0_f),
+                q0_pi_amp=float(q0_pi),
+                q0_drag_ns=float(args.q0_drag),
+                q0_echo_pulse_ns=echo_ns,
+                cz01_duration_ns=cz01_dur,
+                cz02_duration_ns=cz02_dur,
+                q2_phase2_rad=q2_ph2,
+                q2_pulse_ns=q2_pns,
+                q2_drag_ns=q2_dr,
+                cnot_duration_ns=cnot_ns,
+                f3_q0_1_ghz=f3_1_opt,
+                extra_pad_idle_ns=float(args.cz01_interleaved_pad_ns),
+                q1_pulse_ns=float(args.cz01_q1_pulse_ns),
+                q1_drag_ns=0.0,
+            )
+            all_groups.update(g)
+            ov = 2.0 * q2_pns + cz02_dur + echo_ns + cnot_ns
+            task_context["cz01_cpmg_cal"] = {
+                "used_cz01_duration_ns": cz01_dur,
+                "cpmg_overhead_ns": ov,
+                "cnot_duration_ns": cnot_ns,
+                "q0_echo_pulse_ns": echo_ns,
+                "extra_pad_idle_ns": float(args.cz01_interleaved_pad_ns),
+                "q1_pulse_ns": float(args.cz01_q1_pulse_ns),
+                "q1_drag_ns": 0.0,
+            }
+            t_cc = ov + cz01_dur + float(args.cz01_interleaved_pad_ns) + float(args.cz01_q1_pulse_ns)
+            extra_banner.append(
+                f"cz01_cpmg      : X_echo1(20ns) -> Q1 wraps Q2({2*q2_pns+cz02_dur:.1f}ns)+CZ(0,1)={cz01_dur:.2f}ns"
+                f"+X_echo2(20ns)+Q3(70ns) -> t_cc={t_cc:.1f} ns"
+            )
+
         if "flux_cz01_cal" in tasks:
             q0_f, q0_pi, _, _ = resolve_q0_prereq(
                 existing_summary,
@@ -3637,6 +3813,48 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             f"Q1 phase2={res_il['phase2_comp_rad']:+.5f} rad (extra_pad={res_il['extra_pad_idle_ns']} ns)"
         )
         print(f"  Verdict      : {res_il['verdict']}")
+
+    if "cz01_cpmg_cal" in tasks:
+        tc_cp = task_context["cz01_cpmg_cal"]
+        eff_pad = float(tc_cp["cpmg_overhead_ns"]) + float(tc_cp["extra_pad_idle_ns"])
+        res_cp = analyze_cz01_revival_cal(
+            res_map["cz01_cpmg_x"],
+            res_map["cz01_cpmg_y"],
+            qparams,
+            used_cz01_duration_ns=tc_cp["used_cz01_duration_ns"],
+            pad_idle_ns=eff_pad,
+            q1_pulse_ns=tc_cp["q1_pulse_ns"],
+            q1_drag_ns=tc_cp["q1_drag_ns"],
+            recal_threshold_rad=float(args.cz_recal_threshold),
+            ctrl_flipped=True,
+        )
+        res_cp["cpmg_overhead_ns"] = round(float(tc_cp["cpmg_overhead_ns"]), 3)
+        res_cp["cnot_duration_ns"] = float(tc_cp["cnot_duration_ns"])
+        res_cp["q0_echo_pulse_ns"] = float(tc_cp["q0_echo_pulse_ns"])
+        res_cp["extra_pad_idle_ns"] = round(float(tc_cp["extra_pad_idle_ns"]), 3)
+        res_cp["q1_phase2_already_flipped"] = True
+        merged_tasks["cz01_cpmg_cal"] = res_cp
+        all_qnums.update(res_cp["query_numbers"])
+        ps_cp = res_cp["postselected_q0_1"]
+        print("\n=== Task `cz01_cpmg_cal` Results (In-Context CPMG-2 Q0-Echo GHZ5 v4 Q1 Cal) ===")
+        print(
+            f"  Timing       : Q2+X_echo2+Q3({res_cp['cpmg_overhead_ns']} ns) + CZ(0,1)={res_cp['used_cz01_duration_ns']} ns "
+            f"-> t_idle={res_cp['total_q1_idle_ns']} ns, t_cc={res_cp['t_center_to_center_ns']} ns"
+        )
+        print(f"  Q0 ctrl diag : {res_cp['q0_control_diagnostics']}")
+        print(
+            f"  Q1 vis       : r_ctrl0 = {res_cp['r_ctrl0']:.3f}, r_ctrl1 = {res_cp['r_ctrl1']:.3f} "
+            f"(post-sel Q0=1: {ps_cp['r']})"
+        )
+        print(
+            f"  CZ(0,1) phase: theta_01 = {res_cp['theta_01_rad']:.4f} rad "
+            f"(err = {res_cp['theta_err_rad']:+.4f}, ps_err = {ps_cp['theta_err_rad']})"
+        )
+        print(
+            f"  Recommended  : CZ(0,1)={res_cp['recommended_cz01_duration_ns']} ns, "
+            f"Q1 phase2={res_cp['phase2_comp_rad']:+.5f} rad (already flipped!)"
+        )
+        print(f"  Verdict      : {res_cp['verdict']}")
 
     if "flux_cz01_cal" in tasks:
         tc_fcz = task_context["flux_cz01_cal"]

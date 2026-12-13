@@ -165,12 +165,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--mode",
-        choices=("cz01_interleaved", "cz01_revival", "flux_cz01", "cz01_fallback"),
+        choices=("cz01_cpmg_echo", "cz01_interleaved", "cz01_revival", "flux_cz01", "cz01_fallback"),
         default="cz01_interleaved",
-        help="GHZ5 entangling mode for Q1: 'cz01_interleaved' (795 ns, recommended), 'cz01_revival', 'flux_cz01', or 'cz01_fallback'.",
+        help="GHZ5 mode: 'cz01_cpmg_echo' (v4 ~830 ns CPMG-2 Q0 echo), 'cz01_interleaved' (v3 ~790 ns), 'cz01_revival', 'flux_cz01', or 'cz01_fallback'.",
     )
-    ap.add_argument("--cnot-duration-ns", type=float, default=80.0, help="Selective CNOT(0->3) duration in ns (default: 80.0).")
-    ap.add_argument("--q0-pulse-ns", type=float, default=None, help="Q0 pi/2 pulse duration in ns (default: 20.0 for cz01_interleaved, 40.0 otherwise).")
+    ap.add_argument("--cnot-duration-ns", type=float, default=None, help="Selective CNOT(0->3) duration in ns (default: 70.0 for cz01_cpmg_echo, 80.0 otherwise).")
+    ap.add_argument("--q0-pulse-ns", type=float, default=None, help="Q0 pi/2 pulse duration in ns (default: 20.0 for cz01_interleaved/cz01_cpmg_echo, 40.0 otherwise).")
+    ap.add_argument("--q0-echo-pulse-ns", type=float, default=20.0, help="Q0 X_echo pi pulse duration in ns for cz01_cpmg_echo (default: 20.0).")
     ap.add_argument("--q1-pulse-ns", type=float, default=40.0, help="Q1 pi/2 pulse duration in ns (default: 40.0).")
     ap.add_argument("--cz01-duration-ns", type=float, default=None, help="Explicit measured CZ(0,1) duration in ns.")
     ap.add_argument("--q1-pad-idle-ns", type=float, default=None, help="Explicit Q1 revival pad idle in ns after CZ(0,1).")
@@ -273,10 +274,31 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
     q0_pulse_ns_use: float = (
         float(args.q0_pulse_ns)
         if args.q0_pulse_ns is not None
-        else (20.0 if args.mode == "cz01_interleaved" else PULSE_NS)
+        else (20.0 if args.mode in ("cz01_interleaved", "cz01_cpmg_echo") else PULSE_NS)
     )
+    cnot_dur_use: float = (
+        float(args.cnot_duration_ns)
+        if args.cnot_duration_ns is not None
+        else (70.0 if args.mode == "cz01_cpmg_echo" else 80.0)
+    )
+    q1_phase2_already_flipped = False
     flux_cz_src = "cz_jit_cal"
-    if args.mode == "cz01_interleaved":
+    if args.mode == "cz01_cpmg_echo" and isinstance(tasks_d.get("cz01_cpmg_cal"), dict):
+        cp = tasks_d["cz01_cpmg_cal"]
+        flux_cz_src = "cal_summary:cz01_cpmg_cal"
+        q1_phase2_already_flipped = True
+        if args.cz01_duration_ns is None and cp.get("recommended_cz01_duration_ns") is not None:
+            cz_durations[1] = float(cp["recommended_cz01_duration_ns"])
+        if args.cnot_duration_ns is None and cp.get("cnot_duration_ns") is not None:
+            cnot_dur_use = float(cp["cnot_duration_ns"])
+        if args.q1_pad_idle_ns is None and cp.get("extra_pad_idle_ns") is not None:
+            q1_pad_idle_ns = float(cp["extra_pad_idle_ns"])
+        if args.q1_phase2 is None and cp.get("phase2_comp_rad") is not None:
+            spoke_phase2[1] = float(cp["phase2_comp_rad"])
+        if cp.get("q1_pulse_ns") is not None:
+            spoke_pulse_map[1] = float(cp["q1_pulse_ns"])
+            qubit_drag[1] = 0.0 if spoke_pulse_map[1] >= 35.0 else float(sp_drags.get("1", 0.0))
+    elif args.mode in ("cz01_interleaved", "cz01_cpmg_echo"):
         il = tasks_d.get("cz01_interleaved_cal")
         rev = tasks_d.get("cz01_revival_cal")
         if isinstance(il, dict):
@@ -361,7 +383,7 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             params,
             mode=args.mode,
             zz_03_mhz=zz_mhz,
-            cnot_duration_ns=float(args.cnot_duration_ns),
+            cnot_duration_ns=cnot_dur_use,
             cz_durations_ns=cz_durations,
             spoke_phase2_rad=spoke_phase2,
             spoke_pulse_ns_map=spoke_pulse_map,
@@ -370,6 +392,8 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             flux_cz01_idle_ns=flux_cz_idle,
             q1_pad_idle_ns=q1_pad_idle_ns,
             q0_pulse_ns=q0_pulse_ns_use,
+            q0_echo_pulse_ns=float(args.q0_echo_pulse_ns),
+            q1_phase2_already_flipped=q1_phase2_already_flipped,
             q3_freq_q0_1_ghz=f3_q0_1,
             cal_pulse_ns=PULSE_NS,
         )
@@ -394,7 +418,7 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         leakage_summary_path=resolve_path(args.leakage_summary),
     )
     sim_preview: dict[str, Any] = {"note": "2-level twin (does not model 3-level |11><->|20> conditional phase)"}
-    if args.mode in ("cz01_interleaved", "cz01_revival", "cz01_fallback"):
+    if args.mode in ("cz01_cpmg_echo", "cz01_interleaved", "cz01_revival", "cz01_fallback"):
         sim_noisy = simulate_ops(ops, model, dt_ns=1.0, include_decoherence=True)
         sim_preview = ghz5_fidelity(sim_noisy["rho"])
 
@@ -414,7 +438,7 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
         "spoke_phase2_rad": spoke_phase2,
         "spoke_pulse_ns_map": spoke_pulse_map,
         "qubit_drag_ns": qubit_drag,
-        "cnot_duration_ns": float(args.cnot_duration_ns),
+        "cnot_duration_ns": cnot_dur_use,
         "q1_pad_idle_ns": round(q1_pad_idle_ns, 3),
         "flux_cz01_phi": flux_cz_phi,
         "flux_cz01_idle_ns": flux_cz_idle,
@@ -434,12 +458,22 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             f"  Q1 Flux-CZ(0,1): phi={flux_cz_phi:.5f}, idle={flux_cz_idle:.2f} ns (Q3=|0>!), "
             f"Q1_pulse={spoke_pulse_map[1]:.1f} ns, ph2={spoke_phase2[1]:+.4f} ({flux_cz_src})"
         )
+    elif args.mode == "cz01_cpmg_echo":
+        q2_blk = 2.0 * spoke_pulse_map[2] + cz_durations[2]
+        t_idle = q2_blk + cz_durations[1] + float(args.q0_echo_pulse_ns) + cnot_dur_use + q1_pad_idle_ns
+        t_cc = t_idle + spoke_pulse_map[1]
+        ph1_lbl = f"{spoke_phase2[1]:+.4f} (in-context)" if q1_phase2_already_flipped else f"{spoke_phase2[1]:+.4f}+pi"
+        print(
+            f"  Q0 CPMG-2 Echo : X_echo1({args.q0_echo_pulse_ns:.0f}ns) BEFORE Q1, X_echo2({args.q0_echo_pulse_ns:.0f}ns) inside Q1 -> t_idle={t_idle:.1f} ns, t_cc={t_cc:.1f} ns (last!)"
+        )
+        print(f"  Q1/Q2 Phases   : ph2_Q2={spoke_phase2[2]:+.4f}+pi, ph2_Q1={ph1_lbl} ({flux_cz_src})")
+        print(f"  Read-only twin : 2-level noisy F = {sim_preview.get('fidelity', 0.0):.4f}")
     elif args.mode == "cz01_interleaved":
         q2_blk = 2.0 * spoke_pulse_map[2] + cz_durations[2]
-        t_idle = q2_blk + float(args.cnot_duration_ns) + cz_durations[1] + q1_pad_idle_ns
+        t_idle = q2_blk + cnot_dur_use + cz_durations[1] + q1_pad_idle_ns
         t_cc = t_idle + spoke_pulse_map[1]
         print(
-            f"  Q1 Interleaved : wraps Q2({q2_blk:.1f}ns)+Q3({args.cnot_duration_ns:.0f}ns)+CZ(0,1)={cz_durations[1]:.2f}ns"
+            f"  Q1 Interleaved : wraps Q2({q2_blk:.1f}ns)+Q3({cnot_dur_use:.0f}ns)+CZ(0,1)={cz_durations[1]:.2f}ns"
             f"+pad={q1_pad_idle_ns:.1f}ns (t_cc={t_cc:.1f} ns, last!), ph2={spoke_phase2[1]:+.4f} ({flux_cz_src})"
         )
         print(f"  Read-only twin : 2-level noisy F = {sim_preview.get('fidelity', 0.0):.4f}")
@@ -455,7 +489,7 @@ def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int
             f"  Q1 Fallback CZ : CZ(0,1)={cz_durations[1]:.2f} ns (last), Q1_pulse={spoke_pulse_map[1]:.1f} ns, "
             f"ph2={spoke_phase2[1]:+.4f} | 2-level twin F = {sim_preview.get('fidelity', 0.0):.4f}"
         )
-    print(f"  Q3 Selective   : CNOT(0->3) duration = {args.cnot_duration_ns:.1f} ns")
+    print(f"  Q3 Selective   : CNOT(0->3) duration = {cnot_dur_use:.1f} ns")
     print(f"  Saved locally  : {out_dir / 'ghz5_v2_circuit.json'}")
     print("=" * 80)
 
