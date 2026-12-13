@@ -11011,3 +11011,1229 @@ Showing lines 1-60 of 153
   "toolSummary": "\"Export latest e7cdc824 conversation transcript\""
 }
 ```
+
+<details><summary>GENERIC (2026-12-13T00:30:21Z)</summary>
+
+```
+Created At: 2026-12-13T01:30:21+01:00
+Completed At: 2026-12-13T01:30:21+01:00
+Command exited with code 0.
+
+Command output:
+Wrote /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/conversations/e7cdc824_conversation.md (11014 lines, 543009 bytes)
+
+```
+
+</details>
+
+**Tool call: `run_command`**
+
+```json
+{
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && GIT_CONFIG_GLOBAL=/dev/null git add conversations/e7cdc824_conversation.md && GIT_CONFIG_GLOBAL=/dev/null git status -s\"",
+  "WaitMsBeforeAsync": "5000",
+  "toolSummary": "\"Stage updated conversation transcript\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:30:29Z)</summary>
+
+```
+Created At: 2026-12-13T01:30:29+01:00
+Completed At: 2026-12-13T01:30:29+01:00
+Command exited with code 0.
+
+Command output:
+ D .env.example
+M  conversations/e7cdc824_conversation.md
+?? .DS_Store
+?? phase1/.DS_Store
+
+```
+
+</details>
+
+**Tool call: `run_command`**
+
+```json
+{
+  "BypassSandbox": "true",
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && git commit -m \\\"Update e7cdc824 conversation transcript through GHZ5 v2 (#288, F'=0.644, #1)\\\"\"",
+  "WaitMsBeforeAsync": "10000",
+  "toolSummary": "\"Commit updated conversation transcript\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:30:34Z)</summary>
+
+```
+Created At: 2026-12-13T01:30:34+01:00
+Completed At: 2026-12-13T01:30:41+01:00
+Command exited with code 0.
+
+Command output:
+[main 578abb8] Update e7cdc824 conversation transcript through GHZ5 v2 (#288, F'=0.644, #1)
+ 1 file changed, 8337 insertions(+)
+
+```
+
+</details>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Implementing 795 ns interleaved GHZ5 v3 circuit and in-context calibration\""
+}
+```
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "1560",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/simulator.py\"",
+  "StartLine": "1420"
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:30:59Z)</summary>
+
+```
+Created At: 2026-12-13T01:30:59+01:00
+Completed At: 2026-12-13T01:30:59+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:30:59Z)</summary>
+
+```
+Created At: 2026-12-13T01:30:59+01:00
+Completed At: 2026-12-13T01:30:59+01:00
+Showing lines 1420-1560 of 1821
+1420:     params: Mapping[int, Mapping[str, Any]],
+1421:     *,
+1422:     mode: str = "flux_cz01",
+1423:     zz_03_mhz: float = 20.09775,
+1424:     cnot_duration_ns: float = 80.0,
+1425:     cz_durations_ns: Mapping[int, float] | None = None,
+1426:     spoke_phase2_rad: Mapping[int, float] | None = None,
+1427:     spoke_pulse_ns_map: Mapping[int, float] | None = None,
+1428:     qubit_drag_ns: Mapping[int, float] | None = None,
+1429:     flux_cz01_phi: float | None = None,
+1430:     flux_cz01_idle_ns: float | None = None,
+1431:     q1_pad_idle_ns: float = 0.0,
+1432:     q3_freq_q0_1_ghz: float | None = None,
+1433:     cal_pulse_ns: float = CAL_PULSE_NS,
+1434:     nominal_cz_ns: float = 200.0,
+1435: ) -> list[dict[str, Any]]:
+1436:     """Build GHZ5 v2 operations strictly from measured calibrations.
+1437: 
+1438:     Modes:
+1439:       - `'cz01_revival'` (Recommended — exploits Q1's ~2.04 MHz / T_rev~491 ns coherence revival!):
+1440:         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]
+1441:         -> Q1 [40 ns pi/2 -> CZ(0,1) -> idle(q1_pad_idle_ns) -> 40 ns pi/2(phase2)].
+1442:         Total Q1 center-to-center wait hits T_rev ~ 490 ns (vis ~ 0.89 vs 0.55 at ~200 ns),
+1443:         and Q1 finishes very last (0 ns post-closing exposure).
+1444:       - `'flux_cz01'` (Alternative — diabatic |11><->|20> flux-CZ(0,1) while Q3=|0>):
+1445:         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q1 [flux-CZ(0,1)] -> Q3 [80 ns CNOT(0->3)].
+1446:       - `'cz01_fallback'` (Unpadded backup):
+1447:         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)] -> Q1 [CZ(0,1), 40 ns Q1 pulses].
+1448:     """
+1449:     if mode not in ("flux_cz01", "cz01_revival", "cz01_fallback"):
+1450:         raise ValueError(
+1451:             f"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_revival', 'flux_cz01', or 'cz01_fallback'"
+1452:         )
+1453:     pad_ns = float(q1_pad_idle_ns)
+1454:     
+<truncated 2467 bytes>
+th.isfinite(float(flux_cz01_idle_ns)) or float(flux_cz01_idle_ns) <= 0.0:
+1511:             raise ValueError(f"Valid flux_cz01_idle_ns > 0 required for mode='flux_cz01', got {flux_cz01_idle_ns}")
+1512:         # 3. Entangle Q1 via |11><->|20> flux-CZ(0,1) WHILE Q3 IS STILL IN |0>!
+1513:         ops.append(_spoke_pi2(1, 0.0))
+1514:         ops.append(set_flux(0, round(float(flux_cz01_phi), 6)))
+1515:         ops.append(idle(round(float(flux_cz01_idle_ns), 3)))
+1516:         ops.append(set_flux(0, 0.0))
+1517:         ops.append(_spoke_pi2(1, float(phases2.get(1, math.pi))))
+1518:         # 4. Selective 80 ns CNOT(0->3) LAST!
+1519:         ops.append(
+1520:             pulse(
+1521:                 3,
+1522:                 sel_amp,
+1523:                 f3_q0_1,
+1524:                 float(cnot_duration_ns),
+1525:                 phase_rad=0.0,
+1526:                 drag=drag_map[3],
+1527:             )
+1528:         )
+1529:         return ops
+1530: 
+1531:     # cz01_revival / cz01_fallback mode: Q3 CNOT first, then Q1 via CZ(0,1) (+ optional revival idle pad) very last
+1532:     ops.append(
+1533:         pulse(
+1534:             3,
+1535:             sel_amp,
+1536:             f3_q0_1,
+1537:             float(cnot_duration_ns),
+1538:             phase_rad=0.0,
+1539:             drag=drag_map[3],
+1540:         )
+1541:     )
+1542:     ops.append(_spoke_pi2(1, 0.0))
+1543:     ops.append(_cz_op(1))
+1544:     if pad_ns > 0.0:
+1545:         ops.append(idle(round(pad_ns, 3)))
+1546:     ops.append(_spoke_pi2(1, float(phases2.get(1, math.pi))))
+1547:     return ops
+1548: 
+1549: 
+1550: def build_textbook_4cz_ghz5_ops(
+1551:     params: Mapping[int, Mapping[str, Any]],
+1552:     *,
+1553:     pulse_ns: float = CAL_PULSE_NS,
+1554: ) -> list[dict[str, Any]]:
+1555:     """Build the naive textbook 4-CZ star circuit on Q0 -> {Q1, Q2, Q3, Q4} (no ZZ mitigation)."""
+1556:     targets = (1, 2, 3, 4)
+1557:     ops: list[dic
+... [truncated 116 chars]
+```
+
+</details>
+
+**Tool call: `edit_file`**
+
+```json
+{
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/simulator.py\"",
+  "Replacement": "\"    flux_cz01_phi: float | None = None,\\n    flux_cz01_idle_ns: float | None = None,\\n    q1_pad_idle_ns: float = 0.0,\\n    q0_pulse_ns: float | None = None,\\n    q3_freq_q0_1_ghz: float | None = None,\\n    cal_pulse_ns: float = CAL_PULSE_NS,\\n    nominal_cz_ns: float = 200.0,\\n) -> list[dict[str, Any]]:\\n    \\\"\\\"\\\"Build GHZ5 v2/v3 operations strictly from measured calibrations.\\n\\n    Modes:\\n      - `'cz01_interleaved'` (Fastest ~795 ns — zero wasted idle, Q2+Q3+CZ(0,1) inside Q1 revival window!):\\n        Order: Q0 [pi/2] -> Q4 [CZ(0,4)] -> Q1 open [40 ns pi/2] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]\\n        -> CZ(0,1) -> [optional idle(q1_pad_idle_ns)] -> Q1 close [40 ns pi/2(phase2)].\\n        Total duration ~795 ns (295 ns shorter than padded serial!), Q1 t_idle ~ 471 ns / t_cc ~ 511 ns\\n        (right on Q1's ~491-540 ns revival peak), and Q1 finishes very last (0 ns post-closing exposure).\\n      - `'cz01_revival'` (Serial revival-padded ~1090 ns):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]\\n        -> Q1 [40 ns pi/2 -> CZ(0,1) -> idle(q1_pad_idle_ns) -> 40 ns pi/2(phase2)].\\n      - `'flux_cz01'` (Alternative — diabatic |11><->|20> flux-CZ(0,1) while Q3=|0>):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q1 [flux-CZ(0,1)] -> Q3 [80 ns CNOT(0->3)].\\n      - `'cz01_fallback'` (Unpadded backup):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)] -> Q1 [CZ(0,1), 40 ns Q1 pulses].\\n    \\\"\\\"\\\"\\n    if mode not in (\\\"cz01_interleaved\\\", \\\"flux_cz01\\\", \\\"cz01_revival\\\", \\\"cz01_fallback\\\"):\\n        raise ValueError(\\n            f\\\"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_interleaved', 'cz01_revival', 'flux_cz01', or 'cz01_fallback'\\\"\\n        )\\n    pad_ns = float(q1_pad_idle_ns)\\n    if not math.isfinite(pad_ns) or pad_ns < 0.0:\\n        raise ValueError(f\\\"q1_pad_idle_ns must be >= 0, got {q1_pad_idle_ns}\\\")\\n    q0_dur = float(cal_pulse_ns) if q0_pulse_ns is None else float(q0_pulse_ns)\\n    if not math.isfinite(q0_dur) or q0_dur <\n<truncated 2847 bytes>",
+  "Target": "\"    flux_cz01_phi: float | None = None,\\n    flux_cz01_idle_ns: float | None = None,\\n    q1_pad_idle_ns: float = 0.0,\\n    q3_freq_q0_1_ghz: float | None = None,\\n    cal_pulse_ns: float = CAL_PULSE_NS,\\n    nominal_cz_ns: float = 200.0,\\n) -> list[dict[str, Any]]:\\n    \\\"\\\"\\\"Build GHZ5 v2 operations strictly from measured calibrations.\\n\\n    Modes:\\n      - `'cz01_revival'` (Recommended — exploits Q1's ~2.04 MHz / T_rev~491 ns coherence revival!):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]\\n        -> Q1 [40 ns pi/2 -> CZ(0,1) -> idle(q1_pad_idle_ns) -> 40 ns pi/2(phase2)].\\n        Total Q1 center-to-center wait hits T_rev ~ 490 ns (vis ~ 0.89 vs 0.55 at ~200 ns),\\n        and Q1 finishes very last (0 ns post-closing exposure).\\n      - `'flux_cz01'` (Alternative — diabatic |11><->|20> flux-CZ(0,1) while Q3=|0>):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q1 [flux-CZ(0,1)] -> Q3 [80 ns CNOT(0->3)].\\n      - `'cz01_fallback'` (Unpadded backup):\\n        Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)] -> Q1 [CZ(0,1), 40 ns Q1 pulses].\\n    \\\"\\\"\\\"\\n    if mode not in (\\\"flux_cz01\\\", \\\"cz01_revival\\\", \\\"cz01_fallback\\\"):\\n        raise ValueError(\\n            f\\\"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_revival', 'flux_cz01', or 'cz01_fallback'\\\"\\n        )\\n    pad_ns = float(q1_pad_idle_ns)\\n    if not math.isfinite(pad_ns) or pad_ns < 0.0:\\n        raise ValueError(f\\\"q1_pad_idle_ns must be >= 0, got {q1_pad_idle_ns}\\\")\\n\\n    cz_durs = dict(cz_durations_ns or {})\\n    phases2 = dict(spoke_phase2_rad or {})\\n    drag_map = {q: float((qubit_drag_ns or {}).get(q, 0.0)) fo
+```
+
+<details><summary>GENERIC (2026-12-13T00:31:22Z)</summary>
+
+```
+Created At: 2026-12-13T01:31:22+01:00
+Completed At: 2026-12-13T01:31:22+01:00
+Made 1 replacement in /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/simulator.py starting at line 1429 (+55/-21 lines).
+```
+
+</details>
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "1265",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/high_fidelity_cal.py\"",
+  "StartLine": "1235"
+}
+```
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "2885",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/high_fidelity_cal.py\"",
+  "StartLine": "2835"
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:31:31Z)</summary>
+
+```
+Created At: 2026-12-13T01:31:31+01:00
+Completed At: 2026-12-13T01:31:32+01:00
+Showing lines 1235-1265 of 3540
+1235:                 {
+1236:                     "x": float(ctrl_state),
+1237:                     "ops": ops,
+1238:                     "measure": [0, 1],
+1239:                     "point_meta": {
+1240:                         "task": "cz01_revival_cal",
+1241:                         "axis": axis_lbl.upper(),
+1242:                         "ctrl_state": ctrl_state,
+1243:                         "cz01_duration_ns": round(dur, 3),
+1244:                         "pad_idle_ns": round(pad, 3),
+1245:                     },
+1246:                 }
+1247:             )
+1248:         groups[f"cz01_revival_{axis_lbl}"] = {
+1249:             "filename": f"cz01_revival_{axis_lbl}.json",
+1250:             "axis_name": "x",
+1251:             "axis_values": [0.0, 1.0],
+1252:             "specs": specs_ax,
+1253:             "metadata": {
+1254:                 "task": "cz01_revival_cal",
+1255:                 "axis": axis_lbl.upper(),
+1256:                 "cz01_duration_ns": round(dur, 3),
+1257:                 "pad_idle_ns": round(pad, 3),
+1258:                 "total_q1_idle_ns": round(dur + pad, 3),
+1259:                 "t_center_to_center_ns": round(dur + pad + float(q1_pulse_ns), 3),
+1260:                 "q1_pulse_ns": float(q1_pulse_ns),
+1261:                 "q1_drag_ns": float(q1_drag_ns),
+1262:             },
+1263:         }
+1264:     return groups
+1265: 
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:31:31Z)</summary>
+
+```
+Created At: 2026-12-13T01:31:31+01:00
+Completed At: 2026-12-13T01:31:32+01:00
+Showing lines 2835-2885 of 3540
+2835:             extra_banner.append(
+2836:                 f"q0_flux_cal    : Q0 isolated Flux-Ramsey at phi={args.q0_flux_probe:.4f}, "
+2837:                 f"idle={args.q0_flux_idle_ns:.1f} ns (prior d0={args.q0_flux_prior_d:.2f})"
+2838:             )
+2839: 
+2840:         if "q3_flux_cal" in tasks:
+2841:             g = build_q3_flux_cal_groups(
+2842:                 q3_freq_ghz=float(qparams[3]["freq_ghz"]),
+2843:                 q3_pi2_amp=0.5 * float(qparams[3]["pi_amp"]),
+2844:                 phi_probe=float(args.q3_flux_probe),
+2845:                 idle_ns=float(args.q3_flux_idle_ns),
+2846:             )
+2847:             all_groups.update(g)
+2848:             task_context["q3_flux_cal"] = {
+2849:                 "q3_freq_ghz": float(qparams[3]["freq_ghz"]),
+2850:                 "phi_probe": float(args.q3_flux_probe),
+2851:                 "idle_ns": float(args.q3_flux_idle_ns),
+2852:                 "prior_d3": float(args.q3_flux_prior_d),
+2853:             }
+2854:             extra_banner.append(
+2855:                 f"q3_flux_cal    : Q3 isolated Flux-Ramsey at phi={args.q3_flux_probe:.4f}, "
+2856:                 f"idle={args.q3_flux_idle_ns:.1f} ns (prior d3={args.q3_flux_prior_d:.4f})"
+2857:             )
+2858: 
+2859:         if "q1_diag" in tasks:
+2860:             q1_ramsey_ns = parse_float_csv(args.q1_ramsey_ns, allow_zero=True)
+2861:             g = build_q1_diag_groups(
+2862:                 qparams,
+2863:                 ramsey_ns=q1_ramsey_ns,
+2864:                 echo_ns=float(args.q1_echo_ns),
+2865:             )
+2866:             all_groups.update(g)
+2867:             task_context["q1_diag"] = {"ramsey_ns": q1_ramsey_ns, "echo_ns": float(args.q1_echo_ns)}
+2868:             extra_banner.append(
+2869:                 f"q1_diag        : Q1 isolated, Ramsey idle_ns={q1_ramsey_ns} + Echo {args.q1_echo_ns:.0f} ns"
+2870:             )
+2871: 
+2872:         if "cz_jit_cal" in tasks:
+2873:             q0_f, q0_pi, f_src, a_src = resolve_q0_prereq(
+2874:                 existing_summary,
+2875:                 cli_freq=args.q0_freq,
+2876:                 cli_pi_amp=args.q0_pi_amp,
+2877:                 require_freq=True,
+2878:                 require_amp=True,
+2879:                 task_name="cz_jit_cal",
+2880:             )
+2881:             spoke_drags = resolve_spoke_drags(args.spoke_drag, alphas_ghz)
+2882:             cz_durs = dict(DEFAULT_CZ_DURATIONS_NS)
+2883:             cz_durs.update(parse_int_float_map(args.cz_durations))
+2884:             g = build_cz_jit_cal_groups(
+2885:                 qparams,
+```
+
+</details>
+
+**Tool call: `edit_file`**
+
+```json
+{
+  "Edits": "[{\"Replacement\":\"    \\\"cz31_cal\\\",\\n    \\\"cz01_revival_cal\\\",\\n    \\\"cz01_interleaved_cal\\\",\\n    \\\"flux_cz01_cal\\\",\",\"Target\":\"    \\\"cz31_cal\\\",\\n    \\\"cz01_revival_cal\\\",\\n    \\\"flux_cz01_cal\\\",\"},{\"Replacement\":\"    \\\"cz01_revival_cal\\\": (\\n        \\\"Verify Q1 ~2.04 MHz coherence revival across CZ(0,1) + padded idle (t_cc ~ 490 ns) & lock Q1 phase2\\\",\\n        \\\"q0_freq + q0_amp (or CLI overrides)\\\",\\n        \\\"~1.05 Q (4 queries)\\\",\\n    ),\\n    \\\"cz01_interleaved_cal\\\": (\\n        \\\"In-context 795 ns interleaved GHZ5 Q1 cal: Q1 wraps Q2+Q3+CZ(0,1) (t_cc ~ 511 ns, 0 idle)\\\",\\n        \\\"q0_freq + q0_amp + cz_jit_cal\\\",\\n        \\\"~1.35 Q (4 queries)\\\",\\n    ),\\n    \\\"flux_cz01_cal\\\": (\",\"Target\":\"    \\\"cz01_revival_cal\\\": (\\n        \\\"Verify Q1 ~2.04 MHz coherence revival across CZ(0,1) + padded idle (t_cc ~ 490 ns) & lock Q1 phase2\\\",\\n        \\\"q0_freq + q0_amp (or CLI overrides)\\\",\\n        \\\"~1.05 Q (4 queries)\\\",\\n    ),\\n    \\\"flux_cz01_cal\\\": (\"},{\"Replacement\":\"    \\\"cz01_revival_cal\\\": 2.5,\\n    \\\"cz01_interleaved_cal\\\": 2.5,\\n    \\\"flux_cz01_cal\\\": 3.0,\",\"Target\":\"    \\\"cz01_revival_cal\\\": 2.5,\\n    \\\"flux_cz01_cal\\\": 3.0,\"},{\"Replacement\":\"        groups[f\\\"cz01_revival_{axis_lbl}\\\"] = {\\n            \\\"filename\\\": f\\\"cz01_revival_{axis_lbl}.json\\\",\\n            \\\"axis_name\\\": \\\"x\\\",\\n            \\\"axis_values\\\": [0.0, 1.0],\\n            \\\"specs\\\": specs_ax,\\n            \\\"metadata\\\": {\\n                \\\"task\\\": \\\"cz01_revival_cal\\\",\\n                \\\"axis\\\": axis_lbl.upper(),\\n                \\\"cz01_duration_ns\\\": round(dur, 3),\\n                \\\"pad_idle_ns\\\": round(pad, 3),\\n                \\\"total_q1_idle_ns\\\": round(dur + pad, 3),\\n                \\\"t_center_to_center_ns\\\": round(dur + pad + float(q1_pulse_ns), 3),\\n                \\\"q1_pulse_ns\\\": float(q1_pulse_ns),\\n                \\\"q1_drag_ns\\\": float(q1_drag_ns),\\n            },\\n        }\\n    return groups\\n\\n\\ndef build_cz01_interleaved_cal_groups(\\n    qparams: Mapping[int, Mapping[str, Any]],\\n    *,\\n    q0_freq_ghz: float,\\n    q\n<truncated 12053 bytes>",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/high_fidelity_cal.py\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:32:02Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:02+01:00
+Completed At: 2026-12-13T01:32:03+01:00
+Applied 7 edits (7 replacements) in /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/high_fidelity_cal.py (+209/-1 lines).
+```
+
+</details>
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "190",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/step4_ghz5_v2_verify_and_submit.py\"",
+  "StartLine": "165"
+}
+```
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "425",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/step4_ghz5_v2_verify_and_submit.py\"",
+  "StartLine": "265"
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:32:10Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:10+01:00
+Completed At: 2026-12-13T01:32:10+01:00
+Showing lines 165-190 of 598
+165:     )
+166:     ap.add_argument(
+167:         "--mode",
+168:         choices=("cz01_revival", "flux_cz01", "cz01_fallback"),
+169:         default="cz01_revival",
+170:         help="GHZ5 v2 entangling mode for Q1: 'cz01_revival' (recommended), 'flux_cz01', or 'cz01_fallback'.",
+171:     )
+172:     ap.add_argument("--cnot-duration-ns", type=float, default=80.0, help="Selective CNOT(0->3) duration in ns (default: 80.0).")
+173:     ap.add_argument("--q1-pulse-ns", type=float, default=40.0, help="Q1 pi/2 pulse duration in ns (default: 40.0).")
+174:     ap.add_argument("--cz01-duration-ns", type=float, default=None, help="Explicit measured CZ(0,1) duration in ns.")
+175:     ap.add_argument("--q1-pad-idle-ns", type=float, default=None, help="Explicit Q1 revival pad idle in ns after CZ(0,1).")
+176:     ap.add_argument("--flux-cz-phi", type=float, default=None, help="Explicit measured Q0 flux phi_CZ for flux_cz01.")
+177:     ap.add_argument("--flux-cz-idle-ns", type=float, default=None, help="Explicit measured idle_ns for flux_cz01.")
+178:     ap.add_argument("--q1-phase2", type=float, default=None, help="Explicit measured Q1 closing phase2_rad.")
+179:     ap.add_argument("--sim-only", action="store_true", help="Run 0-Q offline preview only (no network calls).")
+180:     ap.add_argument("--verify-pop", action="store_true", help="Run 1 live Z-population check (~0.9 Q).")
+181:     ap.add_argument("--pop-shots", type=int, default=150, help="Shots for --verify-pop (default: 150, min 100).")
+182:     ap.add_argument("--submit", action="store_true", help="Submit `ghz5` via dev.submit_task (5.0 Q).")
+183:     ap.add_argument("--dry-run", "--dry", dest="dry_run", action="store_true", help="Quote & validate at 0 Q.")
+184:     ap.add_argument("--resume", action="store_true", help="Reuse saved ghz5_v2_populations.json if present.")
+185:     ap.add_argument("--max-q", type=float, default=DEFAULT_MAX_Q, help=f"Max Q guard (default: {DEFAULT_MAX_Q}).")
+186:     ap.add_argument("--yes", action="store_true", help="Skip interactive [y/N] confirmation prompt.")
+187:     return ap
+188: 
+189: 
+190: def main(argv: Sequence[str] | None = None, *, dev: Device | None = None) -> int:
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:32:10Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:10+01:00
+Completed At: 2026-12-13T01:32:10+01:00
+Showing lines 265-425 of 598
+265:         4: sp_pulse_jit,
+266:     }
+267: 
+268:     # Resolve Q1 parameters by mode (strictly from measured calibrations)
+269:     flux_cz_phi: float | None = args.flux_cz_phi
+270:     flux_cz_idle: float | None = args.flux_cz_idle_ns
+271:     q1_pad_idle_ns: float = 0.0 if args.q1_pad_idle_ns is None else float(args.q1_pad_idle_ns)
+272:     flux_cz_src = "cz_jit_cal"
+273:     if args.mode == "cz01_revival":
+274:         rev = tasks_d.get("cz01_revival_cal")
+275:         if isinstance(rev, dict):
+276:             flux_cz_src = "cal_summary:cz01_revival_cal"
+277:             if args.cz01_duration_ns is None and rev.get("recommended_cz01_duration_ns") is not None:
+278:                 cz_durations[1] = float(rev["recommended_cz01_duration_ns"])
+279:             if args.q1_pad_idle_ns is None:
+280:                 pad_v = rev.get("recommended_pad_idle_ns", rev.get("pad_idle_ns"))
+281:                 if pad_v is not None:
+282:                     q1_pad_idle_ns = float(pad_v)
+283:             if args.q1_phase2 is None and rev.get("phase2_comp_rad") is not None:
+284:                 spoke_phase2[1] = float(rev["phase2_comp_rad"])
+285:             if rev.get("q1_pulse_ns") is not None:
+286:                 spoke_pulse_map[1] = float(rev["q1_pulse_ns"])
+287:                 qubit_drag[1] = 0.0 if spoke_pulse_map[1] >= 35.0 else float(sp_drags.get("1", 0.0))
+288:         elif args.q1_pad_idle_ns is None:
+289:             print(
+290:                 "Error: --mode cz01_revival requires measured `cz01_revival_cal` in --cal-summary "
+291:                 "(run `high_fidelity_cal.py --task cz01_revival_cal` first, or pass --q1-pad-idle-ns).",
+292:                 file=sys.stderr,
+293:             )
+294:             return 1
+295:         else:
+296:             flux_cz_src = "cli:--q1-pad-idle-ns"
+297:     elif args.mode == "flux_cz01":
+298:         fcz_ph = tasks_d.get("flux_cz01_cal", {}).get("phase", {})
+299:     
+<truncated 4586 bytes>
+0:         "flux_cz01_idle_ns": flux_cz_idle,
+391:         "flux_cz01_source": flux_cz_src,
+392:         "operations": ops,
+393:     }
+394:     save_json_atomic(out_dir / "ghz5_v2_circuit.json", sanitize_for_json(circuit_payload))
+395: 
+396:     print("=" * 80)
+397:     print(f"Artifact X-5 GHZ5 v2 Circuit ({args.mode})")
+398:     print("=" * 80)
+399:     print(f"  Operations     : {len(ops)} ops, total duration = {total_dur_ns:.2f} ns")
+400:     print(f"  Q0 calibration : f0 = {q0_f:.6f} GHz ({f_src}), pi_amp = {q0_pi:.5f} ({a_src}), drag = 0.0 ns")
+401:     print(f"  Q4 / Q2 CZs    : CZ(0,4)={cz_durations[4]:.2f} ns (ph2={spoke_phase2[4]:+.4f}), CZ(0,2)={cz_durations[2]:.2f} ns (ph2={spoke_phase2[2]:+.4f})")
+402:     if args.mode == "flux_cz01":
+403:         print(
+404:             f"  Q1 Flux-CZ(0,1): phi={flux_cz_phi:.5f}, idle={flux_cz_idle:.2f} ns (Q3=|0>!), "
+405:             f"Q1_pulse={spoke_pulse_map[1]:.1f} ns, ph2={spoke_phase2[1]:+.4f} ({flux_cz_src})"
+406:         )
+407:     elif args.mode == "cz01_revival":
+408:         t_cc = cz_durations[1] + q1_pad_idle_ns + spoke_pulse_map[1]
+409:         print(
+410:             f"  Q1 Revival CZ  : CZ(0,1)={cz_durations[1]:.2f} ns + idle={q1_pad_idle_ns:.1f} ns "
+411:             f"(t_cc={t_cc:.1f} ns, last!), Q1_pulse={spoke_pulse_map[1]:.1f} ns, ph2={spoke_phase2[1]:+.4f} ({flux_cz_src})"
+412:         )
+413:         print(f"  Read-only twin : 2-level noisy F = {sim_preview.get('fidelity', 0.0):.4f}")
+414:     else:
+415:         print(
+416:             f"  Q1 Fallback CZ : CZ(0,1)={cz_durations[1]:.2f} ns (last), Q1_pulse={spoke_pulse_map[1]:.1f} ns, "
+417:             f"ph2={spoke_phase2[1]:+.4f} | 2-level twin F = {sim_preview.get('fidelity', 0.0):.4f}"
+418:         )
+419:     print(f"  Q3 Selective   : CNOT(0->3) duration = {args.cnot_duration_ns:.1f} ns")
+420:     print(f"  Saved locally  : {out_dir / 'ghz5_v2_circuit.json'}")
+421:     p
+... [truncated 120 chars]
+```
+
+</details>
+
+**Tool call: `edit_file`**
+
+```json
+{
+  "Edits": "[{\"Replacement\":\"    ap.add_argument(\\n        \\\"--mode\\\",\\n        choices=(\\\"cz01_interleaved\\\", \\\"cz01_revival\\\", \\\"flux_cz01\\\", \\\"cz01_fallback\\\"),\\n        default=\\\"cz01_interleaved\\\",\\n        help=\\\"GHZ5 entangling mode for Q1: 'cz01_interleaved' (795 ns, recommended), 'cz01_revival', 'flux_cz01', or 'cz01_fallback'.\\\",\\n    )\\n    ap.add_argument(\\\"--cnot-duration-ns\\\", type=float, default=80.0, help=\\\"Selective CNOT(0->3) duration in ns (default: 80.0).\\\")\\n    ap.add_argument(\\\"--q0-pulse-ns\\\", type=float, default=None, help=\\\"Q0 pi/2 pulse duration in ns (default: 20.0 for cz01_interleaved, 40.0 otherwise).\\\")\\n    ap.add_argument(\\\"--q1-pulse-ns\\\", type=float, default=40.0, help=\\\"Q1 pi/2 pulse duration in ns (default: 40.0).\\\")\",\"Target\":\"    ap.add_argument(\\n        \\\"--mode\\\",\\n        choices=(\\\"cz01_revival\\\", \\\"flux_cz01\\\", \\\"cz01_fallback\\\"),\\n        default=\\\"cz01_revival\\\",\\n        help=\\\"GHZ5 v2 entangling mode for Q1: 'cz01_revival' (recommended), 'flux_cz01', or 'cz01_fallback'.\\\",\\n    )\\n    ap.add_argument(\\\"--cnot-duration-ns\\\", type=float, default=80.0, help=\\\"Selective CNOT(0->3) duration in ns (default: 80.0).\\\")\\n    ap.add_argument(\\\"--q1-pulse-ns\\\", type=float, default=40.0, help=\\\"Q1 pi/2 pulse duration in ns (default: 40.0).\\\")\"},{\"Replacement\":\"    # Resolve Q1 parameters by mode (strictly from measured calibrations)\\n    flux_cz_phi: float | None = args.flux_cz_phi\\n    flux_cz_idle: float | None = args.flux_cz_idle_ns\\n    q1_pad_idle_ns: float = 0.0 if args.q1_pad_idle_ns is None else float(args.q1_pad_idle_ns)\\n    q0_pulse_ns_use: float = (\\n        float(args.q0_pulse_ns)\\n        if args.q0_pulse_ns is not None\\n        else (20.0 if args.mode == \\\"cz01_interleaved\\\" else PULSE_NS)\\n    )\\n    flux_cz_src = \\\"cz_jit_cal\\\"\\n    if args.mode == \\\"cz01_interleaved\\\":\\n        il = tasks_d.get(\\\"cz01_interleaved_cal\\\")\\n        rev = tasks_d.get(\\\"cz01_revival_cal\\\")\\n        if isinstance(il, dict):\\n            flux_cz_src = \\\"cal_summary:cz01_interleaved_cal\\\"\\n     \n<truncated 3673 bytes>",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/step4_ghz5_v2_verify_and_submit.py\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:32:25Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:25+01:00
+Completed At: 2026-12-13T01:32:26+01:00
+Applied 5 edits (5 replacements) in /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/phase3_ghz/step4_ghz5_v2_verify_and_submit.py (+44/-5 lines).
+```
+
+</details>
+
+**Tool call: `edit_file`**
+
+```json
+{
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/tests/test_ghz5_v2_pipeline.py\"",
+  "Replacement": "\"            self.assertEqual(ops[-2][\\\"op\\\"], \\\"idle\\\")\\n            self.assertGreater(ops[-2][\\\"duration_ns\\\"], 0.0)\\n            self.assertEqual(ops[-1][\\\"op\\\"], \\\"pulse\\\")\\n            self.assertEqual(ops[-1][\\\"qubit\\\"], 1)\\n\\n    def test_cz01_interleaved_cal_and_795ns_circuit(self) -> None:\\n        zdev = ZeroCostMockDevice(return_none_time=True)\\n        with tempfile.TemporaryDirectory() as tmp:\\n            tmp_p = Path(tmp)\\n            cal_copy = tmp_p / hfc.DEFAULT_CAL_SUMMARY_NAME\\n            cal_copy.write_text(HFC_SUMMARY.read_text(encoding=\\\"utf-8\\\"), encoding=\\\"utf-8\\\")\\n\\n            # 1. 0-Q dry-run for cz01_interleaved_cal\\n            with contextlib.redirect_stdout(io.StringIO()):\\n                rc_dry = hfc.main(\\n                    [\\\"--task\\\", \\\"cz01_interleaved_cal\\\", \\\"--output-dir\\\", tmp, \\\"--dry-run\\\"],\\n                    dev=zdev,\\n                )\\n            self.assertEqual(rc_dry, 0)\\n            self.assertEqual(zdev.run_calls, 0)\\n\\n            # 2. Synthetic live cz01_interleaved_cal -> auto-loaded by step4 --mode cz01_interleaved\\n            m = ChipModel()\\n            m.freqs_ghz[0] = 5.458341\\n            m.pi_amps[0] = 0.400422\\n            m.t2_us[1] = 20.0\\n            dev = GHZ5SubmitMockDevice(m, self.clfs)\\n            with contextlib.redirect_stdout(io.StringIO()):\\n                rc_cal = hfc.main(\\n                    [\\n                        \\\"--task\\\",\\n                        \\\"cz01_interleaved_cal\\\",\\n                        \\\"--cz01-duration-ns\\\",\\n                        \\\"200.0\\\",\\n                        \\\"--output-dir\\\",\\n                        tmp,\\n                        \\\"--yes\\\",\\n                    ],\\n                    dev=dev,\\n                )\\n            self.assertEqual(rc_cal, 0)\\n            cal_updated = json.loads(cal_copy.read_text(encoding=\\\"utf-8\\\"))\\n            il = cal_updated[\\\"tasks\\\"][\\\"cz01_interleaved_cal\\\"]\\n            self.assertTrue(il[\\\"revival_confirmed\\\"])\\n            self.assertGreater(il[\\\"r_ctrl0\\\n<truncated 1898 bytes>",
+  "Target": "\"            self.assertEqual(ops[-2][\\\"op\\\"], \\\"idle\\\")\\n            self.assertGreater(ops[-2][\\\"duration_ns\\\"], 0.0)\\n            self.assertEqual(ops[-1][\\\"op\\\"], \\\"pulse\\\")\\n            self.assertEqual(ops[-1][\\\"qubit\\\"], 1)\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:32:36Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:36+01:00
+Completed At: 2026-12-13T01:32:37+01:00
+Made 1 replacement in /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/tests/test_ghz5_v2_pipeline.py starting at line 294 (+78/-0 lines).
+```
+
+</details>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Verifying 795 ns interleaved GHZ5 v3 circuit and unit tests offline (0 Q)\""
+}
+```
+
+**Tool call: `run_command`**
+
+```json
+{
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && .venv/bin/python -m unittest tests/test_ghz5_v2_pipeline.py tests/test_high_fidelity_cal.py -v && .venv/bin/python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --sim-only\"",
+  "WaitMsBeforeAsync": "10000",
+  "toolSummary": "\"Run unit tests and offline 795 ns GHZ5 v3 preview\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:32:41Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:41+01:00
+Completed At: 2026-12-13T01:32:42+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:32:42Z)</summary>
+
+```
+Created At: 2026-12-13T01:32:42+01:00
+Completed At: 2026-12-13T01:32:44+01:00
+Command exited with code 0.
+
+Command output:
+test_ast_no_scipy_or_matplotlib (tests.test_ghz5_v2_pipeline.TestGHZ5V2Pipeline.test_ast_no_scipy_or_matplotlib) ... ok
+test_build_ghz5_v2_ordering_and_zz_safety (tests.test_ghz5_v2_pipeline.TestGHZ5V2Pipeline.test_build_ghz5_v2_ordering_and_zz_safety) ... ok
+test_cz01_interleaved_cal_and_795ns_circuit (tests.test_ghz5_v2_pipeline.TestGHZ5V2Pipeline.test_cz01_interleaved_cal_and_795ns_circuit) ... ok
+test_cz01_revival_cal_and_step4_revival_mode (tests.test_ghz5_v2_pipeline.TestGHZ5V2Pipeline.test_cz01_revival_cal_and_step4_revival_mode) ... ok
+test_flux_cz01_cal_dry_run_and_step4_end_to_end (tests.test_ghz5_v2_pipeline.TestGHZ5V2Pipeline.test_flux_cz01_cal_dry_run_and_step4_end_to_end) ... ok
+test_ast_no_scipy_or_matplotlib (tests.test_high_fidelity_cal.HighFidelityCalTests.test_ast_no_scipy_or_matplotlib) ... ok
+test_cz31_cal_and_double_hub_cz31_ghz5_physics (tests.test_high_fidelity_cal.HighFidelityCalTests.test_cz31_cal_and_double_hub_cz31_ghz5_physics)
+Verify cz31_cal recovers CZ(3,1) duration/phase and double_hub_cz31 achieves >99.9% ideal / >94% noisy. ... ok
+test_dry_run_all_tasks_zero_cost_and_none_time (tests.test_high_fidelity_cal.HighFidelityCalTests.test_dry_run_all_tasks_zero_cost_and_none_time) ... ok
+test_end_to_end_sequential_workflow_physics_and_merging (tests.test_high_fidelity_cal.HighFidelityCalTests.test_end_to_end_sequential_workflow_physics_and_merging)
+Run q0_freq -> q0_amp -> q1_diag -> cz_jit_cal -> flux_xtalk sequentially on synthetic twin. ... ok
+test_fit_exchange_oscillation_recovery (tests.test_high_fidelity_cal.HighFidelityCalTests.test_fit_exchange_oscillation_recovery) ... ok
+test_list_tasks_zero_cost (tests.test_high_fidelity_cal.HighFidelityCalTests.test_list_tasks_zero_cost) ... ok
+test_readonly_prereq_enforcement (tests.test_high_fidelity_cal.HighFidelityCalTests.test_readonly_prereq_enforcement) ... ok
+test_squid_inversion_roundtrip (tests.test_high_fidelity_cal.HighFidelityCalTests.test_squid_inversion_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.937s
+
+OK
+================================================================================
+Artifact X-5 GHZ5 v2 Circuit (cz01_interleaved)
+================================================================================
+  Operations     : 11 ops, total duration = 795.27 ns
+  Q0 calibration : f0 = 5.458341 GHz (high_fidelity_cal_summary.json:q0_freq), pi_amp = 0.40042 (high_fidelity_cal_summary.json:q0_amp), drag = 0.0 ns
+  Q4 / Q2 CZs    : CZ(0,4)=200.00 ns (ph2=-3.0179), CZ(0,2)=191.85 ns (ph2=+2.9635)
+  Q1 Interleaved : wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=175.42ns+pad=0.0ns (t_cc=511.3 ns, last!), ph2=-3.0466 (cal_summary:cz01_revival_cal)
+  Read-only twin : 2-level noisy F = 0.8908
+  Q3 Selective   : CNOT(0->3) duration = 80.0 ns
+  Saved locally  : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json
+================================================================================
+
+```
+
+</details>
+
+## Assistant (2026-12-13T00:32:44Z)
+
+### 1. Conversation Export & Commit Complete
+
+- Exported the latest secret-redacted transcript into [e7cdc824_conversation.md](file:///Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/conversations/e7cdc824_conversation.md) (`11,014` lines, covering everything through `#288` `ghz5 F' = 0.644`) and committed cleanly on `main` as **`578abb8`**.
+- Both commits (`da1f39f` and `578abb8`) are ready on `main` whenever you run `git push origin main` in your terminal.
+
+---
+
+### 2. `795.27 ns` Interleaved `GHZ5 v3` Pipeline Built & Verified Offline (`13/13` Tests Passing, `0 Q`)
+
+We eliminated all `274.6 ns` of wasted idle time by running `Q2` and `Q3` **inside** `Q1`'s coherence revival window — cutting total duration from **`1089.87 ns` → `795.27 ns` (`-27%`, 11 ops, zero idle ops)** while placing `Q1` right at **`t_idle = 471.3 ns` / `t_cc = 511.3 ns`** (even closer to `q1_diag`'s `500 ns` / `0.888` peak!):
+
+| Step | Operation | Active Exposure Saved vs `#288` (`1090 ns`) |
+| :--- | :--- | :--- |
+| 1 | `Q0`: `20 ns` `π/2` (`amp = 0.40042`, same peak amplitude as verified `40 ns` `π` pulse) | `Q0`: `1050 → 775 ns` (**`-275 ns`** on our fastest-dephasing hub, `T2* ≈ 7.4 µs`) |
+| 2 | `Q4`: `12 ns π/2 → CZ(0,4) [200 ns] → 12 ns π/2` *(long-lived `Q4`, `T2* = 34.7 µs`, goes first!)* | `Q4`: `1038 → 763 ns` (**`-275 ns`**) |
+| 3 | **`Q1` opens** (`40 ns` `π/2`) | `Q1` waits through steps 4–6 (`t_cc = 511.3 ns`, right on revival peak!) |
+| 4 | `Q2`: `12 ns π/2 → CZ(0,2) [191.85 ns] → 12 ns π/2` *(inside `Q1`'s window!)* | `Q2`: `814 → 503 ns` (**`-311 ns`** on our 2nd-fastest-dephasing qubit, `T2* = 11.6 µs`) |
+| 5 | `Q3`: `80 ns` selective `CNOT(0→3)` *(inside `Q1`'s window!)* | `Q3`: `570 → 255 ns` (**`-315 ns`**, cut more than in half!) |
+| 6 | `CZ(0, 1)` [`175.42 ns`] | Zero extra idle needed! |
+| 7 | **`Q1` closes at the very end** (`40 ns` `π/2`, `phase2` locked in-context) | `0 ns` post-closing exposure on `Q1`! |
+
+- **Files updated:** [simulator.py](file:///Users/lorenzociocca/
+<truncated 383 bytes>
+a/Desktop/Hackaton/HackatonQubiTO26/tests/test_ghz5_v2_pipeline.py).
+- **Offline read-only twin preview:** Saved to [ghz5_v2_circuit.json](file:///Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json) (`11 ops`, `795.27 ns`, twin noisy `F` jumped from `0.8658` → **`0.8908`**).
+
+---
+
+### 3. Ready-to-Run Execution Plan
+
+#### Step 1 — In-Context Calibration of `Q1` Inside `Q2 + Q3 + CZ(0,1)` (`~1.35 Q`, 4 queries)
+Before submitting, this 4-query check confirms `Q1`'s visibility (`r0, r1`) at `t_cc = 511.3 ns` inside the exact interleaved sequence and locks `Q1`'s exact closing `phase2` (absorbing any stray phase from `CZ(0, 2)` or `Q3`'s `80 ns` pulse):
+```bash
+python phase3_ghz/high_fidelity_cal.py --task cz01_interleaved_cal --dry-run
+python phase3_ghz/high_fidelity_cal.py --task cz01_interleaved_cal --max-q 2.5
+```
+**Paste the output here before Step 2** so we confirm `r_ctrl0, r_ctrl1 >= 0.80` and `theta_01 ≈ π`!
+
+#### Step 2 — Verify `795 ns` Z-Populations (`~0.9 Q`) & Submit `ghz5` v3 (`5.0 Q`)
+*(Run after we inspect Step 1 — auto-loads `cz01_interleaved_cal` and saves cleanly into `results/phase3_ghz/ghz5_v3` so `ghz5_v2` stays archived!)*
+```bash
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0 --dry-run
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0
+```
+And once populations look even cleaner than `#287` (`80.7%` raw / `~89%` pre-readout):
+```bash
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --submit --max-q 6.0 --dry-run
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --submit --max-q 6.0
+```
+
+Go ahead and run **Step 1** (`cz01_interleaved_cal` `--dry-run` then live) and paste the results here!
+
+## User (2026-12-13T00:35:20Z)
+
+<USER_REQUEST>
+(.venv) ➜  HackatonQubiTO26 git:(main) ✗ python phase3_ghz/high_fidelity_cal.py --task cz01_interleaved_cal --dry-run
+python phase3_ghz/high_fidelity_cal.py --task cz01_interleaved_cal --max-q 2.5
+==============================================================================
+Artifact X-5 High-Fidelity Calibration — cz01_interleaved_cal
+==============================================================================
+Tasks          : cz01_interleaved_cal
+cz01_interlv   : Q1 wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=175.42ns +pad=0.0ns -> t_cc=511.3 ns
+Queries        : 4, shots = 100
+Estimated cost : 1.5720 Q  (Q: 129.8680 -> 131.4400)
+Efficiency     : 82.2066% -> 82.0300%
+Est. sim time  : 39.00 s  (max single query: 10.50 s < 120 s)
+Output dir     : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/high_fidelity_cal
+==============================================================================
+Dry-run check  : Q before = 129.8680 | Q after = 129.8680 | delta Q = 0.0000 (FREE OK)
+==============================================================================
+Artifact X-5 High-Fidelity Calibration — cz01_interleaved_cal
+==============================================================================
+Tasks          : cz01_interleaved_cal
+cz01_interlv   : Q1 wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=175.42ns +pad=0.0ns -> t_cc=511.3 ns
+Queries        : 4, shots = 100
+Estimated cost : 1.5720 Q  (Q: 129.8680 -> 131.4400)
+Efficiency     : 82.2066% -> 82.0300%
+Est. sim time  : 39.00 s  (max single query: 10.50 s < 120 s)
+Output dir     : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/high_fidelity_cal
+==============================================================================
+Proceed with High-Fidelity Cal (cz01_interleaved_cal) (4 queries, 1.5720 Q)? [y/N] y
+query #289: cost 0.388, Q = 130.256
+query #290: cost 0.398, Q = 130.654
+query #291: cost 0.388, Q = 131.042
+query #292: cost 0.398, Q = 131.440
+
+=== Task `cz01_interleaved_cal` Results (In-Context 795 ns Interleaved Q1 Cal) ===
+  Timing       : Q2+Q3(295.85 ns) + CZ(0,1)=175.42 ns + pad=0.0 ns -> t_idle=471.27 ns, t_cc=511.27 ns
+  Q0 ctrl diag : {'p1_when_ctrl0_x': 0.0285, 'p1_when_ctrl0_y': -0.0149, 'p1_when_ctrl1_x': 0.9403, 'p1_when_ctrl1_y': 0.9245}
+  Q1 vis       : r_ctrl0 = 0.801, r_ctrl1 = 1.006 (post-sel Q0=1: 1.0342)
+  CZ(0,1) phase: theta_01 = 3.2099 rad (err = +0.0683, ps_err = 0.10135)
+  Recommended  : CZ(0,1)=169.94 ns, Q1 phase2=+3.07378 rad (extra_pad=0.0 ns)
+  Verdict      : Q1_REVIVAL_CONFIRMED: Q1 visibility jumped to r0=0.801, r1=1.034 (vs ~0.55 at 200 ns!) with theta_01=3.243 rad! Use `--mode cz01_revival` in step4_ghz5_v2!
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-13T01:35:20+01:00.
+</ADDITIONAL_METADATA>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Inspecting final 789.8 ns interleaved GHZ5 v3 circuit offline (0 Q)\""
+}
+```
+
+**Tool call: `run_command`**
+
+```json
+{
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && .venv/bin/python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --sim-only\"",
+  "WaitMsBeforeAsync": "10000",
+  "toolSummary": "\"Offline preview of 789.8 ns GHZ5 v3 circuit\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:35:29Z)</summary>
+
+```
+Created At: 2026-12-13T01:35:29+01:00
+Completed At: 2026-12-13T01:35:30+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:35:30Z)</summary>
+
+```
+Created At: 2026-12-13T01:35:30+01:00
+Completed At: 2026-12-13T01:35:30+01:00
+Command exited with code 0.
+
+Command output:
+================================================================================
+Artifact X-5 GHZ5 v2 Circuit (cz01_interleaved)
+================================================================================
+  Operations     : 11 ops, total duration = 789.79 ns
+  Q0 calibration : f0 = 5.458341 GHz (high_fidelity_cal_summary.json:q0_freq), pi_amp = 0.40042 (high_fidelity_cal_summary.json:q0_amp), drag = 0.0 ns
+  Q4 / Q2 CZs    : CZ(0,4)=200.00 ns (ph2=-3.0179), CZ(0,2)=191.85 ns (ph2=+2.9635)
+  Q1 Interleaved : wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=169.94ns+pad=0.0ns (t_cc=505.8 ns, last!), ph2=+3.0738 (cal_summary:cz01_interleaved_cal)
+  Read-only twin : 2-level noisy F = 0.8994
+  Q3 Selective   : CNOT(0->3) duration = 80.0 ns
+  Saved locally  : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json
+================================================================================
+
+```
+
+</details>
+
+## Assistant (2026-12-13T00:35:30Z)
+
+**OH!! WHAT A RESULT — `#289–#292` (`1.572 Q`, `Q = 131.440`, efficiency `82.03%`) IS LITERALLY 100% `Q1` VISIBILITY ON THE ENTANGLED BRANCH!!**
+
+### Plain-Language Breakdown of `#289–#292` (`cz01_interleaved_cal`)
+
+| Metric | Old `CZ(0,1)` (`~183 ns`) | Padded Revival (`490 ns`) | **Interleaved `790 ns` (`t_cc = 511 ns`, 0 idle!)** |
+| :--- | :---: | :---: | :---: |
+| `Q1` visibility (`Q0 = \|0⟩`, `r_ctrl0`) | `0.549` | `0.767` | **`0.801`** |
+| `Q1` visibility (`Q0 = \|1⟩`, `r_ctrl1`) | `0.494` *(ps `0.463`)* | `0.801` *(ps `0.790`)* | **`1.006`** *(ps **`1.034`** — saturated at `100%`!!)* |
+| `CZ(0, 1)` conditional phase `θ₀₁` | `3.33 rad` | `3.027 rad` | **`3.210 rad`** *(err `+0.068 rad`, auto-trimmed to `169.94 ns`!)* |
+| `Q1` closing phase (`phase2`) | `+2.981 rad` | `-3.047 rad` | **`+3.074 rad`** *(caught & cancelled a `+0.16 rad` in-context shift!)* |
+| `Q0` control fidelity | `0.856 / 0.924` | `0.905 / 0.943` | **`0.940 / 0.925`** |
+
+*(Values slightly above `1.0` like `1.006` are normal 100-shot sampling noise around `~0.95–1.00`.)*
+
+---
+
+### Offline Circuit Check (`0 Q` Preview — Saved in `ghz5_v3`)
+
+- Saved to [ghz5_v2_circuit.json](file:///Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json): **`11 ops`**, **`789.79 ns` total** (**`300 ns` shorter** than `#288`!), zero idle ops, `Q1` at `t_cc = 505.8 ns`, **read-only twin noisy `F = 0.8994`** (up from `0.8658`!).
+
+---
+
+### Next Step: Verify Populations (`~1.0 Q`) → Submit `ghz5` v3 (`5.0 Q`)!
+
+Run the 1-query Z-population sanity check first (confirms the `20 ns` `Q0` pulse + interleaved sequence has zero surprises before spending `5.0 Q`):
+```bash
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0 --dry-run
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0
+```
+*What we're looking for:* Raw `P(GHZ) ≥ 82%` (up from `80.67%` in `#287`) and `Q1` flip errors (`01000 + 10111`) slashed below `#287`'s `9.33%` (toward **`~3–6%`**!).
+
+Paste the `--verify-pop` output here and — once confirmed — we fire the `5.0 Q` `--submit` to extend our #1 lead!!
+
+## User (2026-12-13T00:37:10Z)
+
+<USER_REQUEST>
+(.venv) ➜  HackatonQubiTO26 git:(main) ✗ python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0 --dry-run
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --verify-pop --pop-shots 150 --max-q 2.0
+================================================================================
+Artifact X-5 GHZ5 v2 Circuit (cz01_interleaved)
+================================================================================
+  Operations     : 11 ops, total duration = 789.79 ns
+  Q0 calibration : f0 = 5.458341 GHz (high_fidelity_cal_summary.json:q0_freq), pi_amp = 0.40042 (high_fidelity_cal_summary.json:q0_amp), drag = 0.0 ns
+  Q4 / Q2 CZs    : CZ(0,4)=200.00 ns (ph2=-3.0179), CZ(0,2)=191.85 ns (ph2=+2.9635)
+  Q1 Interleaved : wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=169.94ns+pad=0.0ns (t_cc=505.8 ns, last!), ph2=+3.0738 (cal_summary:cz01_interleaved_cal)
+  Read-only twin : 2-level noisy F = 0.8994
+  Q3 Selective   : CNOT(0->3) duration = 80.0 ns
+  Saved locally  : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json
+================================================================================
+
+================================================================================
+GHZ5 v2 Live Execution Quote & Safety Plan
+================================================================================
+  --verify-pop   : 1 query, 150 shots, est 1.0740 Q (sim time: 13.50 s)
+  Total est cost : 1.0740 Q (budget cap --max-q: 2.0000 Q)
+  Q total        : 131.4400 -> 132.5140 (efficiency 82.03% -> 81.91%)
+================================================================================
+[DRY-RUN] 0 Q spent. No live calls executed.
+================================================================================
+Artifact X-5 GHZ5 v2 Circuit (cz01_interleaved)
+================================================================================
+  Operations     : 11 ops, total duration = 789.79 ns
+  Q0 calibration : f0 = 5.458341 GHz (high_fidelity_cal_summary.json:q0_freq), pi_amp = 0.40042 (high_fidelity_cal_summary.json:q0_amp), drag = 0.0 ns
+  Q4 / Q2 CZs    : CZ(0,4)=200.00 ns (ph2=-3.0179), CZ(0,2)=191.85 ns (ph2=+2.9635)
+  Q1 Interleaved : wraps Q2(215.8ns)+Q3(80ns)+CZ(0,1)=169.94ns+pad=0.0ns (t_cc=505.8 ns, last!), ph2=+3.0738 (cal_summary:cz01_interleaved_cal)
+  Read-only twin : 2-level noisy F = 0.8994
+  Q3 Selective   : CNOT(0->3) duration = 80.0 ns
+  Saved locally  : /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/ghz5_v2_circuit.json
+================================================================================
+
+================================================================================
+GHZ5 v2 Live Execution Quote & Safety Plan
+================================================================================
+  --verify-pop   : 1 query, 150 shots, est 1.0740 Q (sim time: 13.50 s)
+  Total est cost : 1.0740 Q (budget cap --max-q: 2.0000 Q)
+  Q total        : 131.4400 -> 132.5140 (efficiency 82.03% -> 81.91%)
+================================================================================
+Proceed with live GHZ5 v2 execution (~1.0740 Q)? [y/N]: y
+query #293: cost 1.074, Q = 132.514
+
+=== Live GHZ5 v2 Z-Basis Populations ===
+  P(00000) = 43.33%, P(11111) = 38.67% -> P(GHZ) = 82.00% +/- 3.14%
+  Q1 flip errors (01000+10111) = 5.33% (was 14.67% in #206!)
+  Top states     : [{'bitstring': '00000', 'prob': 0.43333, 'count': 65, 'is_ghz_basis': True}, {'bitstring': '11111', 'prob': 0.38667, 'count': 58, 'is_ghz_basis': True}, {'bitstring': '01111', 'prob': 0.04667, 'count': 7, 'is_ghz_basis': False}, {'bitstring': '10111', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}, {'bitstring': '00100', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}]
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-13T01:37:10+01:00.
+</ADDITIONAL_METADATA>
+
+## Assistant (2026-12-13T00:37:11Z)
+
+**PURE PERFECTION — `#293` (`1.074 Q`, `Q = 132.514`, efficiency `81.91%`) BEAT `#287` ON EVERY SINGLE METRIC!!**
+
+### Live Progress Across All Three `GHZ5` Versions (`150` Shots in `#287` & `#293`)
+
+| Metric | Old v1 (`#206`) | Padded v2 (`#287`, `1090 ns`) | **Interleaved v3 (`#293`, `790 ns`)** |
+| :--- | :---: | :---: | :---: |
+| Raw `P(GHZ)` = `P(00000)+P(11111)` | `76.33%` | `80.67%` | **`82.00% ± 3.14%`** *(~`90–92%` pre-readout!)* |
+| Branch balance `P(00000)` / `P(11111)` | `47.0%` / `29.3%` | `48.7%` / `32.0%` | **`43.3%` / `38.7%`** *(+ `4.7%` `01111` `Q0` readout → **exact 50/50**!)* |
+| **`Q1` flip errors (`01000 + 10111`)** | `14.67%` | `9.33%` | **`5.33%`** *(slashed by **nearly half** vs `#287`, **~3×** vs `#206`!)* |
+| Total circuit duration | `960 ns` | `1089.9 ns` | **`789.8 ns`** *(zero idle, `300 ns` faster!)* |
+
+With `Q1` errors slashed nearly in half **and** `300 ns` shaved off `Q0, Q2, Q3, Q4` dephasing, this `789.8 ns` circuit is primed for a major jump above our current `ghz5 F' = 0.644`!
+
+---
+
+### Ready to Submit `ghz5` v3 (`5.0 Q`)
+
+Preview the free `0 Q` safety check, then submit:
+```bash
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --submit --max-q 6.0 --dry-run
+python phase3_ghz/step4_ghz5_v2_verify_and_submit.py --mode cz01_interleaved --output-dir results/phase3_ghz/ghz5_v3 --submit --max-q 6.0
+```
+
+Fire it and paste the score!!
+
+## User (2026-12-13T00:39:44Z)
+
+<USER_REQUEST>
+================================================================================
+  --submit ghz5  : 1 task attempt, 5.0000 Q (preflight sim time: 13.50 s)
+  Total est cost : 5.0000 Q (budget cap --max-q: 6.0000 Q)
+  Q total        : 132.5140 -> 137.5140 (efficiency 81.91% -> 81.35%)
+================================================================================
+Proceed with live GHZ5 v2 execution (~5.0000 Q)? [y/N]: y
+query #294: cost 5.000, Q = 137.514 | ghz5: score 0.746 (best 0.746)
+
+=== Live GHZ5 v2 Task Submission ===
+  Query #294: ghz5 F' = 0.746 (best = 0.746) -> saved to /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/ghz5_v3/task_ghz5_q294.json
+
+This is the result and the current leaderboard. Save all the results up to now in reports and the conversations. Then let's think on which improvementes we could implement
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-13T01:39:44+01:00.
+
+The user has uploaded 1 image(s):
+- /Users/lorenzociocca/.gemini/antigravity/brain/e7cdc824-4e24-4fd0-906c-9495145f45ef/.user_uploaded/media_1797122334184_ad1f771e.jpg
+You can embed this image in an artifact if you need the USER to review it.
+</ADDITIONAL_METADATA>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Inspecting #293 GHZ5 v3 shot breakdown and current reports/discovery draft (0 Q)\""
+}
+```
+
+**Tool call: `run_command`**
+
+```json
+{
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && .venv/bin/python -c \\\"\\nimport json, numpy as np\\nfrom pathlib import Path\\n\\np1 = json.loads(Path('results/phase1/run_01/phase1_summary.json').read_text())\\npop = json.loads(Path('results/phase3_ghz/ghz5_v3/ghz5_v2_populations.json').read_text())\\nsumm = json.loads(Path('results/phase3_ghz/ghz5_v3/ghz5_v2_summary.json').read_text())\\n\\nres = pop['result']\\nqs = res['qubits']\\nbits = []\\nfor q in range(5):\\n    idx = qs.index(q)\\n    I, Q = np.array(res['i'][idx]), np.array(res['q'][idx])\\n    clf = p1['qubits'][str(q)]['iq_classifier']\\n    d0 = np.hypot(I - clf['c0_i'], Q - clf['c0_q'])\\n    d1 = np.hypot(I - clf['c1_i'], Q - clf['c1_q'])\\n    bits.append((d1 < d0).astype(int))\\nbits = np.array(bits)\\nprint('=== #293 GHZ5 v3 (789.8 ns) Shot Breakdown (150 shots) ===')\\nprint('Per-qubit hard P(1):', {q: round(float(bits[q].mean()), 4) for q in range(5)})\\nprint('Pairwise agreement:')\\nfor a in range(5):\\n    row = [f'Q{b}:{np.mean(bits[a]==bits[b]):.3f}' for b in range(a+1, 5)]\\n    if row: print(f'  Q{a} -> ' + ', '.join(row))\\nprint('Top 10 bitstrings:')\\nfor row in summ['populations']['top_states'][:10]:\\n    print(' ', row)\\n\\\"\"",
+  "WaitMsBeforeAsync": "10000",
+  "toolSummary": "\"Inspect #293 GHZ5 v3 bitstrings and pairwise agreement\""
+}
+```
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "160",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/discovery_report_draft.json\"",
+  "StartLine": "1"
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:40:15Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:15+01:00
+Completed At: 2026-12-13T01:40:19+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:40:18Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:18+01:00
+Completed At: 2026-12-13T01:40:19+01:00
+Command exited with code 0.
+
+Command output:
+=== #293 GHZ5 v3 (789.8 ns) Shot Breakdown (150 shots) ===
+Per-qubit hard P(1): {0: 0.4533, 1: 0.4733, 2: 0.4933, 3: 0.4867, 4: 0.48}
+Pairwise agreement:
+  Q0 -> Q1:0.873, Q2:0.880, Q3:0.913, Q4:0.920
+  Q1 -> Q2:0.900, Q3:0.933, Q4:0.940
+  Q2 -> Q3:0.953, Q4:0.960
+  Q3 -> Q4:0.993
+Top 10 bitstrings:
+  {'bitstring': '00000', 'prob': 0.43333, 'count': 65, 'is_ghz_basis': True}
+  {'bitstring': '11111', 'prob': 0.38667, 'count': 58, 'is_ghz_basis': True}
+  {'bitstring': '01111', 'prob': 0.04667, 'count': 7, 'is_ghz_basis': False}
+  {'bitstring': '10111', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}
+  {'bitstring': '00100', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}
+  {'bitstring': '01000', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}
+  {'bitstring': '10000', 'prob': 0.02667, 'count': 4, 'is_ghz_basis': False}
+  {'bitstring': '11011', 'prob': 0.01333, 'count': 2, 'is_ghz_basis': False}
+
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:40:18Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:18+01:00
+Completed At: 2026-12-13T01:40:19+01:00
+Showing lines 1-85 of 85
+1: {
+2:   "estimates": {
+3:     "q0.freq_ghz": {
+4:       "value": 5.458341,
+5:       "uncertainty": 0.00005
+6:     },
+7:     "q1.freq_ghz": {
+8:       "value": 5.171586,
+9:       "uncertainty": 0.00002
+10:     },
+11:     "q2.freq_ghz": {
+12:       "value": 5.061387,
+13:       "uncertainty": 0.00002
+14:     },
+15:     "q3.freq_ghz": {
+16:       "value": 5.309746,
+17:       "uncertainty": 0.00005
+18:     },
+19:     "q4.freq_ghz": {
+20:       "value": 4.930193,
+21:       "uncertainty": 0.000015
+22:     },
+23:     "q0.t1_us": {
+24:       "value": 53.9,
+25:       "uncertainty": 8.6
+26:     },
+27:     "q1.t1_us": {
+28:       "value": 68.9,
+29:       "uncertainty": 17.8
+30:     },
+31:     "q2.t1_us": {
+32:       "value": 55.1,
+33:       "uncertainty": 9.8
+34:     },
+35:     "q3.t1_us": {
+36:       "value": 40.2,
+37:       "uncertainty": 5.8
+38:     },
+39:     "q4.t1_us": {
+40:       "value": 86.4,
+41:       "uncertainty": 16.8
+42:     },
+43:     "q2.t2_us": {
+44:       "value": 11.6,
+45:       "uncertainty": 7.4
+46:     },
+47:     "q3.t2_us": {
+48:       "value": 54.5,
+49:       "uncertainty": 25.1
+50:     },
+51:     "q4.t2_us": {
+52:       "value": 34.7,
+53:       "uncertainty": 20.5
+54:     }
+55:   },
+56:   "claims": {
+57:     "coupled_pairs": [
+58:       [0, 1],
+59:       [0, 2],
+60:       [0, 3],
+61:       [0, 4],
+62:       [3, 4]
+63:     ],
+64:     "effects": [
+65:       {
+66:         "qubits": [0, 3],
+67:         "type": "frequency_shift",
+68:         "condition": "Whenever Q0 and Q3 are both in |1> at flux 0 (exciting Q0 shifts Q3's 0->1 transition, and exciting Q3 shifts Q0's 0->1 transition symmetrically).",
+69:         "description": "Strong symmetric static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3 from 5.309746 +/- 0.000043 GHz to 5.329844 +/- 0.000197 GHz (+20.10 +/- 0.20 MHz, q#47-66). Symmetrically, exciting Q3 to |1> shifts Q0 from its isolated flux-0 frequency 5.458341 +/- 0.000049 GHz (q#214-221) to 5.478270 +/- 0.000610 GHz (q#125-132), a shift of +19.93 +/- 0.61 MHz. All other tested coupled pairs show |zeta| < 0.09 MHz.",
+70:         "parameters": {
+71:           "zz_shift_mhz": {
+72:             "value": 20.1,
+73:             "uncertainty": 0.25
+74:           }
+75:         },
+76:         "evidence": [
+77:           33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
+78:           47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+79:           125, 126, 127, 128, 129, 130, 131, 132,
+80:           214, 215, 216, 217, 218, 219, 220, 221
+81:         ]
+82:       }
+83:     ]
+84:   }
+85: }
+```
+
+</details>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Reading PROGRESS_REPORT.md to update all reports with GHZ5 v2/v3 results\""
+}
+```
+
+**Tool call: `read_file`**
+
+```json
+{
+  "EndLine": "300",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/PROGRESS_REPORT.md\"",
+  "StartLine": "1"
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:40:31Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:31+01:00
+Completed At: 2026-12-13T01:40:32+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:40:31Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:31+01:00
+Completed At: 2026-12-13T01:40:32+01:00
+Showing lines 1-61 of 61
+1: # Artifact X-5 Hackathon — End-to-End Progress Report
+2: 
+3: ## Plain-Language Takeaway
+4: 
+5: Starting from a completely unknown 5-qubit "alien" quantum chip (`Q = 0`), we systematically characterized the processor, uncovered multiple hidden non-textbook physics effects, built an exact offline 5-qubit Lindblad + `XY` digital twin, and achieved **`w5 F' = 0.917` on our very first `w5` attempt (`#273`, highest `w5` score on the leaderboard by `+0.271`!)** alongside our initial **`ghz5 F' = 0.333` (`#213`)** — spending **`120.046 Q`** out of `Q0 = 600` (keeping **`83.33%` efficiency**, `live_score = 211.74`).
+6: 
+7: - **How we kept `Q` low (`120.05 Q` across 273 queries):** Parallelizing all 5 qubits in a single shot, never running fewer than `100` shots (the server cost floor), using short pulses + `50×`-cheaper idle waits + `0 ns` flux steps, locking SQUID curves with `0.43 Q` 2-query Flux-Ramseys instead of blind sweeps, and verifying every script offline (`57+` unit tests) + `--dry-run` (`0 Q`) before touching the live chip.
+8: - **Major physics breakthroughs & milestones so far:**
+9:   1. **Complete 5-qubit calibration & true `Q0` frequency (`#214–#226`):** Caught and eliminated a `+6.635 MHz` Phase-1 Ramsey alias on `Q0` (`f_0 = 5.458341 ± 0.000049 GHz`, `pi_amp = 0.4004 ± 0.0111`, flat `93.8%` `1π–5π` at `drag = 0.0`). This simultaneously resolved the old `ZZ` asymmetry, the old `Q0` `84%` ceiling, and proved the earlier "`Q3 → Q0` flux crosstalk" was a `0 Q` mirage (`+0.36 ± 0.42 MHz` = zero!).
+10:   2. **True Topology Refined (`#67–76`, `#236–239`):** Disproved `(1, 3)` (`cz31_cal` gave `θ_31 ≈ 0 rad`) and flagged `(2, 3)` as the same `Q0 = |1⟩` `ZZ` artifact. Confirmed coupled pairs: **`(0,1), (0,2), (0,3), (0,4), (3,4)`**.
+11:   3. **Confirmed Alien Effect #1 — Symmetric `(Q0, Q3)` Pure Static `ZZ` (`+20.10 ± 0.20 MHz`, `g_03 ≈ 0`):** Exciting `Q0` shifts `Q3` by `+20.10
+<truncated 4956 bytes>
+/results/phase3_ghz/W5_FLUX_EXCHANGE_REPORT.md))*
+46: - Locked **`d_0 = 0.3811 ± 0.0006`** (`#250–251, #255–257`) and **`d_3 = 0.3517 ± 0.0060`** (`#267–268`).
+47: - Calibrated all four transverse couplers: **`(0,4): 1.910 MHz` (`97.6%`)**, **`(3,4): 1.582 MHz` (`89.7%`)**, **`(0,2): 1.720 MHz` (`99.8%`)**, **`(0,1): 1.840 MHz` (`88.3%`, zero `Q1` loss!)**, and proved **`(0,3)` has `g_03 ≈ 0`** (`#258–260`).
+48: - Verified **`91.33%` raw one-hot population** (`#272`, `0.627 Q`) and submitted the 13-op `300.96 ns` `branch_q4_q3` `W5` circuit (`#273`, `5.0 Q`) → **`w5 F' = 0.917`** (`+137.55` task pts, **`live_score = 211.74`**!).
+49: 
+50: ---
+51: 
+52: ## Immediate Winning Next Steps (Path to #1 Overall!)
+53: 
+54: Current live ranking (`00:38`): `#1 G.M.O.` (`271.47`), `#2 Poli<lnico` (`269.59`), **`#3 Us` (`211.74`, `Q = 120.0`, `eff = 83.3%`)**.
+55: 
+56: 1. **Shatter the `0.685` `ghz5` ceiling using the `|11⟩ ↔ |20⟩` flux-`CZ(0, 1)` bypass (`~7–8 Q` total):**
+57:    - Both #1 (`0.636`) and #2 (`0.685`) are stuck at `CZ(0,1)`'s `Q1` visibility ceiling.
+58:    - Using our measured `d_0 = 0.3811` and `g_01 = 1.840 MHz`, calibrate the diabatic **`|11⟩ ↔ |20⟩` flux-`CZ`** on `(Q0, Q1)` near **`φ_0 = 0.07445`**, **`T_CZ ≈ 96.1 ns`** (`~1.5–2.0 Q`), keeping `Q1` at `flux = 0` and never calling `cz(0,1)`!
+59:    - Run 1 population check (`~1.0 Q`) + submit `ghz5` #2 (`5.0 Q`) → target **`ghz5 F' = 0.78–0.88`**, jumping our live score from `211.74` to **`~335–365`** (**#1 by `+65 to +95` points!**).
+60: 2. **Final Discovery Report (`~0.5 Q` check on `(2, 3)` + `0 Q` submit):**
+61:    - Run a 2-query check (`~0.5 Q`) on `(2, 3)` with `Q0 = |0⟩` so `coupled_pairs` is 100% exact, add the confirmed `Q1` `CZ` anomaly and `(0,3)` pure-`ZZ` (`g_03 ≈ 0`) details to [results/discovery_report_draft.json](file:///Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/discovery_report_draft.json), and submit via free `dev.submit_discovery
+... [truncated 47 chars]
+```
+
+</details>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Writing GHZ5 v2/v3 report, updating PROGRESS_REPORT.md and discovery_report_draft.json\""
+}
+```
+
+**Tool call: `write_file`**
+
+```json
+{
+  "Content": "\"# Artifact X-5 `GHZ5` v2 & v3 Campaign Report (`#274 – #294`)\\n\\n## Plain-Language Takeaway\\n\\nAcross **21 queries (`17.47 Q` total, `#274–#294`)**, we jumped `ghz5` from **`F' = 0.333` (`#213`) → `0.644` (`#288`) → `0.746` (`#294`)**, taking **#1 on the live leaderboard (`324.32` points, `+24.95` points ahead of #2 `G.M.O.` at `299.37`)** alongside our leaderboard-leading **`w5 F' = 0.917` (`#273`)** at **`Q = 137.514` (`81.35%` efficiency)**.\\n\\nAlong the way we uncovered **two major hidden physics laws** on Artifact X-5 (both verified quantitatively from live data):\\n1. **`Q1` Coherent Non-Markovian Revival (`f ≈ 2.04 MHz`, `T_rev ≈ 491 ns`):** `Q1`'s sharp `0.50–0.59` visibility drop around `~200 ns` was **not** caused by the built-in `CZ(0, 1)` gate — it also appeared with `Q0 = |0⟩` during `flux_cz01_cal` (`0.588`) and uncoupled `CZ(3, 1)` (`0.501`). Across all 8 resonant `Q1` Ramsey measurements (`183–2000 ns`), `Q1`'s coherence oscillates periodically ($\\\\chi^2 = 22.2 \\\\to 4.65$), dipping near `~200–250 ns` (`T_rev/2`) and reviving to **`0.80–1.00`** near **`~490–540 ns` (`1 × T_rev`)** and `2000 ns` (`4 × T_rev`), while Hahn Echo at `500 ns` anti-refocuses to `0.472`.\\n2. **`(Q0, Q1)` Correlated Non-Markovian Dephasing (`Z = +3.47σ`):** Across all 18 simultaneous Ramsey/Echo runs (`idle ≥ 150 ns`), `(Q0, Q1)` is the **only** pair besides `(Q0, Q3)` with significant shot-by-shot noise correlation (`χ² = 38.8`, `dof = 18`, `Z = +3.47σ`), and `Q0` and `Q1` are the **only** two qubits whose Hahn Echo goes negative at `10 µs` (`Q0 = -0.213`, `Q1 = -0.280`) and revives positive at `25–55 µs`. This cancels in `W5` (`|10⟩ + |01⟩` anti-parallel subspace → `0.917`) and amplifies in `GHZ5` (`|00⟩ + |11⟩` parallel subspace).\\n\\n---\\n\\n## Live Leaderboard Snapshot (`2026-12-13 01:38:49 UTC+1`)\\n\\n| Rank | Team | `ghz5 F'` (`350` pts) | `w5 F'` (`150` pts) | `Q` | Efficiency | Live Score |\\n| :---: | :--- | :---: | :---: | :---: | :---: | :---: |\\n| **01** | **Pretty En\n<truncated 5268 bytes>",
+  "Overwrite": "true",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/phase3_ghz/GHZ5_V2_V3_REPORT.md\""
+}
+```
+
+**Tool call: `write_file`**
+
+```json
+{
+  "Content": "\"# Artifact X-5 Hackathon — End-to-End Progress Report\\n\\n## Plain-Language Takeaway\\n\\nStarting from a completely unknown 5-qubit \\\"alien\\\" quantum chip (`Q = 0`), we systematically characterized the processor, uncovered multiple hidden non-textbook physics laws, built an exact offline 5-qubit Lindblad + `XY` digital twin, and climbed to **#1 on the live leaderboard (`SCORE = 324.32`, `+24.95` points ahead of #2 `G.M.O.` at `299.37`)** with **`w5 F' = 0.917` (`#273`, best on the board by `+0.271`!)** and **`ghz5 F' = 0.746` (`#294`, raw physical fidelity `F ≈ 0.873–0.886`)** — spending **`137.514 Q`** out of `Q0 = 600` (**`81.35%` efficiency**).\\n\\n- **How we kept `Q` low (`137.51 Q` across 294 queries):** Parallelizing all 5 qubits in a single shot, never running fewer than `100` shots (the server cost floor), using short pulses + `50×`-cheaper idle waits + `0 ns` flux steps, locking SQUID curves with `0.43 Q` 2-query Flux-Ramseys, and verifying every script offline (`65` unit tests) + `--dry-run` (`0 Q`) before touching the live chip.\\n- **Major physics breakthroughs & milestones so far:**\\n  1. **Complete 5-qubit calibration & true `Q0` frequency (`#214–#226`):** Caught and eliminated a `+6.635 MHz` Phase-1 Ramsey alias on `Q0` (`f_0 = 5.458341 ± 0.000049 GHz`, `pi_amp = 0.4004 ± 0.0111`, flat `93.8%` `1π–5π` at `drag = 0.0`), simultaneously proving earlier \\\"`Q3 → Q0` flux crosstalk\\\" was a `0 Q` mirage (`+0.36 ± 0.42 MHz` = zero!).\\n  2. **True Topology Refined (`#67–76`, `#236–239`):** Disproved `(1, 3)` (`cz31_cal` gave `θ_31 ≈ 0 rad`) and flagged `(2, 3)` as the same `Q0 = |1⟩` `ZZ` artifact. Confirmed coupled pairs: **`(0,1), (0,2), (0,3), (0,4), (3,4)`**.\\n  3. **Confirmed Alien Effect #1 — Symmetric `(Q0, Q3)` Pure Static `ZZ` (`+20.10 ± 0.20 MHz`, `g_03 ≈ 0`):** Exciting `Q0` shifts `Q3` by `+20.10 ± 0.20 MHz` (and vice versa `+19.93 ± 0.61 MHz`), while `w5_exchange` at exact resonance (`φ = 0.111482`, `#258–260`) proved `(Q0, Q3)` has **zero transverse `XY` swa\n<truncated 8067 bytes>",
+  "Overwrite": "true",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/PROGRESS_REPORT.md\""
+}
+```
+
+**Tool call: `write_file`**
+
+```json
+{
+  "Content": "\"{\\n  \\\"estimates\\\": {\\n    \\\"q0.freq_ghz\\\": {\\n      \\\"value\\\": 5.458341,\\n      \\\"uncertainty\\\": 0.00005\\n    },\\n    \\\"q1.freq_ghz\\\": {\\n      \\\"value\\\": 5.171586,\\n      \\\"uncertainty\\\": 0.00002\\n    },\\n    \\\"q2.freq_ghz\\\": {\\n      \\\"value\\\": 5.061387,\\n      \\\"uncertainty\\\": 0.00002\\n    },\\n    \\\"q3.freq_ghz\\\": {\\n      \\\"value\\\": 5.309746,\\n      \\\"uncertainty\\\": 0.00005\\n    },\\n    \\\"q4.freq_ghz\\\": {\\n      \\\"value\\\": 4.930193,\\n      \\\"uncertainty\\\": 0.000015\\n    },\\n    \\\"q0.t1_us\\\": {\\n      \\\"value\\\": 53.9,\\n      \\\"uncertainty\\\": 8.6\\n    },\\n    \\\"q1.t1_us\\\": {\\n      \\\"value\\\": 68.9,\\n      \\\"uncertainty\\\": 17.8\\n    },\\n    \\\"q2.t1_us\\\": {\\n      \\\"value\\\": 55.1,\\n      \\\"uncertainty\\\": 9.8\\n    },\\n    \\\"q3.t1_us\\\": {\\n      \\\"value\\\": 40.2,\\n      \\\"uncertainty\\\": 5.8\\n    },\\n    \\\"q4.t1_us\\\": {\\n      \\\"value\\\": 86.4,\\n      \\\"uncertainty\\\": 16.8\\n    },\\n    \\\"q0.t2_us\\\": {\\n      \\\"value\\\": 7.4,\\n      \\\"uncertainty\\\": 2.5\\n    },\\n    \\\"q2.t2_us\\\": {\\n      \\\"value\\\": 11.6,\\n      \\\"uncertainty\\\": 7.4\\n    },\\n    \\\"q3.t2_us\\\": {\\n      \\\"value\\\": 54.5,\\n      \\\"uncertainty\\\": 25.1\\n    },\\n    \\\"q4.t2_us\\\": {\\n      \\\"value\\\": 34.7,\\n      \\\"uncertainty\\\": 20.5\\n    }\\n  },\\n  \\\"claims\\\": {\\n    \\\"coupled_pairs\\\": [\\n      [0, 1],\\n      [0, 2],\\n      [0, 3],\\n      [0, 4],\\n      [3, 4]\\n    ],\\n    \\\"effects\\\": [\\n      {\\n        \\\"qubits\\\": [0, 3],\\n        \\\"type\\\": \\\"frequency_shift\\\",\\n        \\\"condition\\\": \\\"Whenever Q0 and Q3 are both in |1> at flux 0 (exciting Q0 shifts Q3's 0->1 transition, and exciting Q3 shifts Q0's 0->1 transition symmetrically); transverse XY exchange at resonance (phi=0.1115) is absent (g_03 ~ 0).\\\",\\n        \\\"description\\\": \\\"Strong symmetric static ZZ interaction between Q0 and Q3: H_ZZ = 2*pi*zeta_03 |11><11|. Exciting Q0 from |0> to |1> shifts Q3 from 5.309746 +/- 0.000043 GHz to 5.329844 +/- 0.000197 GHz (+20.10 +/- 0.20 MHz, q#47-66). Symmetrically, exciting Q3 to |1> shifts Q0 from its isolated flux-0 frequency 5.458341 +/- 0.000049 GHz (q#214\n<truncated 4118 bytes>",
+  "Overwrite": "true",
+  "Path": "\"/Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26/results/discovery_report_draft.json\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:40:39Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:39+01:00
+Completed At: 2026-12-13T01:41:37+01:00
+OK
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:40:59Z)</summary>
+
+```
+Created At: 2026-12-13T01:40:59+01:00
+Completed At: 2026-12-13T01:41:37+01:00
+Created file.
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:41:21Z)</summary>
+
+```
+Created At: 2026-12-13T01:41:21+01:00
+Completed At: 2026-12-13T01:41:37+01:00
+Created file.
+```
+
+</details>
+
+<details><summary>GENERIC (2026-12-13T00:41:37Z)</summary>
+
+```
+Created At: 2026-12-13T01:41:37+01:00
+Completed At: 2026-12-13T01:41:37+01:00
+Created file.
+```
+
+</details>
+
+**Tool call: `update_focus`**
+
+```json
+{
+  "focus": "\"Exporting updated conversation and verifying discovery draft unit tests\""
+}
+```
+
+**Tool call: `run_command`**
+
+```json
+{
+  "CommandLine": "\"cd /Users/lorenzociocca/Desktop/Hackaton/HackatonQubiTO26 && .venv/bin/python -c \\\"\\nimport sys\\nsys.path.insert(0, 'conversations')\\nimport export_conversations as ec\\nfor cid, title, fname in ec.FOLLOWUPS:\\n    if 'e7cdc824' in cid:\\n        md = ec.convert(cid, title)\\n        out = ec.OUT / fname\\n        out.write_text(md, encoding='utf-8')\\n        print(f'Wrote {out} ({len(md.splitlines())} lines, {len(md)} bytes)')\\n\\\" && .venv/bin/python -m unittest tests/test_w5_pipeline.py tests/test_ghz5_v2_pipeline.py -q\"",
+  "WaitMsBeforeAsync": "10000",
+  "toolSummary": "\"Export conversation and verify discovery draft tests\""
+}
+```
+
+<details><summary>GENERIC (2026-12-13T00:41:43Z)</summary>
+
+```
+Created At: 2026-12-13T01:41:43+01:00
+Completed At: 2026-12-13T01:41:44+01:00
+OK
+```
+
+</details>

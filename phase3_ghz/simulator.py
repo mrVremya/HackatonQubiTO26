@@ -1429,30 +1429,37 @@ def build_ghz5_v2_ops(
     flux_cz01_phi: float | None = None,
     flux_cz01_idle_ns: float | None = None,
     q1_pad_idle_ns: float = 0.0,
+    q0_pulse_ns: float | None = None,
     q3_freq_q0_1_ghz: float | None = None,
     cal_pulse_ns: float = CAL_PULSE_NS,
     nominal_cz_ns: float = 200.0,
 ) -> list[dict[str, Any]]:
-    """Build GHZ5 v2 operations strictly from measured calibrations.
+    """Build GHZ5 v2/v3 operations strictly from measured calibrations.
 
     Modes:
-      - `'cz01_revival'` (Recommended — exploits Q1's ~2.04 MHz / T_rev~491 ns coherence revival!):
+      - `'cz01_interleaved'` (Fastest ~795 ns — zero wasted idle, Q2+Q3+CZ(0,1) inside Q1 revival window!):
+        Order: Q0 [pi/2] -> Q4 [CZ(0,4)] -> Q1 open [40 ns pi/2] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]
+        -> CZ(0,1) -> [optional idle(q1_pad_idle_ns)] -> Q1 close [40 ns pi/2(phase2)].
+        Total duration ~795 ns (295 ns shorter than padded serial!), Q1 t_idle ~ 471 ns / t_cc ~ 511 ns
+        (right on Q1's ~491-540 ns revival peak), and Q1 finishes very last (0 ns post-closing exposure).
+      - `'cz01_revival'` (Serial revival-padded ~1090 ns):
         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)]
         -> Q1 [40 ns pi/2 -> CZ(0,1) -> idle(q1_pad_idle_ns) -> 40 ns pi/2(phase2)].
-        Total Q1 center-to-center wait hits T_rev ~ 490 ns (vis ~ 0.89 vs 0.55 at ~200 ns),
-        and Q1 finishes very last (0 ns post-closing exposure).
       - `'flux_cz01'` (Alternative — diabatic |11><->|20> flux-CZ(0,1) while Q3=|0>):
         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q1 [flux-CZ(0,1)] -> Q3 [80 ns CNOT(0->3)].
       - `'cz01_fallback'` (Unpadded backup):
         Order: Q0 -> Q4 [CZ(0,4)] -> Q2 [CZ(0,2)] -> Q3 [80 ns CNOT(0->3)] -> Q1 [CZ(0,1), 40 ns Q1 pulses].
     """
-    if mode not in ("flux_cz01", "cz01_revival", "cz01_fallback"):
+    if mode not in ("cz01_interleaved", "flux_cz01", "cz01_revival", "cz01_fallback"):
         raise ValueError(
-            f"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_revival', 'flux_cz01', or 'cz01_fallback'"
+            f"Unknown GHZ5 v2 mode {mode!r}; expected 'cz01_interleaved', 'cz01_revival', 'flux_cz01', or 'cz01_fallback'"
         )
     pad_ns = float(q1_pad_idle_ns)
     if not math.isfinite(pad_ns) or pad_ns < 0.0:
         raise ValueError(f"q1_pad_idle_ns must be >= 0, got {q1_pad_idle_ns}")
+    q0_dur = float(cal_pulse_ns) if q0_pulse_ns is None else float(q0_pulse_ns)
+    if not math.isfinite(q0_dur) or q0_dur <= 0.0:
+        raise ValueError(f"q0_pulse_ns must be > 0, got {q0_pulse_ns}")
 
     cz_durs = dict(cz_durations_ns or {})
     phases2 = dict(spoke_phase2_rad or {})
@@ -1487,16 +1494,43 @@ def build_ghz5_v2_ops(
             return cz(0, k)
         return cz(0, k, duration_ns=float(dur_k))
 
+    q0_amp = clamp_amp(float(params[0]["pi2_amp"]) * (float(cal_pulse_ns) / q0_dur))
     ops: list[dict[str, Any]] = [
         pulse(
             0,
-            clamp_amp(float(params[0]["pi2_amp"])),
+            q0_amp,
             float(params[0]["freq_ghz"]),
-            float(cal_pulse_ns),
+            q0_dur,
             phase_rad=0.0,
             drag=drag_map[0],
         )
     ]
+
+    if mode == "cz01_interleaved":
+        # 1. Entangle long-lived Q4 first (T2* = 34.7 us, T1 = 86.4 us)
+        ops.append(_spoke_pi2(4, 0.0))
+        ops.append(_cz_op(4))
+        ops.append(_spoke_pi2(4, float(phases2.get(4, math.pi))))
+        # 2. Open Q1, then interleave Q2 + Q3 + CZ(0,1) inside Q1's ~471 ns revival window!
+        ops.append(_spoke_pi2(1, 0.0))
+        ops.append(_spoke_pi2(2, 0.0))
+        ops.append(_cz_op(2))
+        ops.append(_spoke_pi2(2, float(phases2.get(2, math.pi))))
+        ops.append(
+            pulse(
+                3,
+                sel_amp,
+                f3_q0_1,
+                float(cnot_duration_ns),
+                phase_rad=0.0,
+                drag=drag_map[3],
+            )
+        )
+        ops.append(_cz_op(1))
+        if pad_ns > 0.0:
+            ops.append(idle(round(pad_ns, 3)))
+        ops.append(_spoke_pi2(1, float(phases2.get(1, math.pi))))
+        return ops
 
     # 1 & 2. Entangle Q4 and Q2 cleanly via calibrated CZ(0,4) and CZ(0,2)
     for k in (4, 2):

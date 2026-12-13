@@ -296,6 +296,84 @@ class TestGHZ5V2Pipeline(unittest.TestCase):
             self.assertEqual(ops[-1]["op"], "pulse")
             self.assertEqual(ops[-1]["qubit"], 1)
 
+    def test_cz01_interleaved_cal_and_795ns_circuit(self) -> None:
+        zdev = ZeroCostMockDevice(return_none_time=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            cal_copy = tmp_p / hfc.DEFAULT_CAL_SUMMARY_NAME
+            cal_copy.write_text(HFC_SUMMARY.read_text(encoding="utf-8"), encoding="utf-8")
+
+            # 1. 0-Q dry-run for cz01_interleaved_cal
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_dry = hfc.main(
+                    ["--task", "cz01_interleaved_cal", "--output-dir", tmp, "--dry-run"],
+                    dev=zdev,
+                )
+            self.assertEqual(rc_dry, 0)
+            self.assertEqual(zdev.run_calls, 0)
+
+            # 2. Synthetic live cz01_interleaved_cal -> auto-loaded by step4 --mode cz01_interleaved
+            m = ChipModel()
+            m.freqs_ghz[0] = 5.458341
+            m.pi_amps[0] = 0.400422
+            m.t2_us[1] = 20.0
+            dev = GHZ5SubmitMockDevice(m, self.clfs)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_cal = hfc.main(
+                    [
+                        "--task",
+                        "cz01_interleaved_cal",
+                        "--cz01-duration-ns",
+                        "200.0",
+                        "--output-dir",
+                        tmp,
+                        "--yes",
+                    ],
+                    dev=dev,
+                )
+            self.assertEqual(rc_cal, 0)
+            cal_updated = json.loads(cal_copy.read_text(encoding="utf-8"))
+            il = cal_updated["tasks"]["cz01_interleaved_cal"]
+            self.assertTrue(il["revival_confirmed"])
+            self.assertGreater(il["r_ctrl0"], 0.75)
+
+            # 3. Verify 795 ns interleaved circuit (11 ops, zero idle, Q1 wraps Q2+Q3+CZ(0,1), ideal F > 0.99)
+            out_dir = tmp_p / "ghz5_v3"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_sim = s4ghz.main(
+                    [
+                        "--cal-summary",
+                        str(cal_copy),
+                        "--mode",
+                        "cz01_interleaved",
+                        "--cz01-duration-ns",
+                        "175.42",
+                        "--output-dir",
+                        str(out_dir),
+                        "--sim-only",
+                    ]
+                )
+            self.assertEqual(rc_sim, 0)
+            circ = json.loads((out_dir / "ghz5_v2_circuit.json").read_text(encoding="utf-8"))
+            ops = circ["operations"]
+            self.assertEqual(circ["mode"], "cz01_interleaved")
+            self.assertEqual(len(ops), 11)
+            self.assertAlmostEqual(circ["total_duration_ns"], 795.27, places=1)
+            self.assertNotIn("idle", [o["op"] for o in ops])
+            self.assertEqual(ops[4]["qubit"], 1)   # Q1 opens right after Q4
+            self.assertEqual(ops[-1]["qubit"], 1)  # Q1 closes very last
+
+            # Exact ideal fidelity check on clean twin
+            ops_ideal = build_ghz5_v2_ops(
+                m.params_dict(),
+                mode="cz01_interleaved",
+                q0_pulse_ns=20.0,
+                cz_durations_ns={4: 200.0, 2: 200.0, 1: 200.0},
+                spoke_phase2_rad={4: math.pi, 2: math.pi, 1: math.pi},
+            )
+            fid_id = ghz5_fidelity(simulate_ops(ops_ideal, m, dt_ns=1.0, include_decoherence=False)["rho"])
+            self.assertGreater(fid_id["fidelity"], 0.99)
+
 
 if __name__ == "__main__":
     unittest.main()
