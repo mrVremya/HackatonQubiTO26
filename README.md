@@ -1,99 +1,75 @@
-# HackatonQubiTO26 — Artifact X-5 Dashboard & Tools
+# HackatonQubiTO26 — Decoding Artifact X-5 (Winning Project)
 
-Team workspace and LAN web dashboard for **QuTOHack 2026: The Alien Quantum Chip (Artifact X-5)**.
+> **1st Place Live (`308.36` pts)** · **Team: Pretty Entangled Tardigrades** · **QuTOHack 2026: The Alien Quantum Chip**
+
+This repository contains the complete calibration suite, physics discovery pipeline, offline 5-qubit Lindblad digital twin, quantum state-preparation circuits, and LAN analysis dashboard behind our winning solution to **QuTOHack 2026**.
 
 ---
 
-## Saving Results from Python Scripts (for Dashboard Upload)
+## What the Challenge Consisted Of
 
-The dashboard automatically parses `.json` files (as well as `.csv`, `.npz`, `.txt`) and runs Gemini AI analysis on them. Below are copy-paste snippets for saving each type of `qhack_client` output.
+**The Alien Quantum Chip (Artifact X-5)** was a 24-hour quantum characterization and optimal-control hackathon where teams operated a simulated 5-qubit superconducting-like processor remotely through an HTTP/Python API (`qhack_client.py`).
 
-### 1. Single Experiment (`dev.run(...)`)
+Every team faced the same black-box hardware constraints:
+- **Unknown Hardware & Scrambled Labels:** Five qubits (`0–4`) with scrambled labels, an unpublished coupling graph, unknown drive amplitudes, unknown coherence times, and only approximate zero-flux $0\to 1$ frequencies.
+- **Raw Analog Readout:** Experiments returned raw complex $(I, Q)$ points per shot—no pre-classified bitstrings—requiring teams to build their own readout classifiers.
+- **Non-Textbook ("Alien") Physics:** The chip obeyed hidden physical laws not described in standard textbooks, breaking naive textbook pulse sequences.
+- **Strict Query-Budget Economics:** Every charged experiment, calibration report, or task attempt added to a cumulative query cost $Q$, shrinking the global efficiency multiplier:
+  $$\text{efficiency} = \frac{1}{1 + Q / 600}$$
+- **Three-Part Scoring (`final_score = live_score + law_bonus`):**
+  1. **Tasks (`500` pts max):** Prepare 5-qubit entangled states — **`ghz5`** (`350` pts) and **`w5`** (`150` pts) — scored by normalized fidelity $F' = \max(0, (F - F_{\text{base}}) / (1 - F_{\text{base}}))$ above an unpublished textbook baseline, weighted by `efficiency` (`live_score = task_points × efficiency`).
+  2. **Query Efficiency:** Lower $Q$ preserves more task points and breaks ties.
+  3. **Discovery Report (`law_bonus`, up to `175` unpenalized pts):** A free JSON report submitted with calibrated chip parameters (with error bars), `coupled_pairs`, and quantitative models of the hidden alien laws, graded at the end.
 
-```python
-import json
-from qhack_client import Device, pulse
+---
 
-dev = Device()
-ops = [pulse(0, amplitude=0.35, frequency_ghz=5.12, duration_ns=40)]
-res = dev.run(ops, measure=[0], shots=500)
+## Our Winning Project
 
-payload = {
-    "query_number": res.query_number,
-    "cost": res.cost,
-    "query_cost_total": res.query_cost_total,
-    "operations": ops,
-    "result": {
-        "qubits": res.qubits,
-        "i": res.i.tolist(),
-        "q": res.q.tolist(),
-    },
-}
-with open(f"exp_q{res.query_number}.json", "w") as f:
-    json.dump(payload, f, indent=2)
-```
+Starting from `Q = 0`, **Pretty Entangled Tardigrades** combined disciplined budget-guarded engineering, hypothesis-driven physics, and an exact offline 5-qubit digital twin to hold **#1 on the live leaderboard (`308.36` pts)** across **`364` queries (`Q = 175.682`, `77.35%` efficiency)** while submitting a **5-law, 10-claim, 14-estimate Discovery Report (`0 Q`)**.
 
-### 2. Parameter Sweep (e.g. Rabi, Ramsey, Spectroscopy, Flux)
+### Headline Results
 
-Save a dict with the sweep axis (`amplitudes`, `frequencies_ghz`, `durations_ns`, `fluxes`, `phases_rad`, or `x`) and a `results` list — the dashboard will automatically plot mean I/Q vs the sweep axis:
+| Deliverable | Score / Status | Key Technique |
+|---|---|---|
+| **Live Leaderboard** | **#1 (`308.36` pts)** | `175.682 Q` across `364` queries (`77.35%` efficiency) |
+| **`w5` State Preparation** | **`F' = 0.917`** (Attempt #1, `#273`) | `300.96 ns` zero-`CZ` native `XY` flux-exchange spanning tree (`branch_q4_q3`), `91.33%` raw one-hot population |
+| **`ghz5` State Preparation** | **`F' = 0.746`** (`#294`, raw $F \approx 0.873\text{–}0.886$) | `789.8 ns`, `11`-op zero-idle interleaved circuit using `80 ns` selective `CNOT(0→3)` + `Q1` revival window (`511.3 ns`) |
+| **Discovery Report (`0 Q`)** | **Accepted (`14` estimates, `10` claims)** | Exact 5-edge topology + 5 multi-experiment-verified alien laws (targeting up to `+175` bonus pts) |
 
-```python
-import json
-import numpy as np
-from qhack_client import Device, pulse
+### Exact Topology & Five Discovered Alien Laws
 
-dev = Device()
-amps = np.linspace(0.0, 1.0, 21)
-results = []
+By enforcing `Q0`/`Q3` isolation and disproving false positives (such as apparent `(1, 3)` and `(2, 3)` couplings, `Q3 → Q0` flux crosstalk, and an anti-parallel `(Q0, Q1)` DFS), we locked the exact 5-edge coupling graph **`[[0,1], [0,2], [0,3], [0,4], [3,4]]`** and proved five non-textbook laws:
 
-for amp in amps:
-    ops = [pulse(0, amplitude=float(amp), frequency_ghz=5.12, duration_ns=40)]
-    res = dev.run(ops, measure=[0], shots=200)
-    results.append({
-        "query_number": res.query_number,
-        "cost": res.cost,
-        "x": float(amp),
-        "result": {
-            "qubits": res.qubits,
-            "i": res.i.tolist(),
-            "q": res.q.tolist(),
-        },
-    })
+1. **Pure Longitudinal `(Q0, Q3)` Static $ZZ$ (`+20.10 ± 0.25 MHz`, `g_03 = 0.0 ± 0.3 MHz`):** Exciting `Q0` shifts `Q3` by `+20.10 MHz` (and vice versa `+19.93 MHz`), while resonant `XY` swap sweeps proved zero transverse exchange. We exploited this to replace `CZ(0,3)` with an **`80 ns` selective `CNOT(0→3)` (`98%` flip)**.
+2. **`Q1` Non-Markovian Coherence Revival (`T_rev = 491 ± 35 ns`, `f_rev = 2.04 ± 0.15 MHz`):** `Q1` Ramsey visibility dips to `0.50–0.59` around `~200 ns` regardless of gate type, then revives cleanly to `0.77–1.00` at `490–540 ns`. In `ghz5` v3, we interleaved `Q2 + Q3 + CZ(0,1)` directly inside `Q1`'s `511.3 ns` revival window with **zero idle time**.
+3. **`Q0` Low-Frequency Echo Inversion & High-Flux Dephasing:** `Q0` Hahn Echo refocuses completely at `800 ns` (`1.028`), inverts negative at `10 ± 2 µs` (`-0.213`), revives at `55 µs`, and suffers strong flux-dependent dephasing at `φ = +0.25` (`T2_eff = 2.38 µs`).
+4. **Native `CZ(0, 1)` `+14.5% ± 1.6%` Over-Rotation (`> 9σ`):** Across five independent calibrations, `cz(0, 1)` reached $\pi$ conditional phase at `T_π = 174.9 ± 5.0 ns` instead of the nominal `200 ns` (whereas `CZ(0,4)` and `CZ(0,2)` matched `~200 ns`), despite zero idle `ZZ(0,1)`.
+5. **`Q3` Frequency-Resonant Dark TLS Defect (`f_TLS = 5.1424 ± 0.005 GHz`):** Parametric `T1(φ)` spectroscopy uncovered a `27.8σ` lifetime collapse on `Q3` at `|φ| ≈ 0.118` (`FWHM = 7.6 ± 3.8 MHz`, `T1_min = 1.72 ± 0.94 µs` — a **23×** drop from `40.2 µs`).
 
-with open("rabi_sweep_q0.json", "w") as f:
-    json.dump({"amplitudes": amps.tolist(), "results": results}, f, indent=2)
-```
+### Why `W5` Hit `F' = 0.917` on Attempt #1
 
-### 3. Calibration Report (`dev.calibration(...)`)
+Instead of compiling controlled rotations out of `CZ` gates (which enter `|11⟩`, trigger `+20.10 MHz` `ZZ(0,3)` and `CZ(0,1)` over-rotation, and exceed `800 ns`), we kept the entire circuit inside the **1-excitation subspace** using resonant `XY` partial-`iSWAP`s across a cycle-free spanning tree (`Q0 → Q4 → Q3`, `Q0 → Q2`, `Q0 → Q1`). This required zero `CZ` gates, zero phase calibration, and only `300.96 ns` total duration.
 
-`dev.calibration()` already returns a JSON-serializable dict:
+### Engineering & Tooling Highlights
 
-```python
-import json
-from qhack_client import Device
+- **Zero-Waste Budget Discipline:** Every live script quotes cost and simulation time for free (`dev.quote()`, `dev.quote_time()`), supports `--dry-run` (`0 Q`), enforces `--max-q` caps, parallelizes independent qubits in a single shot, and writes every sweep point atomically to disk for seamless `--resume`.
+- **Offline 5-Qubit Digital Twin (`phase3_ghz/simulator.py`):** Exact 3-level Lindblad + resonant `XY` + static `ZZ` density-matrix simulator used to validate circuits and pulse schedules at `0 Q` before touching live hardware.
+- **Pure NumPy + Stdlib Core & Offline Tests:** `phase1/` and `tests/` use only Python stdlib + NumPy, with offline unit test suites verifying fitting, sign conventions, EM readout guards, and circuit builders.
 
-dev = Device()
-cal = dev.calibration("q0.t1_us")
-with open(f"cal_q{cal['query_number']}.json", "w") as f:
-    json.dump(cal, f, indent=2)
-```
+For the full narrative, experimental data, and query-by-query evidence, see [FINAL_REPORT.md](FINAL_REPORT.md) and [PROGRESS_REPORT.md](PROGRESS_REPORT.md).
 
-### 4. Device Info (`dev.info()`) & Task Submissions (`dev.submit_task(...)`)
+---
 
-```python
-import json
-from qhack_client import Device
+## Repository Structure
 
-dev = Device()
-
-with open("device_info.json", "w") as f:
-    json.dump(dev.info(), f, indent=2)
-
-# Task submission:
-# task_res = dev.submit_task("ghz5", ops)
-# with open(f"task_ghz5_q{task_res['query_number']}.json", "w") as f:
-#     json.dump(task_res, f, indent=2)
-```
+| Path | Purpose |
+|---|---|
+| `phase1/` | Core single-qubit calibration (`run_phase1.py`, `analysis.py`, `context.py`, `storage.py`) & `(Q0, Q3)` `ZZ` characterization |
+| `phase2/` | Precision coherence, topology, crosstalk, all-pairs `ZZ`, SQUID flux curves, anharmonicity & DRAG (`step1`–`step8`) |
+| `phase3_ghz/` | 5-qubit Lindblad digital twin (`simulator.py`), `ghz5` (`v1`–`v5`) & `w5` pipelines, TLS/flux probes, & `submit_discovery_report.py` |
+| `dashboard/` | LAN web dashboard for inspecting `.json`/`.csv`/`.npz` sweeps and running Gemini AI analysis |
+| `tests/` | Offline unit test suites (`0 Q`) |
+| `results/` | Saved experimental sweeps, summaries, and technical reports |
 
 ---
 
@@ -127,25 +103,20 @@ Each calibration step is isolated in its own module under `phase1/steps/` and sa
 | 6 | `phase1/steps/step6_t1.py` | `step6_t1/t1_decay.json` |
 | Summary | `phase1/run_phase1.py` | `phase1_summary.json` (at the run root) |
 
-Shared pure-NumPy fitting routines live in `phase1/analysis.py`, shared atomic JSON storage & resume loaders in `phase1/storage.py`, and shared budget-guarded context in `phase1/context.py`.
-
 ### Running Phase 1
 
 1. **Free Dry-Run (0 Q — always run first!):**
-   Quotes every planned query and simulation time via free endpoints (`dev.info`, `dev.pricing`, `dev.status`, `dev.quote`, `dev.quote_time`) and verifies `delta Q == 0`:
    ```bash
    .venv/bin/python phase1/run_phase1.py --dry-run
    ```
    (`--dry` is also accepted as a shorthand alias.)
 
 2. **Live Calibration Run (charged, ~19.57 Q nominal):**
-   Prints the quote & safety table and prompts `[y/N]` before spending any Q (pass `--yes` to skip the prompt):
    ```bash
    .venv/bin/python phase1/run_phase1.py --max-q 35
    ```
 
 3. **Running a Subset of Steps or Resuming After an Interruption:**
-   Every experiment and sweep point is saved atomically immediately after completion. If a run is interrupted or you want to run additional steps without re-spending Q:
    ```bash
    .venv/bin/python phase1/run_phase1.py --resume-dir results/phase1/run_YYYYMMDD_HHMMSS
    .venv/bin/python phase1/run_phase1.py --steps 4,5,6 --resume-dir results/phase1/run_YYYYMMDD_HHMMSS
@@ -211,33 +182,130 @@ Add `--resume` to any Step 2–7 command to skip already-saved sweep points with
 
 ---
 
-## Phase 3: `ghz5` Calibration, Offline Twin & Verification (`phase3_ghz/`)
+## Phase 3: `ghz5` & `w5` Calibration, Offline Twin & Verification (`phase3_ghz/`)
 
-Phase 3 turns the confirmed Artifact X-5 physics (Double-Hub topology with `+20.10 MHz` static $ZZ$ on `(Q0, Q3)` and `~17%` `Q0` readout decay) into an **Alien-Aware Selective-CNOT `ghz5`** circuit (`~960 ns`, zero `CZ(0,3)`, zero `Q0–Q3` $ZZ$ phase scrambling) using pure NumPy + standard library.
+Phase 3 turns the confirmed Artifact X-5 physics into:
+- **`ghz5` (`F' = 0.746`):** An Alien-Aware `789.8 ns` zero-idle interleaved `Selective-CNOT` + `Q1`-revival circuit (`step4_ghz5_v2_verify_and_submit.py`).
+- **`w5` (`F' = 0.917`):** A `300.96 ns` zero-`CZ` native `XY` flux-exchange spanning tree (`step3_w5_verify_and_submit.py`).
 
 ### Modules & Result Layout
 
-| Module | Cost | Output Directory (`results/phase3_ghz/run_01/...`) & Key Files |
+| Module | Cost | Output Directory (`results/phase3_ghz/...`) & Key Files |
 |---|---|---|
-| `phase3_ghz/simulator.py` | **0 Q** (offline) | Exact 5-qubit Lindblad density-matrix twin ($\rho \in \mathbb{C}^{32\times 32}$), `ghz5` builders, selective-pulse optimizer & broadband parity simulator |
-| `phase3_ghz/step1_cz_and_cnot_cal.py` | 8 queries (~3.7 Q: ~2.6 Q `cz` + ~1.1 Q `cnot`) | `step1_cz_cnot_cal/` (`cz_star_{x,y}.json`, `cnot_sel_q0_{0,1}.json`, `cz_cnot_cal_summary.json`) |
-| `phase3_ghz/step2_ghz_verify_and_submit.py` | 0 Q (`--sim-only`), ~2.4 Q (`--verify-pop`), ~5.2 Q (`--verify-parity`), 5.0 Q (`--submit`) | `step2_ghz5/` (`ghz5_circuit.json`, `ghz5_sim_comparison.json`, `ghz5_populations.json`, `ghz5_parity.json`, `ghz5_verify_summary.json`, `task_ghz5_q<N>.json`) |
+| `phase3_ghz/simulator.py` | **0 Q** (offline) | Exact 5-qubit Lindblad density-matrix twin ($\rho \in \mathbb{C}^{32\times 32}$), `ghz5` / `w5` builders, selective-pulse optimizer & broadband parity simulator |
+| `phase3_ghz/step1_cz_and_cnot_cal.py` | 8 queries (~3.7 Q) | `step1_cz_cnot_cal/` (`cz_star_{x,y}.json`, `cnot_sel_q0_{0,1}.json`, `cz_cnot_cal_summary.json`) |
+| `phase3_ghz/step2_ghz_verify_and_submit.py` | 0 Q (`--sim-only`), ~7.6 Q verify, 5.0 Q submit | `step2_ghz5/` (`ghz5_circuit.json`, `ghz5_sim_comparison.json`, `ghz5_populations.json`, `ghz5_parity.json`, `ghz5_verify_summary.json`) |
+| `phase3_ghz/step3_w5_verify_and_submit.py` | 0 Q (`--sim-only`), ~0.6 Q verify, 5.0 Q submit | `w5_run_01/` (`w5_circuit.json`, `w5_populations.json`, `w5_verify_summary.json`) |
+| `phase3_ghz/step4_ghz5_v2_verify_and_submit.py` | 0 Q (`--sim-only`), verify + 5.0 Q submit | `ghz5_v2_run_01/` (`ghz5_v3` interleaved circuit & verification) |
+| `phase3_ghz/step6_t1_flux_scan.py` & `step7_flux_alien_probes.py` | ~8.19 Q / ~5.07 Q | Flux-dependent `Q3` TLS & `Q0` dephasing characterization |
+| `phase3_ghz/submit_discovery_report.py` | **0 Q** | Validated Discovery Report submission (`results/discovery_report_ack.json`) |
 
-### Running Phase 3
+### Running Phase 3 (`ghz5` Baseline Pipeline)
 
 ```bash
-# 1. Run 0-Q offline 5-qubit Lindblad digital twin comparison (Selective-CNOT vs Textbook 4-CZ)
+# 1. Run 0-Q offline 5-qubit Lindblad digital twin comparison
 .venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --sim-only
 
 # 2. Step 1: In-context Q0-star CZ phase & Selective CNOT(0->3) calibration (~3.7 Q)
 .venv/bin/python phase3_ghz/step1_cz_and_cnot_cal.py --dry-run
 .venv/bin/python phase3_ghz/step1_cz_and_cnot_cal.py --max-q 6
 
-# 3. Step 2: Live Z-population & broadband 15 ns (+ZZ-revival) parity verification (~7.6 Q)
+# 3. Step 2: Live Z-population & broadband parity verification (~7.6 Q)
 .venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --verify-pop --verify-parity --dry-run
 .venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --verify-pop --verify-parity --max-q 10
 
 # 4. Step 2: Submit `ghz5` task (5.0 Q, OFF by default; always dry-run first!)
 .venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --submit --dry-run
 .venv/bin/python phase3_ghz/step2_ghz_verify_and_submit.py --submit --max-q 6
+```
+
+---
+
+## Saving Results from Python Scripts (for Dashboard Upload)
+
+The dashboard automatically parses `.json` files (as well as `.csv`, `.npz`, `.txt`) and runs Gemini AI analysis on them. Below are copy-paste snippets for saving each type of `qhack_client` output.
+
+### 1. Single Experiment (`dev.run(...)`)
+
+```python
+import json
+from qhack_client import Device, pulse
+
+dev = Device()
+ops = [pulse(0, amplitude=0.35, frequency_ghz=5.12, duration_ns=40)]
+res = dev.run(ops, measure=[0], shots=500)
+
+payload = {
+    "query_number": res.query_number,
+    "cost": res.cost,
+    "query_cost_total": res.query_cost_total,
+    "operations": ops,
+    "result": {
+        "qubits": res.qubits,
+        "i": res.i.tolist(),
+        "q": res.q.tolist(),
+    },
+}
+with open(f"exp_q{res.query_number}.json", "w") as f:
+    json.dump(payload, f, indent=2)
+```
+
+### 2. Parameter Sweep (e.g. Rabi, Ramsey, Spectroscopy, Flux)
+
+Save a dict with the sweep axis (`amplitudes`, `frequencies_ghz`, `durations_ns`, `fluxes`, `phases_rad`, or `x`) and a `results` list — the dashboard will automatically plot mean I/Q vs the sweep axis:
+
+```python
+import json
+import numpy as np
+from qhack_client import Device, pulse
+
+dev = Device()
+amps = np.linspace(0.0, 1.0, 21)
+results = []
+
+for amp in amps:
+    ops = [pulse(0, amplitude=float(amp), frequency_ghz=5.12, duration_ns=40)]
+    res = dev.run(ops, measure=[0], shots=200)
+    results.append({
+        "query_number": res.query_number,
+        "cost": res.cost,
+        "x": float(amp),
+        "result": {
+            "qubits": res.qubits,
+            "i": res.i.tolist(),
+            "q": res.q.tolist(),
+        },
+    })
+
+with open("rabi_sweep_q0.json", "w") as f:
+    json.dump({"amplitudes": amps.tolist(), "results": results}, f, indent=2)
+```
+
+### 3. Calibration Report (`dev.calibration(...)`)
+
+```python
+import json
+from qhack_client import Device
+
+dev = Device()
+cal = dev.calibration("q0.t1_us")
+with open(f"cal_q{cal['query_number']}.json", "w") as f:
+    json.dump(cal, f, indent=2)
+```
+
+### 4. Device Info (`dev.info()`) & Task Submissions (`dev.submit_task(...)`)
+
+```python
+import json
+from qhack_client import Device
+
+dev = Device()
+
+with open("device_info.json", "w") as f:
+    json.dump(dev.info(), f, indent=2)
+
+# Task submission:
+# task_res = dev.submit_task("ghz5", ops)
+# with open(f"task_ghz5_q{task_res['query_number']}.json", "w") as f:
+#     json.dump(task_res, f, indent=2)
 ```
